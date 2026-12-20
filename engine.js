@@ -401,7 +401,16 @@
       }
       var full = totalOwned(s, 'compute') >= m.slots;
       var horizon = Math.max(s.cash, d.net * 180), target = null, tCost = 0, tExtra = 0, bestScore = 0, u;
-      for (i = 0; i < COMPUTE.length; i++) {
+      // Les baies sont rares : une fois la salle à moitié pleine, on n'y met plus de petit serveur
+      // quand un modèle plus puissant est à portée (moins de ~3 min de revenus).
+      var minTier = 0;
+      if (!full && totalOwned(s, 'compute') >= 0.4 * m.slots) {
+        for (i = COMPUTE.length - 1; i > 0; i--) {
+          b = COMPUTE[i];
+          if ((s.owned[b.id] > 0 || s.earnedRun >= b.base * 0.35) && cost(s, b, 1, m) <= horizon) { minTier = i; break; }
+        }
+      }
+      for (i = minTier; i < COMPUTE.length; i++) {
         b = COMPUTE[i];
         var gain, extra, price;
         if (full) {
