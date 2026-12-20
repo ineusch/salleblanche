@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salle Blanche</title>
+<meta name="theme-color" content="#14202b">
+<meta name="description" content="Salle Blanche, un jeu de gestion de data center.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Salle Blanche">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500;600&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brandrow">
+      <div class="brand">Salle Blanche</div>
+      <div class="badge" id="tierBadge" hidden></div>
+      <div class="cloud" id="cloud" title="Sauvegarde cloud"></div>
+      <div class="chip boost" id="boostChip" hidden></div>
+    </div>
+    <div class="cashrow">
+      <div class="cash"><span class="num" id="cash">0</span><span class="cur">€</span></div>
+      <div class="rates">
+        <div><span class="lbl">Net</span> <b class="num" id="net">0</b> <span class="u">€/s</span></div>
+        <div><span class="lbl">Calcul</span> <b class="num" id="comp">0</b> <span class="u">/s</span></div>
+      </div>
+    </div>
+    <div class="gauges">
+      <div class="gauge" id="gPow"><div class="gh"><span class="gi" data-ic="bolt"></span><span class="sr">Énergie</span><span class="num gt" id="gPowT"></span></div><div class="bar"><i></i></div></div>
+      <div class="gauge" id="gCool"><div class="gh"><span class="gi" data-ic="therm"></span><span class="sr">Chaleur</span><span class="num gt" id="gCoolT"></span></div><div class="bar"><i></i></div></div>
+      <div class="eff" id="eff"><span>Rendement</span><b class="num" id="effV">100 %</b></div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tab" id="tab-salle">
+      <div class="warn" id="warn" hidden>
+        <span id="warnT"></span>
+        <button type="button" class="link" id="warnGo">Voir l'infrastructure</button>
+      </div>
+      <button type="button" class="job" id="job">
+        <span class="jt">Lancer un job</span>
+        <span class="js num" id="jobV">+1 €</span>
+      </button>
+      <div class="wallwrap">
+        <div class="wall" id="wall" aria-label="Baies de serveurs"></div>
+        <div class="walllbl"><span id="wallN">0 serveurs</span><span id="wallAuto"></span></div>
+      </div>
+      <div class="togs" id="togsSalle"></div>
+      <div class="seg" id="seg1" role="group" aria-label="Quantité d'achat"></div>
+      <div class="list" id="listCompute"></div>
+    </section>
+
+    <section class="tab" id="tab-infra" hidden>
+      <p class="hint">Chaque serveur consomme de l'énergie et dégage autant de chaleur. Le rendement tombe dès que l'un des deux manque.</p>
+      <div class="togs" id="togsInfra"></div>
+      <div class="seg" id="seg2" role="group" aria-label="Quantité d'achat"></div>
+      <h2>Énergie<span class="h2n" id="slotsPw"></span></h2>
+      <div class="list" id="listPower"></div>
+      <h2>Refroidissement<span class="h2n" id="slotsCl"></span></h2>
+      <div class="list" id="listCool"></div>
+    </section>
+
+    <section class="tab" id="tab-rech" hidden>
+      <div class="list" id="listUp"></div>
+      <p class="empty" id="upEmpty">Rien à étudier pour l'instant. Continuez à développer la salle.</p>
+      <details class="done" id="doneBox" hidden>
+        <summary>Acquises <span id="doneN"></span></summary>
+        <div class="list" id="listDone"></div>
+      </details>
+    </section>
+
+    <section class="tab" id="tab-missions" hidden>
+      <h2>Contrat en cours</h2>
+      <div id="conActive"></div>
+      <div class="togs" id="togsMissions"></div>
+      <h2>Offres de clients</h2>
+      <div class="list" id="conOffers"></div>
+      <p class="empty" id="conEmpty"></p>
+      <h2>Succès <span class="h2n" id="achN"></span></h2>
+      <p class="hint small" id="achHint"></p>
+      <div class="ach" id="achList"></div>
+    </section>
+
+    <section class="tab" id="tab-campus" hidden>
+      <div class="card">
+        <h2>Supervision</h2>
+        <div class="chartbox"><div class="ch"><span>Revenu net</span><b class="num" id="cvNetV"></b></div><canvas id="cvNet" height="96"></canvas></div>
+        <div class="chartbox"><div class="ch"><span>Énergie</span><b class="num" id="cvPowV"></b></div><canvas id="cvPow" height="96"></canvas></div>
+        <div class="chartbox"><div class="ch"><span>Rendement</span><b class="num" id="cvEffV"></b></div><canvas id="cvEff" height="72"></canvas></div>
+        <p class="hint small">Les dix dernières minutes, un point toutes les 4 secondes.</p>
+      </div>
+      <div class="card">
+        <h2>Certification Uptime</h2>
+        <p class="hint">Migrez vers un nouveau campus : la salle repart de zéro, mais chaque Tier obtenu ajoute <b>+15 %</b> de revenus de façon permanente. Succès et statistiques sont conservés.</p>
+        <div class="kv"><span>Tier actuel</span><b class="num" id="pTier">0</b></div>
+        <div class="kv"><span>Bonus actuel</span><b class="num" id="pBonus">+0 %</b></div>
+        <div class="kv"><span>Gain si vous migrez maintenant</span><b class="num" id="pGain">+0 Tier</b></div>
+        <p class="hint small" id="pNeed"></p>
+        <button type="button" class="act" id="pBtn">Migrer vers un nouveau campus</button>
+      </div>
+      <div class="card">
+        <h2>Statistiques</h2>
+        <div class="kv"><span>Gagné sur ce campus</span><b class="num" id="sRun">0</b></div>
+        <div class="kv"><span>Gagné au total</span><b class="num" id="sAll">0</b></div>
+        <div class="kv"><span>Jobs lancés à la main</span><b class="num" id="sClicks">0</b></div>
+        <div class="kv"><span>Incidents réglés</span><b class="num" id="sEv">0</b></div>
+        <div class="kv"><span>Contrats remplis</span><b class="num" id="sCon">0</b></div>
+        <div class="kv"><span>Temps de jeu</span><b class="num" id="sTime">0</b></div>
+        <div class="kv"><span>Migrations</span><b class="num" id="sMig">0</b></div>
+      </div>
+      <div class="card">
+        <h2>Sauvegarde</h2>
+        <p class="hint small" id="cloudInfo">La partie est enregistrée dans ce navigateur.</p>
+        <textarea id="saveBox" rows="3" spellcheck="false" placeholder="Collez ici une sauvegarde à importer"></textarea>
+        <div class="btnrow">
+          <button type="button" class="act ghost" id="bExport">Exporter</button>
+          <button type="button" class="act ghost" id="bImport">Importer</button>
+          <button type="button" class="act ghost danger" id="bReset">Tout effacer</button>
+        </div>
+        <p class="hint small" id="saveMsg"></p>
+      </div>
+    </section>
+  </main>
+
+  <button type="button" class="event" id="event" hidden>
+    <span class="et">Pic de demande</span>
+    <span class="es">Revenus ×3 pendant 30 s, touchez vite</span>
+    <i class="ebar"></i>
+  </button>
+  <div class="incident" id="incident" hidden>
+    <div class="ih"><span class="iic" id="incIc"></span><div><b id="incName"></b><span id="incText"></span></div></div>
+    <button type="button" class="act" id="incBtn"></button>
+    <i class="ebar"></i>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+
+  <nav class="tabs" id="nav">
+    <button type="button" data-tab="salle" data-ic="salle" aria-selected="true"><span class="ni"></span><span>Salle</span></button>
+    <button type="button" data-tab="infra" data-ic="infra" aria-selected="false"><span class="ni"></span><span>Infra</span></button>
+    <button type="button" data-tab="rech" data-ic="rech" aria-selected="false"><span class="ni"></span><span>Recherche</span><i class="dot" id="dotRech" hidden></i></button>
+    <button type="button" data-tab="missions" data-ic="missions" aria-selected="false"><span class="ni"></span><span>Missions</span><i class="dot" id="dotMis" hidden></i></button>
+    <button type="button" data-tab="campus" data-ic="campus" aria-selected="false"><span class="ni"></span><span>Campus</span></button>
+  </nav>
+</div>
+<script src="icons.js"></script>
+<script src="engine.js"></script>
+<script src="ui.js"></script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}</script>
+</body>
+</html>
