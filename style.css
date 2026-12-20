@@ -225,3 +225,5 @@ main { padding-bottom: 24px; }
 
 .app > * { min-width: 0; }
 main { overflow-x: hidden; }
+
+.ver { margin-left: 6px; font-family: var(--mono); font-size: 10px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); opacity: 0.7; }
