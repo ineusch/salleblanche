@@ -335,8 +335,19 @@
     var from = null;
     for (i = 0; i < j; i++) if ((s.owned[list[i].id] || 0) > 0) { from = list[i]; break; }
     if (!from) return null;
-    var refund = 0.5 * from.base * m.build;   // reprise à 50 % du prix de base (pas du prix courant)
-    return { from: from, to: to, cost: Math.max(1, cost(s, to, 1, m) - refund) };
+    var pNew = cost(s, to, 1, m);
+    var full = totalOwned(s, to.g) >= (to.g === 'compute' ? m.slots : m.infraSlots);
+    var c;
+    if (full) {
+      // Local plein : acheter est impossible, la mise à niveau se fait sur place (baie, câblage et
+      // refroidissement existent déjà) : 60 % du prix neuf, reprise de l'ancien matériel comprise.
+      c = 0.6 * pNew;
+    } else {
+      // Il reste de la place : reprise à 50 % du dernier prix payé pour l'ancien, jamais sous 50 % du neuf.
+      var lastPaid = from.base * Math.pow(from.grow, (s.owned[from.id] || 1) - 1) * m.build;
+      c = Math.max(0.5 * pNew, pNew - 0.5 * lastPaid);
+    }
+    return { from: from, to: to, cost: Math.max(1, c), full: full };
   }
   function upgrade(s, toId) {
     var u = upgradeInfo(s, toId);
