@@ -116,8 +116,11 @@
     }
     compute *= m.compute;
     var inc = s.inc && s.inc.t > 0 ? s.inc.id : null;
-    if (inc === 'heat') cool *= 0.6;
-    if (inc === 'grid') supply *= 0.7;
+    var rawSupply = supply, rawCool = cool;   // capacités hors incident (pour l'automatisation)
+    // Un incident doit toujours se faire sentir, même avec beaucoup de marge :
+    // la capacité tombe sous la demande (rendement plafonné), ou au pire à 60 % / 70 % de la capacité.
+    if (inc === 'heat') cool = demand > 0 ? Math.min(cool * 0.6, demand * 0.8) : cool * 0.6;
+    if (inc === 'grid') supply = demand > 0 ? Math.min(supply * 0.7, demand * 0.85) : supply * 0.7;
     var pf = demand > 0 ? supply / demand : Infinity;
     var cf = demand > 0 ? cool / demand : Infinity;
     var eff = Math.min(1, pf, cf);
@@ -128,7 +131,7 @@
     var revenue = compute * eff * priceMult * PRICE_BASE;
     var energyCost = demand * eff * ENERGY_PRICE * m.energy;
     return {
-      m: m, compute: compute, demand: demand, supply: supply, cool: cool, eff: eff, bottleneck: bottleneck,
+      m: m, compute: compute, demand: demand, supply: supply, cool: cool, rawSupply: rawSupply, rawCool: rawCool, eff: eff, bottleneck: bottleneck,
       priceMult: priceMult, priceBase: m.price * (1 + TIER_BONUS * s.tier) * (1 + ACH_BONUS * achN), incident: inc, achN: achN, revenue: revenue, energyCost: energyCost, net: revenue - energyCost,
       clickValue: priceMult + 0.08 * revenue
     };
@@ -236,8 +239,8 @@
 
   /* ---------- Incidents et pic de demande ---------- */
   var INCIDENTS = {
-    heat: { name: 'Canicule', text: 'Refroidissement −40 %', fix: 'Refroidissement d\u2019urgence' },
-    grid: { name: 'Coupure réseau', text: 'Énergie −30 %', fix: 'Groupes électrogènes' },
+    heat: { name: 'Canicule', text: 'Refroidissement réduit : rendement limité à 80 %', fix: 'Refroidissement d\u2019urgence' },
+    grid: { name: 'Coupure réseau', text: 'Énergie réduite : rendement limité à 85 %', fix: 'Groupes électrogènes' },
     cyber: { name: 'Cyberattaque', text: 'Revenus −50 %', fix: 'Isolement et restauration' }
   };
   var INC_DURATION = 45;
@@ -245,6 +248,7 @@
   function spawnEvent(s) {
     var d = derive(s);
     if (Math.random() < 0.4) { s._offer = 15; push(s, { t: 'offer' }); return; }
+    if (!(d.demand > 0) || !(d.net > 0)) { s.evIn = 15; return; }   // rien à perturber
     var ids = ['heat', 'grid', 'cyber'];
     var id = ids[Math.floor(Math.random() * ids.length)];
     var base = Math.max(0, d.net);
@@ -369,9 +373,9 @@
     // Groupe d'infra qui manque pour absorber `extra` kW de plus en gardant la marge demandée
     function lacking(extra) {
       var dem = d.demand + extra;
-      var pOK = dem <= d.supply * (1 - mg) + 1e-9, cOK = dem <= d.cool * (1 - mg) + 1e-9;
+      var pOK = dem <= d.rawSupply * (1 - mg) + 1e-9, cOK = dem <= d.rawCool * (1 - mg) + 1e-9;
       if (pOK && cOK) return null;
-      return dem / d.supply >= dem / d.cool ? 'power' : 'cool';
+      return dem / d.rawSupply >= dem / d.rawCool ? 'power' : 'cool';
     }
     // Renvoie une action d'infra pour le groupe : achat s'il reste de la place, remplacement sinon
     function infraAct(group) {
