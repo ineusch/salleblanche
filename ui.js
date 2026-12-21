@@ -502,8 +502,6 @@
   }
 
   function adopt(c, msg) {
-    var away = (Date.now() - c.last) / 1000;
-    if (away > 60) E.offline(c, away);
     S = c; wallSig = ''; conSig = ''; saveNow();
     toast(msg);
     refresh(true);
@@ -571,6 +569,9 @@
     $('ending').hidden = false; $('endBtn').focus();
   }
   function hideEnding() { $('ending').hidden = true; }
+  var TUTO_KEY = 'salle-blanche-tuto';
+  function showTuto() { $('tuto').hidden = false; $('tutoBtn').focus(); }
+  function hideTuto() { $('tuto').hidden = true; try { localStorage.setItem(TUTO_KEY, '1'); } catch (e) { /* stockage indisponible */ } }
 
   function wire() {
     var hzTimer = 0, hzb = $('hzBtn');
@@ -585,7 +586,10 @@
       }
     });
     $('endBtn').addEventListener('click', hideEnding);
-    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') hideEnding(); });
+    $('tutoBtn').addEventListener('click', hideTuto);
+    $('helpBtn').addEventListener('click', showTuto);
+    $('tuto').addEventListener('click', function (ev) { if (ev.target === $('tuto')) hideTuto(); });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { hideEnding(); hideTuto(); } });
     Array.prototype.forEach.call(document.querySelectorAll('.gi[data-ic]'), function (e) { e.innerHTML = I.svg(e.dataset.ic, 13); });
     Array.prototype.forEach.call($('nav').children, function (b) {
       b.querySelector('.ni').innerHTML = I.svg(b.dataset.ic, 22);
@@ -657,10 +661,10 @@
   function loop() {
     var now = Date.now(), dt = (now - lastT) / 1000;
     lastT = now;
+    if (document.hidden) return;   // onglet masqué ou écran verrouillé : le jeu est en pause
     if (dt < 0) dt = 0;
     if (dt > 10) {
-      var g = E.offline(S, dt);
-      if (g > 1) toast('Pendant votre absence (' + fmtTime(Math.min(dt, 21600)) + ') : +' + fmt(g) + ' €');
+      // l'application était en pause (écran verrouillé, onglet masqué) : le temps ne compte pas
     } else {
       var d = E.tick(S, dt);
       histIn -= dt;
@@ -680,12 +684,8 @@
     S = data && data.save ? E.load(data.save) : loadLocal();
     wire();
     if (h && h.snapshot) h.snapshot(function () { return { save: E.serialize(S) }; });
-    var away = (Date.now() - S.last) / 1000;
     lastT = Date.now();
-    if (away > 60) {
-      var g = E.offline(S, away);
-      if (g > 1) toast('Pendant votre absence (' + fmtTime(Math.min(away, 21600)) + ') : +' + fmt(g) + ' €');
-    }
+    try { if (!localStorage.getItem(TUTO_KEY) && !(S.earnedAll > 0)) showTuto(); } catch (e) { /* ignoré */ }
     setCloud('off');
     showTab('salle');
     cloudInit();

@@ -22,10 +22,11 @@
 <div class="app">
   <header class="top">
     <div class="brandrow">
-      <div class="brand">Salle Blanche<small class="ver" id="ver">v1.6.0</small></div>
+      <div class="brand">Salle Blanche<small class="ver" id="ver">v1.7.0</small></div>
       <div class="badge" id="tierBadge" hidden></div>
       <div class="badge medal" id="medal" hidden title="Projet Horizon réalisé">★ Horizon</div>
       <div class="cloud" id="cloud" title="Sauvegarde cloud"></div>
+      <button type="button" class="help" id="helpBtn" aria-label="Comment jouer">?</button>
       <div class="chip boost" id="boostChip" hidden></div>
     </div>
     <div class="cashrow">
@@ -141,6 +142,22 @@
     </section>
   </main>
 
+  <div class="ending" id="tuto" hidden role="dialog" aria-modal="true" aria-labelledby="tutoT">
+    <div class="endcard tutocard">
+      <h2 id="tutoT">Bienvenue à la Salle Blanche</h2>
+      <p class="endtxt">Faites tourner un data center rentable, de votre premier serveur jusqu'au Projet Horizon.</p>
+      <ol class="tl">
+        <li><b>Gagner ses premiers euros.</b> Touchez « Lancer un job » dans l'onglet Salle, puis achetez un premier serveur : il calcule et rapporte seul.</li>
+        <li><b>Énergie et froid.</b> Chaque serveur consomme de l'énergie et chauffe. Achetez de l'énergie et du refroidissement dans l'onglet Infra. S'il en manque, le rendement baisse (les jauges en haut).</li>
+        <li><b>Les baies sont comptées.</b> Quand la salle est pleine, remplacez les petits serveurs par des modèles plus puissants avec le bouton « Remplacer ».</li>
+        <li><b>Recherche.</b> Elle accélère le jeu et débloque l'automatisation : achats et remplacements automatiques, avec une marge de sécurité.</li>
+        <li><b>Missions.</b> Touchez vite les pics de demande, réglez les incidents (canicule, panne, cyberattaque) et remplissez les contrats clients.</li>
+        <li><b>Campus.</b> Migrer vers un nouveau campus remet la salle à zéro mais donne un bonus permanent. Le Projet Horizon, l'objectif final, se trouve aussi là.</li>
+      </ol>
+      <p class="hint small">Le jeu n'avance que lorsqu'il est ouvert. Votre partie est enregistrée sur cet appareil. Le bouton ? en haut rouvre ce guide.</p>
+      <button type="button" class="act" id="tutoBtn">Compris, on y va</button>
+    </div>
+  </div>
   <div class="ending" id="ending" hidden role="dialog" aria-modal="true" aria-labelledby="endT">
     <div class="endcard">
       <div class="endstar">★</div>
