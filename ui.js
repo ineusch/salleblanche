@@ -211,6 +211,7 @@
     setText($('comp'), fmt(d.compute * d.eff));
     var tb = $('tierBadge');
     if (S.tier > 0) { tb.hidden = false; setText(tb, 'Tier ' + S.tier); } else tb.hidden = true;
+    var md = $('medal'); if (md.hidden === !!S.end) md.hidden = !S.end;
     var bc = $('boostChip');
     if (S.boostT > 0) { bc.hidden = false; setText(bc, '×' + E.BOOST_MULT + ' · ' + Math.ceil(S.boostT) + ' s'); } else bc.hidden = true;
 
@@ -392,6 +393,22 @@
     setText($('pGain'), '+' + g + ' Tier');
     setText($('pNeed'), g > 0 ? '' : 'Il faut avoir gagné 2 M € sur ce campus pour obtenir un premier Tier (' + fmt(S.earnedRun) + ' € à ce stade).');
     var b = $('pBtn'); if (b.disabled === (g > 0)) b.disabled = !(g > 0);
+    var hz = E.horizonInfo(S), hb = $('hzBtn');
+    setText($('hzCost'), fmt(hz.cost) + ' €');
+    $('hzBar').style.width = Math.min(100, S.cash / hz.cost * 100).toFixed(1) + '%';
+    if (hz.done) {
+      setText($('hzNeed'), 'Projet réalisé. Vous pouvez continuer à jouer librement.');
+      if (!hb.classList.contains('confirm')) setText(hb, 'Revoir l\u2019écran de fin');
+      hb.disabled = false;
+    } else if (!hz.unlocked) {
+      setText($('hzNeed'), 'Se débloque après ' + fmt(hz.req) + ' € gagnés au total (' + fmt(S.earnedAll) + ' € à ce stade).');
+      if (!hb.classList.contains('confirm')) setText(hb, 'Lancer le projet');
+      hb.disabled = true;
+    } else {
+      setText($('hzNeed'), hz.affordable ? 'Les fonds sont réunis.' : 'Il manque ' + fmt(hz.cost - S.cash) + ' € de trésorerie. Les migrations de campus ne sont pas nécessaires.');
+      if (!hb.classList.contains('confirm')) setText(hb, 'Lancer le projet');
+      hb.disabled = !hz.affordable;
+    }
     setText($('sRun'), fmt(S.earnedRun) + ' €');
     setText($('sAll'), fmt(S.earnedAll) + ' €');
     setText($('sClicks'), fmt(S.clicks));
@@ -545,7 +562,30 @@
     });
   }
 
+  function showEnding() {
+    var en = S.end; if (!en) return;
+    var rows = [['Temps de jeu', fmtTime(en.playTime)], ['Migrations de campus', fmt(en.prestiges)], ['Gagné au total', fmt(en.earnedAll) + ' €'],
+      ['Succès obtenus', en.ach + ' / ' + E.ACHIEVEMENTS.length], ['Contrats remplis', fmt(en.contracts)], ['Incidents réglés', fmt(en.events)], ['Jobs lancés à la main', fmt(en.clicks)]];
+    var box = $('endStats'); box.innerHTML = '';
+    rows.forEach(function (r) { var d = mk('div', 'kv'); d.appendChild(mk('span', '', r[0])); d.appendChild(mk('b', 'num', r[1])); box.appendChild(d); });
+    $('ending').hidden = false; $('endBtn').focus();
+  }
+  function hideEnding() { $('ending').hidden = true; }
+
   function wire() {
+    var hzTimer = 0, hzb = $('hzBtn');
+    hzb.addEventListener('click', function () {
+      if (S.end) { showEnding(); return; }
+      if (hzb.classList.contains('confirm')) {
+        clearTimeout(hzTimer); hzb.classList.remove('confirm');
+        if (E.buyHorizon(S)) { saveNow(); cloudWrite(true); refresh(true); showEnding(); }
+      } else {
+        hzb.classList.add('confirm'); hzb.textContent = 'Confirmer : ' + fmt(E.HORIZON.cost) + ' €';
+        hzTimer = setTimeout(function () { hzb.classList.remove('confirm'); refresh(true); }, 4000);
+      }
+    });
+    $('endBtn').addEventListener('click', hideEnding);
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') hideEnding(); });
     Array.prototype.forEach.call(document.querySelectorAll('.gi[data-ic]'), function (e) { e.innerHTML = I.svg(e.dataset.ic, 13); });
     Array.prototype.forEach.call($('nav').children, function (b) {
       b.querySelector('.ni').innerHTML = I.svg(b.dataset.ic, 22);

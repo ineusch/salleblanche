@@ -227,3 +227,12 @@ main { padding-bottom: 24px; }
 main { overflow-x: hidden; }
 
 .ver { margin-left: 6px; font-family: var(--mono); font-size: 10px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); opacity: 0.7; }
+
+.badge.medal { color: var(--accent); border-color: var(--accent); }
+.ending { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(8, 14, 20, 0.78); }
+.endcard { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 22px 20px 20px; text-align: center; }
+.endcard h2 { font-size: 20px; text-transform: none; letter-spacing: 0; color: var(--ink); margin: 6px 0 10px; }
+.endstar { font-size: 34px; color: var(--accent); line-height: 1; }
+.endtxt { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+.endstats { text-align: left; margin-bottom: 8px; }
+.endstats .kv { padding: 7px 0; }

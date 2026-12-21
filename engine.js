@@ -73,7 +73,7 @@
   function newState() {
     return {
       v: 2, cash: START_CASH, earnedRun: 0, earnedAll: 0, owned: {}, ups: {}, tier: 0, prestiges: 0, clicks: 0, boostT: 0, playTime: 0, last: Date.now(),
-      ach: {}, stats: { events: 0, contracts: 0, failed: 0 },
+      ach: {}, stats: { events: 0, contracts: 0, failed: 0 }, end: null,
       inc: null, evIn: 90, auto: { infra: true, comp: true, con: true, inc: true, margin: 0.3 }, autoT: 0,
       con: { active: null, offers: [], offerIn: 30, seq: 0 }
     };
@@ -522,6 +522,18 @@
     return g;
   }
 
+  /* ---------- Projet final ---------- */
+  var HORIZON = { cost: 1e11, req: 2e10 };
+  function horizonInfo(s) {
+    return { cost: HORIZON.cost, req: HORIZON.req, unlocked: s.earnedAll >= HORIZON.req, done: !!s.end, affordable: s.earnedAll >= HORIZON.req && s.cash >= HORIZON.cost };
+  }
+  function buyHorizon(s) {
+    if (s.end || s.earnedAll < HORIZON.req || s.cash < HORIZON.cost) return false;
+    s.cash -= HORIZON.cost;
+    s.end = { at: Date.now(), playTime: s.playTime, prestiges: s.prestiges, earnedAll: s.earnedAll, ach: Object.keys(s.ach).length, contracts: s.stats.contracts, events: s.stats.events, clicks: s.clicks };
+    return true;
+  }
+
   /* Ordre de progression, pour la synchronisation entre appareils. */
   function progress(s) { return [s.prestiges || 0, s.earnedAll || 0]; }
   function isAhead(a, b) { var pa = progress(a), pb = progress(b); return pa[0] !== pb[0] ? pa[0] > pb[0] : pa[1] > pb[1]; }
@@ -542,6 +554,9 @@
     });
     if (o.owned) for (var id in o.owned) if (byId[id] && o.owned[id] > 0 && isFinite(o.owned[id])) ns.owned[id] = Math.floor(o.owned[id]);
     if (o.ups) for (var u in o.ups) if (upById[u] && o.ups[u]) ns.ups[u] = true;
+    if (o.end && typeof o.end === 'object' && isFinite(o.end.at)) {
+      ns.end = { at: +o.end.at, playTime: +o.end.playTime || 0, prestiges: +o.end.prestiges || 0, earnedAll: +o.end.earnedAll || 0, ach: +o.end.ach || 0, contracts: +o.end.contracts || 0, events: +o.end.events || 0, clicks: +o.end.clicks || 0 };
+    }
     if (o.ach) for (var a in o.ach) if (achById[a] && o.ach[a]) ns.ach[a] = true;
     if (o.stats) ['events', 'contracts', 'failed'].forEach(function (k) { if (typeof o.stats[k] === 'number' && o.stats[k] >= 0) ns.stats[k] = Math.floor(o.stats[k]); });
     if (o.auto) { ['infra', 'comp', 'con', 'inc'].forEach(function (k) { if (typeof o.auto[k] === 'boolean') ns.auto[k] = o.auto[k]; }); if (typeof o.auto.margin === 'number' && o.auto.margin >= 0 && o.auto.margin <= 0.6) ns.auto.margin = o.auto.margin; }
@@ -561,7 +576,7 @@
     TIER_BONUS: TIER_BONUS, BOOST_MULT: BOOST_MULT, ACH_BONUS: ACH_BONUS, INC_DURATION: INC_DURATION,
     newState: newState, mults: mults, derive: derive, cost: cost, maxAfford: maxAfford, buy: buy,
     reqMet: reqMet, buyUpgrade: buyUpgrade, click: click, tick: tick, offline: offline,
-    prestigeGain: prestigeGain, prestige: prestige, serialize: serialize, load: load,
+    prestigeGain: prestigeGain, prestige: prestige, serialize: serialize, load: load, HORIZON: HORIZON, horizonInfo: horizonInfo, buyHorizon: buyHorizon,
     resolveIncident: resolveIncident, upgradeInfo: upgradeInfo, upgrade: upgrade, takeBoost: takeBoost, acceptContract: acceptContract, drain: drain, isAhead: isAhead, totalOwned: totalOwned
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine;

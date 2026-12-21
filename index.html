@@ -22,8 +22,9 @@
 <div class="app">
   <header class="top">
     <div class="brandrow">
-      <div class="brand">Salle Blanche<small class="ver" id="ver">v1.5.0</small></div>
+      <div class="brand">Salle Blanche<small class="ver" id="ver">v1.6.0</small></div>
       <div class="badge" id="tierBadge" hidden></div>
+      <div class="badge medal" id="medal" hidden title="Projet Horizon réalisé">★ Horizon</div>
       <div class="cloud" id="cloud" title="Sauvegarde cloud"></div>
       <div class="chip boost" id="boostChip" hidden></div>
     </div>
@@ -99,6 +100,14 @@
         <div class="chartbox"><div class="ch"><span>Rendement</span><b class="num" id="cvEffV"></b></div><canvas id="cvEff" height="72"></canvas></div>
         <p class="hint small">Les dix dernières minutes, un point toutes les 4 secondes.</p>
       </div>
+      <div class="card" id="horizon">
+        <h2>Projet Horizon</h2>
+        <p class="hint" id="hzText">Un campus souverain, alimenté par ses propres centrales, qui héberge les données du pays. C'est l'objectif ultime de Salle Blanche.</p>
+        <div class="kv"><span>Coût du projet</span><b class="num" id="hzCost"></b></div>
+        <div class="prog"><i id="hzBar" style="width:0%"></i></div>
+        <p class="hint small" id="hzNeed"></p>
+        <button type="button" class="act" id="hzBtn">Lancer le projet</button>
+      </div>
       <div class="card">
         <h2>Certification Uptime</h2>
         <p class="hint">Migrez vers un nouveau campus : la salle repart de zéro, mais chaque Tier obtenu ajoute <b>+15 %</b> de revenus de façon permanente. Succès et statistiques sont conservés.</p>
@@ -132,6 +141,15 @@
     </section>
   </main>
 
+  <div class="ending" id="ending" hidden role="dialog" aria-modal="true" aria-labelledby="endT">
+    <div class="endcard">
+      <div class="endstar">★</div>
+      <h2 id="endT">Projet Horizon réalisé</h2>
+      <p class="endtxt">Le campus souverain est en service. Vos données, vos clients et vos équipes tournent désormais sur une infrastructure que vous avez bâtie baie après baie, depuis un seul serveur 1U.</p>
+      <div class="endstats" id="endStats"></div>
+      <button type="button" class="act" id="endBtn">Continuer à jouer</button>
+    </div>
+  </div>
   <button type="button" class="event" id="event" hidden>
     <span class="et">Pic de demande</span>
     <span class="es">Revenus ×3 pendant 30 s, touchez vite</span>
