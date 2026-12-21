@@ -16,13 +16,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500;600&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1.7.2">
+<link rel="stylesheet" href="style.css?v=1.8.0">
 </head>
 <body>
 <div class="app">
   <header class="top">
     <div class="brandrow">
-      <div class="brand">Salle Blanche<small class="ver" id="ver">v1.7.2</small></div>
+      <div class="brand">Salle Blanche<small class="ver" id="ver">v1.8.0</small></div>
       <div class="badge" id="tierBadge" hidden></div>
       <div class="badge medal" id="medal" hidden title="Projet Horizon réalisé">★ Horizon</div>
       <div class="cloud" id="cloud" title="Sauvegarde cloud"></div>
@@ -82,6 +82,14 @@
     </section>
 
     <section class="tab" id="tab-missions" hidden>
+      <div class="card special" id="horizon">
+        <h2>Mission spéciale : Projet Horizon</h2>
+        <p class="hint" id="hzText">Un campus souverain, alimenté par ses propres centrales, qui héberge les données du pays. C'est l'objectif ultime de Salle Blanche.</p>
+        <div class="kv"><span>Coût du projet</span><b class="num" id="hzCost"></b></div>
+        <div class="prog"><i id="hzBar" style="width:0%"></i></div>
+        <p class="hint small" id="hzNeed"></p>
+        <button type="button" class="act" id="hzBtn">Lancer le projet</button>
+      </div>
       <h2>Contrat en cours</h2>
       <div id="conActive"></div>
       <div class="togs" id="togsMissions"></div>
@@ -101,17 +109,9 @@
         <div class="chartbox"><div class="ch"><span>Rendement</span><b class="num" id="cvEffV"></b></div><canvas id="cvEff" height="72"></canvas></div>
         <p class="hint small">Les dix dernières minutes, un point toutes les 4 secondes.</p>
       </div>
-      <div class="card" id="horizon">
-        <h2>Projet Horizon</h2>
-        <p class="hint" id="hzText">Un campus souverain, alimenté par ses propres centrales, qui héberge les données du pays. C'est l'objectif ultime de Salle Blanche.</p>
-        <div class="kv"><span>Coût du projet</span><b class="num" id="hzCost"></b></div>
-        <div class="prog"><i id="hzBar" style="width:0%"></i></div>
-        <p class="hint small" id="hzNeed"></p>
-        <button type="button" class="act" id="hzBtn">Lancer le projet</button>
-      </div>
       <div class="card">
         <h2>Certification Uptime</h2>
-        <p class="hint">Migrez vers un nouveau campus : la salle repart de zéro, mais chaque Tier obtenu ajoute <b>+15 %</b> de revenus de façon permanente. Succès et statistiques sont conservés.</p>
+        <p class="hint">Migrez vers un nouveau campus : la salle repart de zéro, mais chaque Tier obtenu ajoute <b>+5 %</b> de revenus de façon permanente. Succès et statistiques sont conservés.</p>
         <div class="kv"><span>Tier actuel</span><b class="num" id="pTier">0</b></div>
         <div class="kv"><span>Bonus actuel</span><b class="num" id="pBonus">+0 %</b></div>
         <div class="kv"><span>Gain si vous migrez maintenant</span><b class="num" id="pGain">+0 Tier</b></div>
@@ -187,9 +187,9 @@
     <button type="button" data-tab="campus" data-ic="campus" aria-selected="false"><span class="ni"></span><span>Campus</span></button>
   </nav>
 </div>
-<script src="icons.js?v=1.7.2"></script>
-<script src="engine.js?v=1.7.2"></script>
-<script src="ui.js?v=1.7.2"></script>
+<script src="icons.js?v=1.8.0"></script>
+<script src="engine.js?v=1.8.0"></script>
+<script src="ui.js?v=1.8.0"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}</script>
 </body>
 </html>

@@ -246,3 +246,6 @@ main { overflow-x: hidden; }
 
 .help { position: relative; }
 .help::after { content: ''; position: absolute; inset: -11px; }
+
+.card.special { border-color: var(--accent); }
+.card.special h2 { color: var(--accent); }

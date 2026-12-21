@@ -6,7 +6,7 @@
   var BASE_COOL = 8;     // kW de refroidissement de départ
   var ENERGY_PRICE = 0.006; // € par kW·s consommé
   var PRICE_BASE = 0.3;    // € par unité de calcul vendue
-  var TIER_BONUS = 0.15;   // +15 % de revenus par Tier
+  var TIER_BONUS = 0.05;   // +5 % de revenus par Tier
   var BOOST_MULT = 3;
   var ACH_BONUS = 0.02;   // +2 % de revenus par succès
   var START_CASH = 15;
@@ -503,7 +503,7 @@
   }
 
   function prestigeGain(s) {
-    return Math.floor(Math.sqrt(s.earnedRun / 2e6));
+    return Math.floor(Math.cbrt(s.earnedRun / 2e6));
   }
 
   function prestige(s) {

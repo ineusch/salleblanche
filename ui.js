@@ -308,8 +308,9 @@
     var any = false;
     E.UPGRADES.forEach(function (u) { if (!S.ups[u.id] && E.reqMet(S, u.req) && S.cash >= u.cost) any = true; });
     $('dotRech').hidden = !any;
-    $('dotMis').hidden = !(S.con.offers.length && !S.con.active);
-    if (tab === 'missions') updateMissions(d);
+    var hzi = E.horizonInfo(S);
+    $('dotMis').hidden = !((S.con.offers.length && !S.con.active) || (hzi.affordable && !hzi.done));
+    if (tab === 'missions') { updateMissions(d); updateHorizon(); }
     if (tab === 'campus') updateCampus();
     firstRefresh = false;
   }
@@ -386,13 +387,7 @@
     E.ACHIEVEMENTS.forEach(function (x) { var e = achEls[x.id], got = !!S.ach[x.id]; if (e.classList.contains('got') !== got) e.classList.toggle('got', got); });
   }
 
-  function updateCampus() {
-    var g = E.prestigeGain(S);
-    setText($('pTier'), String(S.tier));
-    setText($('pBonus'), '+' + Math.round(S.tier * E.TIER_BONUS * 100) + ' %');
-    setText($('pGain'), '+' + g + ' Tier');
-    setText($('pNeed'), g > 0 ? '' : 'Il faut avoir gagné 2 M € sur ce campus pour obtenir un premier Tier (' + fmt(S.earnedRun) + ' € à ce stade).');
-    var b = $('pBtn'); if (b.disabled === (g > 0)) b.disabled = !(g > 0);
+  function updateHorizon() {
     var hz = E.horizonInfo(S), hb = $('hzBtn');
     setText($('hzCost'), fmt(hz.cost) + ' €');
     $('hzBar').style.width = Math.min(100, S.cash / hz.cost * 100).toFixed(1) + '%';
@@ -409,6 +404,15 @@
       if (!hb.classList.contains('confirm')) setText(hb, 'Lancer le projet');
       hb.disabled = !hz.affordable;
     }
+  }
+
+  function updateCampus() {
+    var g = E.prestigeGain(S);
+    setText($('pTier'), String(S.tier));
+    setText($('pBonus'), '+' + Math.round(S.tier * E.TIER_BONUS * 100) + ' %');
+    setText($('pGain'), '+' + g + ' Tier');
+    setText($('pNeed'), g > 0 ? '' : 'Il faut avoir gagné 2 M € sur ce campus pour obtenir un premier Tier (' + fmt(S.earnedRun) + ' € à ce stade).');
+    var b = $('pBtn'); if (b.disabled === (g > 0)) b.disabled = !(g > 0);
     setText($('sRun'), fmt(S.earnedRun) + ' €');
     setText($('sAll'), fmt(S.earnedAll) + ' €');
     setText($('sClicks'), fmt(S.clicks));
