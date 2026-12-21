@@ -275,11 +275,11 @@
         if (r.btn.disabled === ok) r.btn.disabled = !ok;
         r.el.classList.toggle('afford', ok);
         if (r.upg) {
-          var info = E.upgradeInfo(S, b.id, m), has = !!info;
+          var info = E.upgradeInfo(S, b.id, m), has = !!(info && info.full);   // seulement quand il n'y a plus de place
           if (r.upg.hidden === has) r.upg.hidden = !has;
           r.el.classList.toggle('canupg', has);
           if (has) {
-            setT(r.upg, 'Remplacer un ' + info.from.name + ' · ' + fmt(info.cost) + '\u00a0€');
+            setT(r.upg, 'Remplacer un ' + info.from.name + ' · ' + fmt(info.cost) + '\u00a0€ (\u221240\u00a0%)');
             var aff = S.cash >= info.cost;
             if (r.upg.disabled === aff) r.upg.disabled = !aff;
             r.upg.classList.toggle('hot', full && aff);
