@@ -243,3 +243,6 @@ main { overflow-x: hidden; }
 .tl { margin: 0 0 12px; padding-left: 20px; font-size: 14px; display: grid; gap: 9px; }
 .tl li::marker { color: var(--accent); font-weight: 700; }
 .tl b { color: var(--ink); }
+
+.help { position: relative; }
+.help::after { content: ''; position: absolute; inset: -11px; }
