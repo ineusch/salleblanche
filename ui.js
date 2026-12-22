@@ -7,7 +7,8 @@
   var rows = {}, upEls = {}, cache = {}, wallSig = '', toastQ = [], toastT = 0, firstRefresh = true;
   var hist = { net: [], dem: [], sup: [], eff: [] }, histIn = 0, chartIn = 0;
   var cloud = { ref: null, state: 'off', ready: false, lastEA: -1, lastP: -1, writeIn: 20, busy: false };
-  var conSig = '', conRefs = null, offerRefs = {}, achEls = {}, togEls = [];
+  var conSig = '', conRefs = null, offerRefs = {}, achEls = {}, togEls = [], siteEls = {}, perkEls = {}, destSite = null;
+  var SND = window.Sound, VERSION = '2.0.0', SEEN_KEY = 'salle-blanche-vu';
 
   function $(id) { return document.getElementById(id); }
   function mk(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -71,12 +72,12 @@
       var btn = r.querySelector('.buy');
       btn.addEventListener('click', function () {
         var n = qty(b);
-        if (n > 0 && E.buy(S, b.id, n)) refresh(true);
+        if (n > 0 && E.buy(S, b.id, n)) { SND.play('buy'); refresh(true); }
       });
       var upg = null;
       if (E.upgradeInfo && b.id !== 'srv1' && b.id !== 'pw1' && b.id !== 'cl1') {
         upg = mk('button', 'upg'); upg.type = 'button'; upg.hidden = true;
-        upg.addEventListener('click', function () { if (E.upgrade(S, b.id)) refresh(true); });
+        upg.addEventListener('click', function () { if (E.upgrade(S, b.id)) { SND.play('buy'); refresh(true); } });
         r.appendChild(upg);
       }
       rows[b.id] = { el: r, b: b, fx: r.querySelector('.fx'), own: r.querySelector('.own'), btn: btn, q: r.querySelector('.q'), c: r.querySelector('.c'), upg: upg };
@@ -94,7 +95,7 @@
       r.querySelector('.c').textContent = fmt(u.cost) + ' €';
       var btn = r.querySelector('.buy');
       btn.addEventListener('click', function () {
-        if (E.buyUpgrade(S, u.id)) { toast('Recherche terminée : ' + u.name); refresh(true); }
+        if (E.buyUpgrade(S, u.id)) { SND.play('good'); toast('Recherche terminée : ' + u.name); refresh(true); }
       });
       upEls[u.id] = { el: r, u: u, btn: btn };
       $('listUp').appendChild(r);
@@ -105,7 +106,8 @@
     { key: 'comp', flag: 'abComp', label: 'Autoscaling des serveurs', host: 'togsSalle' },
     { key: 'infra', flag: 'abInfra', label: 'Provisionnement automatique', host: 'togsInfra' },
     { key: 'con', flag: 'abCon', label: 'Accepter les contrats automatiquement', host: 'togsMissions' },
-    { key: 'inc', flag: 'abInc', label: 'Régler les incidents automatiquement', host: 'togsMissions' }
+    { key: 'inc', flag: 'abInc', label: 'Régler les incidents automatiquement', host: 'togsMissions' },
+    { key: 'green', flag: 'abInfra', label: 'Automatisation sans turbines à gaz', host: 'togsInfra' }
   ];
   function buildTogs() {
     TOGS.forEach(function (t) {
@@ -153,6 +155,40 @@
     $('conActive').appendChild(none);
     conRefs = { el: el, none: none, h: el.querySelector('h3'), rq: el.querySelector('.rq'), rw: el.querySelector('.rw'), bar: el.querySelector('.prog'), fill: el.querySelector('.prog i'), st: el.querySelector('.cstat'), cl: el.querySelector('.cl'), cc: el.querySelector('.cc') };
   }
+
+  function buildCampus() {
+    ['paris', 'norway', 'andalusia'].forEach(function (id) {
+      var st = E.SITES[id], b = mk('button', 'site', '<b></b><span></span>');
+      b.type = 'button'; b.setAttribute('role', 'radio');
+      b.querySelector('b').textContent = st.name; b.querySelector('span').textContent = st.desc;
+      b.addEventListener('click', function () { destSite = id; refresh(true); });
+      $('sites').appendChild(b); siteEls[id] = b;
+    });
+    E.PERKS.forEach(function (p) {
+      var r = mk('div', 'perk', '<div><b></b><span></span></div><button type="button" class="buy num"></button>');
+      r.querySelector('b').textContent = p.name; r.querySelector('span').textContent = p.desc;
+      var btn = r.querySelector('button');
+      btn.addEventListener('click', function () { if (E.buyPerk(S, p.id)) { SND.play('good'); toast('Certification obtenue : ' + p.name); wallSig = ''; saveNow(); cloudWrite(true); refresh(true); } });
+      $('perks').appendChild(r); perkEls[p.id] = { p: p, btn: btn, name: r.querySelector('b') };
+    });
+  }
+
+  function scoreText() {
+    var url = 'https://salleblanche.neuschwander.com';
+    if (S.end) return 'Salle Blanche : Projet Horizon réalisé en ' + fmtTime(S.end.playTime) + ' de jeu, avec ' + fmt(S.end.prestiges) + ' migration(s). Tu fais mieux ? ' + url;
+    return 'Salle Blanche : ' + fmt(S.earnedAll) + ' € gagnés en ' + fmtTime(S.playTime) + ' de jeu, Tier ' + S.tier + '. Tu fais mieux ? ' + url;
+  }
+  function share(msgEl) {
+    var t = scoreText();
+    var copy = function () {
+      var ko = function () { msgEl.textContent = t; };
+      try { navigator.clipboard.writeText(t).then(function () { msgEl.textContent = 'Score copié : collez-le dans un message.'; }, ko); } catch (e) { ko(); }
+    };
+    if (navigator.share) navigator.share({ text: t }).catch(function (e) { if (!e || e.name !== 'AbortError') copy(); });
+    else copy();
+  }
+  function showNews() { $('news').hidden = false; $('newsBtn').focus(); }
+  function hideNews() { $('news').hidden = true; try { localStorage.setItem(SEEN_KEY, VERSION); } catch (e) { /* stockage indisponible */ } }
 
   /* ---------- Logique d'affichage ---------- */
   function qty(b) {
@@ -249,10 +285,10 @@
       var bt = $('incBtn'), ok = S.cash >= S.inc.cost;
       setText(bt, def.fix + ' · ' + fmt(S.inc.cost) + ' €');
       if (bt.disabled === ok) bt.disabled = !ok;
-      inc.querySelector('.ebar').style.transform = 'scaleX(' + Math.max(0, S.inc.t / E.INC_DURATION).toFixed(3) + ')';
+      inc.querySelector('.ebar').style.transform = 'scaleX(' + Math.max(0, S.inc.t / (S.inc.dur || E.INC_DURATION)).toFixed(3) + ')';
     } else if (!inc.hidden) { inc.hidden = true; inc.dataset.id = ''; }
     var ev = $('event');
-    if (S._offer > 0) { ev.hidden = false; ev.querySelector('.ebar').style.transform = 'scaleX(' + Math.max(0, S._offer / 15).toFixed(3) + ')'; } else if (!ev.hidden) ev.hidden = true;
+    if (S._offer > 0) { ev.hidden = false; setText($('evText'), 'Revenus ×' + E.BOOST_MULT + ' pendant ' + E.boostDuration(S) + ' s, touchez vite'); ev.querySelector('.ebar').style.transform = 'scaleX(' + Math.max(0, S._offer / 15).toFixed(3) + ')'; } else if (!ev.hidden) ev.hidden = true;
 
     // Onglets
     if (tab === 'salle' || tab === 'infra') {
@@ -279,7 +315,7 @@
           if (r.upg.hidden === has) r.upg.hidden = !has;
           r.el.classList.toggle('canupg', has);
           if (has) {
-            setT(r.upg, 'Remplacer un ' + info.from.name + ' · ' + fmt(info.cost) + '\u00a0€ (\u221240\u00a0%)');
+            setT(r.upg, 'Remplacer un ' + info.from.name + ' · ' + fmt(info.cost) + '\u00a0€ (\u2212' + info.off + '\u00a0%)');
             var aff = S.cash >= info.cost;
             if (r.upg.disabled === aff) r.upg.disabled = !aff;
             r.upg.classList.toggle('hot', full && aff);
@@ -288,14 +324,20 @@
       });
     }
     if (tab === 'infra') {
+      setText($('siteNameI'), E.SITES[S.site].name);
+      setText($('ePue'), d.pue.toFixed(2).replace('.', ','));
+      setText($('eGreen'), Math.floor((1 - d.carbon) * 100 + 1e-6) + ' %');
+      setText($('eBill'), fmt(d.energyCost) + ' €/s' + (d.revenue > 0 ? ' · ' + Math.round(d.energyCost / d.revenue * 100) + ' % des revenus' : ''));
+      setText($('eLabel'), d.label ? '✓ Label bas carbone : +10 % de revenus.' : 'À partir de ' + Math.round(E.GREEN_MIN * 100) + ' % décarboné : label bas carbone, +10 % de revenus. Solaire et SMR aident, le gaz pénalise.');
+      $('eLabel').classList.toggle('ok', d.label);
       setText($('slotsPw'), E.totalOwned(S, 'power') + ' / ' + m.infraSlots + ' emplacements');
       setText($('slotsCl'), E.totalOwned(S, 'cool') + ' / ' + m.infraSlots + ' emplacements');
     }
     if (tab === 'salle') {
       var total = buildWall(S.owned, m.slots);
-      $('wall').className = 'wall' + (d.eff < 0.6 ? ' crit' : d.eff < 0.9995 ? ' warn' : '');
+      $('wall').className = 'wall' + (d.eff < 0.6 ? ' crit' : d.eff < 0.9995 ? ' warn' : '') + (d.incident ? ' ' + d.incident : '');
       setText($('wallN'), total + ' / ' + m.slots + ' baies');
-      setText($('wallAuto'), m.auto ? m.auto + ' job auto/s' : '');
+      setText($('wallAuto'), m.auto ? m.auto + (m.auto > 1 ? ' jobs' : ' job') + ' auto/s' : '');
       setText($('jobV'), '+' + fmt(d.clickValue) + ' €');
       var wr = $('warn');
       if (d.bottleneck) {
@@ -311,7 +353,7 @@
     var hzi = E.horizonInfo(S);
     $('dotMis').hidden = !((S.con.offers.length && !S.con.active) || (hzi.affordable && !hzi.done));
     if (tab === 'missions') { updateMissions(d); updateHorizon(); }
-    if (tab === 'campus') updateCampus();
+    if (tab === 'campus') updateCampus(d);
     firstRefresh = false;
   }
 
@@ -347,11 +389,12 @@
       setT(conRefs.h, a.client);
       setT(conRefs.rq, fmt(a.minRate) + ' calcul/s');
       setT(conRefs.rw, fmt(a.reward) + ' €');
-      var okNow = rate >= a.minRate;
+      var dirty = a.eco && d.carbon > E.ECO_CARBON_MAX;
+      var okNow = rate >= a.minRate && !dirty;
       conRefs.fill.style.width = Math.min(100, a.ok / a.dur * 100).toFixed(1) + '%';
       conRefs.bar.classList.toggle('bad', !okNow);
       conRefs.st.className = 'cstat ' + (okNow ? 'ok' : 'bad');
-      setT(conRefs.st, okNow ? 'Débit tenu : ' + fmt(rate) + ' calcul/s' : 'Débit insuffisant : ' + fmt(rate) + ' calcul/s, il en faut ' + fmt(a.minRate));
+      setT(conRefs.st, okNow ? 'Débit tenu : ' + fmt(rate) + ' calcul/s' : dirty ? 'Électricité trop carbonée pour ce client (70 % décarboné requis)' : 'Débit insuffisant : ' + fmt(rate) + ' calcul/s, il en faut ' + fmt(a.minRate));
       setT(conRefs.cl, 'Reste à tenir ' + fmtSec(a.dur - a.ok));
       setT(conRefs.cc, 'Échéance ' + fmtSec(a.left));
     } else { conRefs.el.hidden = true; conRefs.none.hidden = false; }
@@ -364,6 +407,7 @@
         var el = mk('article', 'conoffer', '<h3></h3><div class="cmeta"><span class="req"></span><span class="ex"></span></div><div class="cmeta"><span class="ok2"></span><span>Gain <b class="num rw"></b></span></div><button type="button" class="act">Accepter le contrat</button>');
         el.querySelector('h3').textContent = o.client;
         el.querySelector('.req').textContent = '≥ ' + fmt(o.minRate) + ' calcul/s pendant ' + fmtSec(o.dur);
+        if (o.eco) el.querySelector('h3').textContent = o.client + ' · éco-responsable';
         el.querySelector('.rw').textContent = fmt(o.reward) + ' €';
         var btn = el.querySelector('.act');
         btn.addEventListener('click', function () { if (E.acceptContract(S, o.id)) { toast('Contrat accepté : ' + o.client); refresh(true); } });
@@ -374,8 +418,9 @@
     c.offers.forEach(function (o) {
       var r = offerRefs[o.id]; if (!r) return;
       setT(r.ex, 'Expire dans ' + fmtSec(o.exp));
-      setT(r.ok2, rate >= o.minRate ? 'Débit actuel suffisant' : 'Demande de développer la salle');
-      var dis = !!a; if (r.btn.disabled !== dis) r.btn.disabled = dis;
+      var dirty = o.eco && d.carbon > E.ECO_CARBON_MAX;
+      setT(r.ok2, dirty ? 'Exige 70 % d\u2019électricité décarbonée' : rate >= o.minRate ? 'Débit actuel suffisant' : 'Demande de développer la salle');
+      var dis = !!a || dirty; if (r.btn.disabled !== dis) r.btn.disabled = dis;
     });
     var em = $('conEmpty');
     em.hidden = c.offers.length > 0;
@@ -407,12 +452,24 @@
   }
 
   function updateCampus() {
-    var g = E.prestigeGain(S);
+    var g = E.prestigeGain(S), free = E.points(S);
+    setText($('siteNameC'), 'Actuel : ' + E.SITES[S.site].name);
     setText($('pTier'), String(S.tier));
-    setText($('pBonus'), '+' + Math.round(S.tier * E.TIER_BONUS * 100) + ' %');
+    setText($('pFree'), String(free));
+    setText($('pBonus'), '+' + fr(Math.round(free * E.TIER_BONUS * 100), 0) + ' %');
+    Object.keys(siteEls).forEach(function (id) { siteEls[id].setAttribute('aria-checked', String(destSite === id)); });
+    E.PERKS.forEach(function (p) {
+      var o = perkEls[p.id], l = E.perk(S, p.id), full = l >= p.max;
+      setT(o.name, p.name + (p.max > 1 ? ' (' + l + '/' + p.max + ')' : ''));
+      var c = full ? 0 : p.cost(l);
+      setT(o.btn, full ? 'Acquis' : c + (c > 1 ? ' Tiers' : ' Tier'));
+      var dis = full || free < c; if (o.btn.disabled !== dis) o.btn.disabled = dis;
+    });
+    setText($('shareTxt'), S.end ? 'Projet Horizon réalisé en ' + fmtTime(S.end.playTime) + '. Qui fera plus vite ?' : 'Le but : réaliser le Projet Horizon dans le moins de temps de jeu possible. Temps actuel : ' + fmtTime(S.playTime) + '.');
     setText($('pGain'), '+' + g + ' Tier');
     setText($('pNeed'), g > 0 ? '' : 'Il faut avoir gagné 2 M € sur ce campus pour obtenir un premier Tier (' + fmt(S.earnedRun) + ' € à ce stade).');
-    var b = $('pBtn'); if (b.disabled === (g > 0)) b.disabled = !(g > 0);
+    var b = $('pBtn'), can = g > 0 && !!destSite; if (b.disabled === can) b.disabled = !can;
+    if (!b.classList.contains('confirm')) setT(b, destSite ? 'Migrer vers ' + (destSite === 'norway' ? 'la Norvège' : destSite === 'andalusia' ? 'l\u2019Andalousie' : 'Paris') : 'Choisissez une destination');
     setText($('sRun'), fmt(S.earnedRun) + ' €');
     setText($('sAll'), fmt(S.earnedAll) + ' €');
     setText($('sClicks'), fmt(S.clicks));
@@ -498,6 +555,7 @@
     cloud.state = state;
     var c = $('cloud');
     c.className = 'cloud' + (state === 'ok' ? ' ok' : state === 'err' ? ' err' : '');
+    c.hidden = state === 'off';
     c.textContent = state === 'ok' ? 'Cloud' : state === 'err' ? 'Cloud hors ligne' : state === 'wait' ? 'Cloud…' : 'Local';
     var info = state === 'off'
       ? 'La partie est enregistrée sur cet appareil. Pour la transférer vers un autre appareil, exportez-la ici puis importez-la là-bas. Attention : la version installée sur l\u2019écran d\u2019accueil a sa propre sauvegarde, distincte de celle de Safari.'
@@ -570,7 +628,7 @@
       ['Succès obtenus', en.ach + ' / ' + E.ACHIEVEMENTS.length], ['Contrats remplis', fmt(en.contracts)], ['Incidents réglés', fmt(en.events)], ['Jobs lancés à la main', fmt(en.clicks)]];
     var box = $('endStats'); box.innerHTML = '';
     rows.forEach(function (r) { var d = mk('div', 'kv'); d.appendChild(mk('span', '', r[0])); d.appendChild(mk('b', 'num', r[1])); box.appendChild(d); });
-    $('ending').hidden = false; $('endBtn').focus();
+    $('endShare').textContent = 'Partager mon score'; $('ending').hidden = false; $('endBtn').focus();
   }
   function hideEnding() { $('ending').hidden = true; }
   var TUTO_KEY = 'salle-blanche-tuto';
@@ -593,18 +651,28 @@
     $('tutoBtn').addEventListener('click', hideTuto);
     $('helpBtn').addEventListener('click', showTuto);
     $('tuto').addEventListener('click', function (ev) { if (ev.target === $('tuto')) hideTuto(); });
-    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { hideEnding(); hideTuto(); } });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { hideEnding(); hideTuto(); if (!$('news').hidden) hideNews(); } });
     Array.prototype.forEach.call(document.querySelectorAll('.gi[data-ic]'), function (e) { e.innerHTML = I.svg(e.dataset.ic, 13); });
     Array.prototype.forEach.call($('nav').children, function (b) {
       b.querySelector('.ni').innerHTML = I.svg(b.dataset.ic, 22);
       b.addEventListener('click', function () { showTab(b.dataset.tab); });
     });
     buildSeg('seg1'); buildSeg('seg2'); refreshSeg();
-    buildRows(); buildUps(); buildTogs(); buildMargin(); buildAch(); buildCon();
+    buildRows(); buildUps(); buildTogs(); buildMargin(); buildAch(); buildCon(); buildCampus();
+    var sb = $('sndBtn');
+    var sndUi = function () { sb.setAttribute('aria-pressed', String(!SND.muted())); sb.setAttribute('aria-label', SND.muted() ? 'Activer le son' : 'Couper le son'); };
+    sb.addEventListener('click', function () { SND.toggle(); sndUi(); SND.play('good'); });
+    sndUi();
+    $('shareBtn').addEventListener('click', function () { share($('shareMsg')); });
+    $('endShare').addEventListener('click', function () { share(this); });
+    $('ver').addEventListener('click', showNews);
+    $('newsBtn').addEventListener('click', hideNews);
+    $('news').addEventListener('click', function (ev) { if (ev.target === $('news')) hideNews(); });
     $('warnGo').addEventListener('click', function () { showTab('infra'); });
 
     $('job').addEventListener('click', function (e) {
       var v = E.click(S);
+      SND.play('tick');
       var f = mk('span', 'float num', '+' + fmt(v));
       var r = this.getBoundingClientRect();
       var x = e.clientX ? e.clientX - r.left : r.width / 2, y = e.clientY ? e.clientY - r.top : r.height / 2;
@@ -613,17 +681,25 @@
       refresh(false);
     });
     $('event').addEventListener('click', function () {
-      if (E.takeBoost(S)) toast('Pic de demande : revenus ×' + E.BOOST_MULT + ' pendant 30 s');
+      if (E.takeBoost(S)) { SND.play('good'); toast('Pic de demande : revenus ×' + E.BOOST_MULT + ' pendant ' + E.boostDuration(S) + ' s'); }
       refresh(false);
     });
     $('incBtn').addEventListener('click', function () {
-      if (E.resolveIncident(S)) toast('Incident réglé');
+      if (E.resolveIncident(S)) { SND.play('good'); toast('Incident réglé'); }
       refresh(true);
     });
 
-    twoStep($('pBtn'), 'Migrer vers un nouveau campus', 'Confirmer : la salle repart de zéro', function () {
-      var g = E.prestige(S);
-      if (g) { wallSig = ''; conSig = ''; toast('Nouveau campus : +' + g + ' Tier'); saveNow(); cloudWrite(true); showTab('salle'); }
+    var pb = $('pBtn'), pTimer = 0;
+    pb.addEventListener('click', function () {
+      if (!destSite) return;
+      if (!pb.classList.contains('confirm')) {
+        pb.classList.add('confirm'); setT(pb, 'Confirmer : la salle repart de zéro');
+        pTimer = setTimeout(function () { pb.classList.remove('confirm'); refresh(true); }, 4000);
+        return;
+      }
+      clearTimeout(pTimer); pb.classList.remove('confirm');
+      var g = E.prestige(S, destSite);
+      if (g) { destSite = null; wallSig = ''; conSig = ''; SND.play('good'); toast('Campus ' + E.SITES[S.site].name + ' : +' + g + ' Tier'); saveNow(); cloudWrite(true); showTab('salle'); }
     });
     $('bExport').addEventListener('click', function () {
       var raw = E.serialize(S), box = $('saveBox');
@@ -653,6 +729,7 @@
   /* ---------- Boucle ---------- */
   function handleMessages() {
     E.drain(S).forEach(function (m) {
+      if (m.t === 'incident') SND.play('alert'); else if (m.t === 'offer') SND.play('ping'); else if (m.t === 'ach' || m.t === 'contract-done') SND.play('good');
       if (m.t === 'ach') { var a = E.achById[m.id]; toast('Succès : ' + a.name + ' (+' + Math.round(E.ACH_BONUS * 100) + ' % de revenus)'); }
       else if (m.t === 'incident') toast('Incident : ' + E.INCIDENTS[m.id].name);
       else if (m.t === 'offer') toast('Pic de demande : touchez le bandeau');
@@ -689,7 +766,10 @@
     wire();
     if (h && h.snapshot) h.snapshot(function () { return { save: E.serialize(S) }; });
     lastT = Date.now();
-    try { if (!localStorage.getItem(TUTO_KEY) && !(S.earnedAll > 0)) showTuto(); } catch (e) { /* ignoré */ }
+    try {
+      if (!localStorage.getItem(TUTO_KEY) && !(S.earnedAll > 0)) { showTuto(); localStorage.setItem(SEEN_KEY, VERSION); }
+      else if (localStorage.getItem(SEEN_KEY) !== VERSION) showNews();
+    } catch (e) { /* ignoré */ }
     setCloud('off');
     showTab('salle');
     cloudInit();

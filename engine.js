@@ -4,9 +4,12 @@
 
   var BASE_SUPPLY = 8;   // kW fournis par le local technique de départ
   var BASE_COOL = 8;     // kW de refroidissement de départ
-  var ENERGY_PRICE = 0.006; // € par kW·s consommé
-  var PRICE_BASE = 0.3;    // € par unité de calcul vendue
-  var TIER_BONUS = 0.05;   // +5 % de revenus par Tier
+  var BILL_SHARE = 0.15;   // facture d'électricité de référence : 15 % des revenus
+  var GREEN_MIN = 0.8;     // part décarbonée qui donne le label bas carbone
+  var GREEN_BONUS = 0.1;
+  var TIER_BONUS = 0.05;   // +5 % de revenus par Tier non dépensé
+  var ECO_CARBON_MAX = 0.3; // les clients éco-responsables exigent au moins 70 % décarboné
+  var PRICE_BASE = 0.35;   // € par unité de calcul vendue
   var BOOST_MULT = 3;
   var ACH_BONUS = 0.02;   // +2 % de revenus par succès
   var START_CASH = 15;
@@ -15,7 +18,7 @@
 
   var BUILDINGS = [
     // Calcul
-    { id: 'srv1', g: 'compute', name: 'Serveur 1U', desc: 'Un lame de plus dans la baie.', base: 15, grow: 1.15, calc: 1, kw: 1 },
+    { id: 'srv1', g: 'compute', name: 'Serveur 1U', desc: 'Une lame de plus dans la baie.', base: 15, grow: 1.15, calc: 1, kw: 1 },
     { id: 'srv2', g: 'compute', name: 'Nœud GPU', desc: 'Accélérateurs pour l\u2019inférence.', base: 300, grow: 1.15, calc: 14, kw: 10 },
     { id: 'srv3', g: 'compute', name: 'Cluster IA', desc: 'Entraînement de modèles de fondation.', base: 6000, grow: 1.15, calc: 200, kw: 100 },
     { id: 'srv4', g: 'compute', name: 'Baie exascale', desc: 'Interconnexion dense, un rack, une petite ville.', base: 120000, grow: 1.15, calc: 3000, kw: 1000 },
@@ -44,7 +47,7 @@
     { id: 'u_srv2', name: 'Pilotes optimisés', eff: 'Nœuds GPU ×2', cost: 6000, req: [{ b: 'srv2', n: 5 }], fx: { bld: { srv2: 2 } } },
     { id: 'u_bulk', name: 'Achats groupés', eff: 'Coût des équipements −10 %', cost: 10000, req: [{ earned: 6000 }], fx: { build: 0.9 } },
     { id: 'u_mon', name: 'Supervision temps réel', eff: 'Calcul total ×1,25', cost: 20000, req: [{ earned: 15000 }], fx: { compute: 1.25 } },
-    { id: 'u_ppa', name: 'Contrat énergie verte', eff: 'Facture d\u2019électricité −50 %', cost: 80000, req: [{ earned: 60000 }], fx: { energy: 0.5 } },
+    { id: 'u_ppa', name: 'Contrat énergie verte', eff: 'Facture −50 % et réseau bien moins carboné', cost: 80000, req: [{ earned: 60000 }], fx: { energy: 0.5 } },
     { id: 'u_orch', name: 'Orchestrateur de conteneurs', eff: '+2 jobs automatiques par seconde', cost: 100000, req: [{ up: 'u_auto' }, { earned: 50000 }], fx: { auto: 2 } },
     { id: 'u_srv3', name: 'Modèles distillés', eff: 'Clusters IA ×2', cost: 120000, req: [{ b: 'srv3', n: 5 }], fx: { bld: { srv3: 2 } } },
     { id: 'u_aisle2', name: 'Confinement d\u2019allée', eff: 'Refroidissement +40 %', cost: 200000, req: [{ b: 'cl3', n: 3 }], fx: { cool: 1.4 } },
@@ -65,6 +68,46 @@
     { id: 'u_ab_inc', name: 'Plan de continuité d\u2019activité', eff: 'Règle seul les incidents dès que possible', cost: 2000000, req: [{ events: 3 }], fx: { abInc: 1 } }
   ];
 
+  /* ---------- Campus : chacun change la façon de jouer ---------- */
+  var SITES = {
+    home: { name: 'Salle d\u2019origine', desc: 'Réseau électrique standard, sans avantage ni contrainte.', grid: 0.4, bill: 1, slots: 1, cool: 1, solar: 1, con: 1, heat: 1, pue: 1 },
+    paris: { name: 'Paris', desc: 'Électricité nucléaire peu chère et décarbonée (facture −30 %), contrats +25 %. Foncier cher : 20 % de baies en moins.', grid: 0.05, bill: 0.7, slots: 0.8, cool: 1, solar: 1, con: 1.25, heat: 1, pue: 1 },
+    norway: { name: 'Norvège', desc: 'Hydroélectricité propre, froid naturel (+50 %) et PUE très bas. Loin des clients : contrats −25 %.', grid: 0.03, bill: 0.8, slots: 1, cool: 1.5, solar: 0.5, con: 0.75, heat: 0.3, pue: 0.6 },
+    andalusia: { name: 'Andalousie', desc: 'Solaire ×3 et grands terrains (+25 % de baies). Canicules bien plus fréquentes.', grid: 0.35, bill: 1, slots: 1.25, cool: 1, solar: 3, con: 1, heat: 3, pue: 1.2 }
+  };
+
+  /* ---------- Certifications : les Tiers se dépensent en avantages permanents ---------- */
+  var PERKS = [
+    { id: 'p_slots', name: 'Bâtiment plus grand', desc: '+24 baies sur chaque campus', max: 3, cost: function (l) { return [2, 5, 10][l]; } },
+    { id: 'p_cash', name: 'Fonds d\u2019amorçage', desc: 'Chaque nouveau campus démarre avec 10 k €', max: 1, cost: function () { return 2; } },
+    { id: 'p_boost', name: 'Clients VIP', desc: 'Les pics de demande durent 45 s', max: 1, cost: function () { return 2; } },
+    { id: 'p_inc', name: 'Cellule de crise', desc: 'Les incidents durent 25 s au lieu de 45', max: 1, cost: function () { return 3; } },
+    { id: 'p_con', name: 'Réseau commercial', desc: 'Contrats payés 50 % de plus', max: 1, cost: function () { return 4; } },
+    { id: 'p_repl', name: 'Techniciens certifiés', desc: 'Salle pleine : remplacement à 45 % du neuf au lieu de 60 %', max: 1, cost: function () { return 4; } }
+  ];
+  var perkById = {};
+  PERKS.forEach(function (p) { perkById[p.id] = p; });
+  function perk(s, id) { return (s.perks && s.perks[id]) || 0; }
+  function spentPoints(s) {
+    var n = 0;
+    PERKS.forEach(function (p) { for (var l = 0; l < perk(s, p.id); l++) n += p.cost(l); });
+    return n;
+  }
+  function points(s) { return s.tier - spentPoints(s); }
+  function buyPerk(s, id) {
+    var p = perkById[id]; if (!p) return false;
+    var l = perk(s, id);
+    if (l >= p.max || points(s) < p.cost(l)) return false;
+    s.perks[id] = l + 1;
+    return true;
+  }
+  function siteOf(s) { return SITES[s.site] || SITES.home; }
+
+  // Énergie : carbone et prix relatif de chaque source (grid = dépend du campus)
+  var SOURCES = { pw1: { grid: true, price: 1 }, pw2: { carbon: 0, price: 0.1 }, pw3: { grid: true, price: 0.9 }, pw4: { carbon: 1, price: 0.5 }, pw5: { carbon: 0.03, price: 0.6 } };
+  // Surcoût électrique de chaque technique de refroidissement (PUE = 1 + surcoût)
+  var OVERHEAD = { cl1: 0.6, cl2: 0.5, cl3: 0.2, cl4: 0.12, cl5: 0.05 };
+
   var byId = {};
   BUILDINGS.forEach(function (b) { byId[b.id] = b; });
   var upById = {};
@@ -73,8 +116,8 @@
   function newState() {
     return {
       v: 2, cash: START_CASH, earnedRun: 0, earnedAll: 0, owned: {}, ups: {}, tier: 0, prestiges: 0, clicks: 0, boostT: 0, playTime: 0, last: Date.now(),
-      ach: {}, stats: { events: 0, contracts: 0, failed: 0 }, end: null,
-      inc: null, evIn: 90, auto: { infra: true, comp: true, con: true, inc: true, margin: 0.3 }, autoT: 0,
+      ach: {}, stats: { events: 0, contracts: 0, failed: 0 }, end: null, site: 'home', perks: {},
+      inc: null, evIn: 90, auto: { infra: true, comp: true, con: true, inc: true, green: false, margin: 0.3 }, autoT: 0,
       con: { active: null, offers: [], offerIn: 30, seq: 0 }
     };
   }
@@ -99,22 +142,38 @@
       if (fx.abInc) m.abInc = 1;
       if (fx.bld) for (var k in fx.bld) m.bld[k] = (m.bld[k] || 1) * fx.bld[k];
     }
+    var st = siteOf(s);
+    m.slots = Math.round((m.slots + 24 * perk(s, 'p_slots')) * st.slots);
+    m.cool *= st.cool;
+    m.bld.pw2 = (m.bld.pw2 || 1) * st.solar;
+    m.gridCarbon = st.grid * (s.ups.u_ppa ? 0.3 : 1);
     return m;
   }
 
   function derive(s) {
-    var m = mults(s);
+    var m = mults(s), st = siteOf(s);
     var compute = 0, demand = 0, supply = BASE_SUPPLY, cool = BASE_COOL * m.cool;
+    var carbonSum = BASE_SUPPLY * m.gridCarbon, priceSum = BASE_SUPPLY, ovhSum = BASE_COOL * 0.6, ovhCap = BASE_COOL;
     for (var i = 0; i < BUILDINGS.length; i++) {
       var b = BUILDINGS[i], n = s.owned[b.id] || 0;
       if (!n) continue;
       if (b.g === 'compute') {
         compute += n * b.calc * (m.bld[b.id] || 1);
         demand += n * b.kw * m.demand;
-      } else if (b.g === 'power') supply += n * b.kw;
-      else cool += n * b.kw * m.cool;
+      } else if (b.g === 'power') {
+        var kw = n * b.kw * (m.bld[b.id] || 1), src = SOURCES[b.id];
+        supply += kw;
+        carbonSum += kw * (src.grid ? m.gridCarbon : src.carbon);
+        priceSum += kw * src.price;
+      } else {
+        cool += n * b.kw * m.cool;
+        ovhSum += n * b.kw * OVERHEAD[b.id];
+        ovhCap += n * b.kw;
+      }
     }
     compute *= m.compute;
+    var carbon = carbonSum / supply, priceMix = priceSum / supply;
+    var pue = 1 + ovhSum / ovhCap * st.pue;
     var inc = s.inc && s.inc.t > 0 ? s.inc.id : null;
     var rawSupply = supply, rawCool = cool;   // capacités hors incident (pour l'automatisation)
     // Un incident doit toujours se faire sentir, même avec beaucoup de marge :
@@ -127,13 +186,15 @@
     var bottleneck = null;
     if (eff < 0.9995) bottleneck = pf < cf ? 'power' : (cf < pf ? 'cool' : 'both');
     var achN = Object.keys(s.ach || {}).length;
-    var priceMult = m.price * (1 + TIER_BONUS * s.tier) * (1 + ACH_BONUS * achN) * (s.boostT > 0 ? BOOST_MULT : 1) * (inc === 'cyber' ? 0.5 : 1);
+    var label = demand > 0 && 1 - carbon >= GREEN_MIN - 1e-9;
+    var priceBase = m.price * (1 + TIER_BONUS * points(s)) * (1 + ACH_BONUS * achN) * (label ? 1 + GREEN_BONUS : 1);
+    var priceMult = priceBase * (s.boostT > 0 ? BOOST_MULT : 1) * (inc === 'cyber' ? 0.5 : 1);
     var revenue = compute * eff * priceMult * PRICE_BASE;
-    var energyCost = demand * eff * ENERGY_PRICE * m.energy;
+    var energyCost = revenue * BILL_SHARE * priceMix * (pue / 1.5) * st.bill * m.energy;
     return {
       m: m, compute: compute, demand: demand, supply: supply, cool: cool, rawSupply: rawSupply, rawCool: rawCool, eff: eff, bottleneck: bottleneck,
-      priceMult: priceMult, priceBase: m.price * (1 + TIER_BONUS * s.tier) * (1 + ACH_BONUS * achN), incident: inc, achN: achN, revenue: revenue, energyCost: energyCost, net: revenue - energyCost,
-      clickValue: priceMult + 0.08 * revenue
+      priceMult: priceMult, priceBase: priceBase, incident: inc, achN: achN, revenue: revenue, energyCost: energyCost, net: revenue - energyCost,
+      clickValue: priceMult + 0.08 * revenue, carbon: carbon, pue: pue, label: label
     };
   }
 
@@ -249,10 +310,12 @@
     var d = derive(s);
     if (Math.random() < 0.4) { s._offer = 15; push(s, { t: 'offer' }); return; }
     if (!(d.demand > 0) || !(d.net > 0)) { s.evIn = 15; return; }   // rien à perturber
-    var ids = ['heat', 'grid', 'cyber'];
-    var id = ids[Math.floor(Math.random() * ids.length)];
+    var w = { heat: siteOf(s).heat, grid: 1, cyber: 1 };
+    var r = Math.random() * (w.heat + w.grid + w.cyber);
+    var id = r < w.heat ? 'heat' : r < w.heat + w.grid ? 'grid' : 'cyber';
     var base = Math.max(0, d.net);
-    s.inc = { id: id, t: INC_DURATION, cost: Math.max(25, Math.round(base * 30)) };
+    var dur = perk(s, 'p_inc') ? 25 : INC_DURATION;
+    s.inc = { id: id, t: dur, dur: dur, cost: Math.max(25, Math.round(base * 30)) };
     push(s, { t: 'incident', id: id });
   }
 
@@ -264,10 +327,11 @@
     return true;
   }
 
+  function boostDuration(s) { return perk(s, 'p_boost') ? 45 : 30; }
   function takeBoost(s) {
     if (!(s._offer > 0)) return false;
     s._offer = 0;
-    s.boostT = Math.max(s.boostT, 30);
+    s.boostT = Math.max(s.boostT, boostDuration(s));
     return true;
   }
 
@@ -279,9 +343,11 @@
     if (rate < 5) return null;
     var dur = [60, 120, 180][Math.floor(Math.random() * 3)];
     var minRate = rate * (1.25 + Math.random() * 0.5);
-    var reward = minRate * PRICE_BASE * d.priceBase * dur * 0.8;
+    var reward = minRate * PRICE_BASE * d.priceBase * dur * 0.8 * siteOf(s).con * (perk(s, 'p_con') ? 1.5 : 1);
+    var eco = s.earnedRun >= 5000 && Math.random() < 0.3;
+    if (eco) reward *= 1.6;
     s.con.seq++;
-    return { id: s.con.seq, client: CLIENTS[Math.floor(Math.random() * CLIENTS.length)], minRate: minRate, dur: dur, reward: reward, exp: 150 };
+    return { id: s.con.seq, client: CLIENTS[Math.floor(Math.random() * CLIENTS.length)], minRate: minRate, dur: dur, reward: reward, exp: 150, eco: eco };
   }
 
   function acceptContract(s, id) {
@@ -289,8 +355,9 @@
     var i = -1;
     for (var k = 0; k < s.con.offers.length; k++) if (s.con.offers[k].id === id) i = k;
     if (i < 0) return false;
+    if (s.con.offers[i].eco && derive(s).carbon > ECO_CARBON_MAX) return false;
     var o = s.con.offers.splice(i, 1)[0];
-    s.con.active = { client: o.client, minRate: o.minRate, dur: o.dur, reward: o.reward, ok: 0, left: o.dur * 2.2 };
+    s.con.active = { client: o.client, minRate: o.minRate, dur: o.dur, reward: o.reward, eco: !!o.eco, ok: 0, left: o.dur * 2.2 };
     return true;
   }
 
@@ -309,7 +376,7 @@
     var a = c.active;
     if (a) {
       a.left -= dt;
-      if (d.compute * d.eff >= a.minRate) a.ok += dt;
+      if (d.compute * d.eff >= a.minRate && (!a.eco || d.carbon <= ECO_CARBON_MAX)) a.ok += dt;
       if (a.ok >= a.dur) {
         s.cash += a.reward; s.earnedRun += a.reward; s.earnedAll += a.reward;
         s.stats.contracts++;
@@ -323,7 +390,7 @@
     }
     if (!c.active && d.m.abCon && s.auto.con) {
       for (var i = 0; i < c.offers.length; i++) {
-        if (c.offers[i].minRate <= d.compute * d.eff * 0.98) { acceptContract(s, c.offers[i].id); break; }
+        if (c.offers[i].minRate <= d.compute * d.eff * 0.98 && (!c.offers[i].eco || d.carbon <= ECO_CARBON_MAX)) { acceptContract(s, c.offers[i].id); break; }
       }
     }
   }
@@ -345,13 +412,13 @@
     if (full) {
       // Local plein : acheter est impossible, la mise à niveau se fait sur place (baie, câblage et
       // refroidissement existent déjà) : 60 % du prix neuf, reprise de l'ancien matériel comprise.
-      c = 0.6 * pNew;
+      c = (perk(s, 'p_repl') ? 0.45 : 0.6) * pNew;
     } else {
       // Il reste de la place : reprise à 50 % du dernier prix payé pour l'ancien, jamais sous 50 % du neuf.
       var lastPaid = from.base * Math.pow(from.grow, (s.owned[from.id] || 1) - 1) * m.build;
       c = Math.max(0.5 * pNew, pNew - 0.5 * lastPaid);
     }
-    return { from: from, to: to, cost: Math.max(1, c), full: full };
+    return { from: from, to: to, cost: Math.max(1, c), full: full, off: Math.round(100 * (1 - c / pNew)) };
   }
   function upgrade(s, toId) {
     var u = upgradeInfo(s, toId);
@@ -379,21 +446,25 @@
     }
     // Renvoie une action d'infra pour le groupe : achat s'il reste de la place, remplacement sinon
     function infraAct(group) {
-      var list = BY_GROUP[group], k, x, kwMul = group === 'cool' ? m.cool : 1;
+      var list = BY_GROUP[group], k, x;
+      var skip = function (id) { return s.auto.green && id === 'pw4'; };
+      var kwOf = function (b) { return b.kw * (group === 'cool' ? m.cool : (m.bld[b.id] || 1)); };
       if (totalOwned(s, group) < m.infraSlots) {
         var best = null, bestR = Infinity;
         for (k = 0; k < list.length; k++) {
           x = list[k];
-          var cx = cost(s, x, 1, m), r = cx / (x.kw * kwMul);
+          if (skip(x.id)) continue;
+          var cx = cost(s, x, 1, m), r = cx / kwOf(x);
           if (cx <= s.cash * 0.3 && r < bestR) { bestR = r; best = x; }
         }
         return best ? function () { buy(s, best.id, 1); } : null;
       }
       var up = null, bestS = 0;
       for (k = 1; k < list.length; k++) {
+        if (skip(list[k].id)) continue;
         var info = upgradeInfo(s, list[k].id, m);
         if (!info || info.cost > s.cash * 0.3) continue;
-        var gain = (list[k].kw - info.from.kw) * kwMul;
+        var gain = kwOf(list[k]) - kwOf(info.from);
         if (gain <= 0) continue;
         if (gain / info.cost > bestS) { bestS = gain / info.cost; up = list[k]; }
       }
@@ -411,7 +482,7 @@
       var cp = Infinity, cc = Infinity;
       for (i = 0; i < BUILDINGS.length; i++) {
         b = BUILDINGS[i];
-        if (b.g === 'power') cp = Math.min(cp, cost(s, b, 1, m) / b.kw);
+        if (b.g === 'power') cp = Math.min(cp, cost(s, b, 1, m) / (b.kw * (m.bld[b.id] || 1)));
         else if (b.g === 'cool') cc = Math.min(cc, cost(s, b, 1, m) / (b.kw * m.cool));
       }
       var full = totalOwned(s, 'compute') >= m.slots;
@@ -510,12 +581,13 @@
     return Math.floor(Math.cbrt(s.earnedRun / 2e6));
   }
 
-  function prestige(s) {
+  function prestige(s, site) {
     var g = prestigeGain(s);
     if (g < 1) return 0;
     s.tier += g;
     s.prestiges++;
-    s.cash = START_CASH;
+    if (SITES[site]) s.site = site;
+    s.cash = perk(s, 'p_cash') ? 10000 : START_CASH;
     s.earnedRun = 0;
     s.owned = {};
     s.ups = {};
@@ -562,22 +634,25 @@
       ns.end = { at: +o.end.at, playTime: +o.end.playTime || 0, prestiges: +o.end.prestiges || 0, earnedAll: +o.end.earnedAll || 0, ach: +o.end.ach || 0, contracts: +o.end.contracts || 0, events: +o.end.events || 0, clicks: +o.end.clicks || 0 };
     }
     if (o.ach) for (var a in o.ach) if (achById[a] && o.ach[a]) ns.ach[a] = true;
+    if (SITES[o.site]) ns.site = o.site;
+    if (o.perks) for (var pid in o.perks) if (perkById[pid] && o.perks[pid] > 0) ns.perks[pid] = Math.min(perkById[pid].max, Math.floor(o.perks[pid]));
+    if (spentPoints(ns) > ns.tier) ns.perks = {};
     if (o.stats) ['events', 'contracts', 'failed'].forEach(function (k) { if (typeof o.stats[k] === 'number' && o.stats[k] >= 0) ns.stats[k] = Math.floor(o.stats[k]); });
-    if (o.auto) { ['infra', 'comp', 'con', 'inc'].forEach(function (k) { if (typeof o.auto[k] === 'boolean') ns.auto[k] = o.auto[k]; }); if (typeof o.auto.margin === 'number' && o.auto.margin >= 0 && o.auto.margin <= 0.6) ns.auto.margin = o.auto.margin; }
-    if (o.inc && INCIDENTS[o.inc.id] && o.inc.t > 0) ns.inc = { id: o.inc.id, t: +o.inc.t, cost: +o.inc.cost || 25 };
+    if (o.auto) { ['infra', 'comp', 'con', 'inc', 'green'].forEach(function (k) { if (typeof o.auto[k] === 'boolean') ns.auto[k] = o.auto[k]; }); if (typeof o.auto.margin === 'number' && o.auto.margin >= 0 && o.auto.margin <= 0.6) ns.auto.margin = o.auto.margin; }
+    if (o.inc && INCIDENTS[o.inc.id] && o.inc.t > 0) ns.inc = { id: o.inc.id, t: +o.inc.t, dur: +o.inc.dur || INC_DURATION, cost: +o.inc.cost || 25 };
     if (o.con) {
       if (typeof o.con.seq === 'number') ns.con.seq = o.con.seq;
       if (typeof o.con.offerIn === 'number') ns.con.offerIn = o.con.offerIn;
       var okc = function (c) { return c && isFinite(c.minRate) && isFinite(c.dur) && isFinite(c.reward); };
-      if (o.con.active && okc(o.con.active)) ns.con.active = { client: String(o.con.active.client), minRate: +o.con.active.minRate, dur: +o.con.active.dur, reward: +o.con.active.reward, ok: +o.con.active.ok || 0, left: +o.con.active.left || 0 };
-      if (Array.isArray(o.con.offers)) o.con.offers.forEach(function (c) { if (okc(c) && ns.con.offers.length < 3) ns.con.offers.push({ id: +c.id || 0, client: String(c.client), minRate: +c.minRate, dur: +c.dur, reward: +c.reward, exp: +c.exp || 60 }); });
+      if (o.con.active && okc(o.con.active)) ns.con.active = { client: String(o.con.active.client), minRate: +o.con.active.minRate, dur: +o.con.active.dur, reward: +o.con.active.reward, eco: !!o.con.active.eco, ok: +o.con.active.ok || 0, left: +o.con.active.left || 0 };
+      if (Array.isArray(o.con.offers)) o.con.offers.forEach(function (c) { if (okc(c) && ns.con.offers.length < 3) ns.con.offers.push({ id: +c.id || 0, client: String(c.client), minRate: +c.minRate, dur: +c.dur, reward: +c.reward, exp: +c.exp || 60, eco: !!c.eco }); });
     }
     return ns;
   }
 
   root.Engine = {
     BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, INCIDENTS: INCIDENTS, byId: byId, upById: upById, achById: achById,
-    TIER_BONUS: TIER_BONUS, BOOST_MULT: BOOST_MULT, ACH_BONUS: ACH_BONUS, INC_DURATION: INC_DURATION,
+    BOOST_MULT: BOOST_MULT, TIER_BONUS: TIER_BONUS, SITES: SITES, PERKS: PERKS, perk: perk, points: points, buyPerk: buyPerk, boostDuration: boostDuration, ECO_CARBON_MAX: ECO_CARBON_MAX, GREEN_MIN: GREEN_MIN, ACH_BONUS: ACH_BONUS, INC_DURATION: INC_DURATION,
     newState: newState, mults: mults, derive: derive, cost: cost, maxAfford: maxAfford, buy: buy,
     reqMet: reqMet, buyUpgrade: buyUpgrade, click: click, tick: tick, offline: offline,
     prestigeGain: prestigeGain, prestige: prestige, serialize: serialize, load: load, HORIZON: HORIZON, horizonInfo: horizonInfo, buyHorizon: buyHorizon,
