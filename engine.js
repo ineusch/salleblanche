@@ -63,7 +63,7 @@
     { id: 'u_islots1', name: 'Locaux techniques agrandis', eff: '+32 emplacements pour l\u2019énergie et pour le froid', cost: 600000, req: [{ earned: 250000 }], fx: { infraSlots: 32 } },
     { id: 'u_islots2', name: 'Galerie technique', eff: '+64 emplacements pour l\u2019énergie et pour le froid', cost: 25000000, req: [{ earned: 8000000 }], fx: { infraSlots: 64 } },
     { id: 'u_ab_infra', name: 'Provisionnement automatique', eff: 'Achète seul l\u2019énergie ou le froid qui manque', cost: 150000, req: [{ earned: 100000 }], fx: { abInfra: 1 } },
-    { id: 'u_ab_comp', name: 'Autoscaling des serveurs', eff: 'Gère les serveurs courants. Le plus avancé reste à placer à la main', cost: 600000, req: [{ earned: 400000 }], fx: { abComp: 1 } },
+    { id: 'u_ab_comp', name: 'Autoscaling des serveurs', eff: 'Achète et remplace les serveurs courants. Le plus avancé reste à la main', cost: 600000, req: [{ earned: 400000 }], fx: { abComp: 1 } },
     { id: 'u_ab_con', name: 'Gestionnaire de contrats', eff: 'Accepte seul les contrats réalisables', cost: 1500000, req: [{ contracts: 3 }], fx: { abCon: 1 } },
     { id: 'u_ab_inc', name: 'Plan de continuité d\u2019activité', eff: 'Astreinte : sans réponse en 10 s, passe en mode dégradé', cost: 2000000, req: [{ events: 3 }], fx: { abInc: 1 } }
   ];
@@ -497,7 +497,7 @@
       if (g) { var act = infraAct(g); if (act) { s._why = 'infra'; act(); return true; } }
     }
 
-    // 2) Serveurs : remplir d'abord la salle, puis remplacer les plus petits. _why explique l'attente à l'écran.
+    // 2) Serveurs : acheter ou remplacer. _why explique l'attente à l'écran.
     if (m.abComp && s.auto.comp) {
       var full = totalOwned(s, 'compute') >= m.slots;
       var top = topTier(s);   // le serveur le plus avancé se place toujours à la main
@@ -508,42 +508,34 @@
       // un achat doit compter : le meilleur modèle courant toujours, les autres s'ils ajoutent assez de capacité
       var floor = (typeof s.auto.minGain === 'number' ? s.auto.minGain : 0.01) * d.compute;
       var worth = function (rank, g) { return rank === top - 1 || g >= floor; };
-      if (!full) {
-        // le plus gros modèle payable tout de suite ; les petits bouchent les trous et seront remplacés
-        for (i = top - 1; i >= 0; i--) {
-          b = COMPUTE[i];
-          if (!(s.owned[b.id] > 0 || s.earnedRun >= b.base * 0.35)) continue;
-          if (!worth(i, b.calc * (m.bld[b.id] || 1) * m.compute)) continue;
-          var price = cost(s, b, 1, m);
-          if (s.cash >= price * 1.5) { target = b; tCost = price; tExtra = b.kw * m.demand; break; }
-        }
-        if (!target) s._why = 'cash';
-      } else {
-        var cp = Infinity, cc = Infinity, bestScore = 0, u, lowest = 0;
-        for (i = 0; i < BUILDINGS.length; i++) {
-          b = BUILDINGS[i];
-          if (b.g === 'power') cp = Math.min(cp, cost(s, b, 1, m) / (b.kw * (m.bld[b.id] || 1)));
-          else if (b.g === 'cool') cc = Math.min(cc, cost(s, b, 1, m) / (b.kw * m.cool));
-        }
-        while (lowest < COMPUTE.length - 1 && !s.owned[COMPUTE[lowest].id]) lowest++;
-        for (i = 1; i < top; i++) {
-          b = COMPUTE[i];
-          u = upgradeInfo(s, b.id, m); if (!u) continue;
-          var gain = (b.calc * (m.bld[b.id] || 1) - u.from.calc * (m.bld[u.from.id] || 1)) * m.compute;
-          var extra = (b.kw - u.from.kw) * m.demand;
-          if (s.cash < u.cost * 1.5 || gain <= 0 || !worth(i, gain)) continue;
-          var score = gain / (u.cost + Math.max(0, extra) * (cp + cc));
-          if (score > bestScore) { bestScore = score; target = b; tCost = u.cost; tExtra = extra; }
-        }
-        if (!target) s._why = lowest >= top - 1 ? 'done' : 'cash';
+      // acheter du neuf ou remplacer un plus petit : on retient le meilleur gain par euro, infra comprise
+      var cp = Infinity, cc = Infinity, bestScore = 0, lowest = 0, swap = false;
+      for (i = 0; i < BUILDINGS.length; i++) {
+        b = BUILDINGS[i];
+        if (b.g === 'power') cp = Math.min(cp, cost(s, b, 1, m) / (b.kw * (m.bld[b.id] || 1)));
+        else if (b.g === 'cool') cc = Math.min(cc, cost(s, b, 1, m) / (b.kw * m.cool));
       }
+      var consider = function (rank, price, gain, extra, isSwap) {
+        if (s.cash < price * 1.5 || gain <= 0 || !worth(rank, gain)) return;
+        var score = gain / (price + Math.max(0, extra) * (cp + cc));
+        if (score > bestScore) { bestScore = score; target = COMPUTE[rank]; tCost = price; tExtra = extra; swap = isSwap; }
+      };
+      for (i = 0; i < top; i++) {
+        b = COMPUTE[i];
+        var calc = b.calc * (m.bld[b.id] || 1);
+        if (!full && (s.owned[b.id] > 0 || s.earnedRun >= b.base * 0.35)) consider(i, cost(s, b, 1, m), calc * m.compute, b.kw * m.demand, false);
+        var u = upgradeInfo(s, b.id, m);
+        if (u) consider(i, u.cost, (calc - u.from.calc * (m.bld[u.from.id] || 1)) * m.compute, (b.kw - u.from.kw) * m.demand, true);
+      }
+      while (lowest < COMPUTE.length - 1 && !s.owned[COMPUTE[lowest].id]) lowest++;
+      if (!target) s._why = full && lowest >= top - 1 ? 'done' : 'cash';
       if (target) {
         var need = lacking(tExtra);
         if (need) {
           s._why = infraAuto ? 'infra' : 'margin';
           if (infraAuto) { var act2 = infraAct(need); if (act2) { act2(); did = true; } }
         } else {
-          if (full) upgrade(s, target.id); else buy(s, target.id, 1);
+          if (swap) upgrade(s, target.id); else buy(s, target.id, 1);
           did = true;
         }
       }

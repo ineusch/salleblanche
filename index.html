@@ -16,13 +16,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500;600&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2.3.1">
+<link rel="stylesheet" href="style.css?v=2.4.0">
 </head>
 <body>
 <div class="app">
   <header class="top">
     <div class="brandrow">
-      <div class="brand">Salle Blanche<button type="button" class="ver" id="ver" aria-label="Voir les nouveautés">v2.3.1</button></div>
+      <div class="brand">Salle Blanche<button type="button" class="ver" id="ver" aria-label="Voir les nouveautés">v2.4.0</button></div>
       <div class="badge" id="tierBadge" hidden></div>
       <div class="badge medal" id="medal" hidden title="Projet Horizon réalisé" aria-label="Projet Horizon réalisé">★</div>
       <div class="cloud" id="cloud" title="Sauvegarde cloud"></div>
@@ -182,6 +182,10 @@
   <div class="ending" id="news" hidden role="dialog" aria-modal="true" aria-labelledby="newsT">
     <div class="endcard tutocard">
       <h2 id="newsT">Nouveautés depuis la 2.0</h2>
+      <h3 class="tlv">2.4</h3>
+      <ul class="tl">
+        <li><b>L'autoscaling sait remplacer</b> même quand il reste des baies, s'il y gagne plus qu'en achetant du neuf.</li>
+      </ul>
       <h3 class="tlv">2.3</h3>
       <ul class="tl">
         <li><b>Fini les serveurs inutiles.</b> L'autoscaling ignore ceux qui ajoutent trop peu de capacité (1 % par défaut, réglable dans Salle). Le meilleur modèle courant reste toujours autorisé.</li>
@@ -189,7 +193,7 @@
       <h3 class="tlv">2.2</h3>
       <ul class="tl">
         <li><b>Remplacer à tout moment</b> (serveurs, énergie, froid) : −25 % sur le neuf, −40 % quand il n'y a plus de place.</li>
-        <li><b>L'autoscaling remplit les baies libres</b> avant de remplacer, et dit ce qu'il attend.</li>
+        <li><b>L'autoscaling dit ce qu'il attend</b>, sous son interrupteur.</li>
       </ul>
       <h3 class="tlv">2.1</h3>
       <ul class="tl">
@@ -243,10 +247,10 @@
     <button type="button" data-tab="campus" data-ic="campus" aria-selected="false"><span class="ni"></span><span>Campus</span></button>
   </nav>
 </div>
-<script src="icons.js?v=2.3.1"></script>
-<script src="engine.js?v=2.3.1"></script>
-<script src="sound.js?v=2.3.1"></script>
-<script src="ui.js?v=2.3.1"></script>
+<script src="icons.js?v=2.4.0"></script>
+<script src="engine.js?v=2.4.0"></script>
+<script src="sound.js?v=2.4.0"></script>
+<script src="ui.js?v=2.4.0"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}</script>
 </body>
 </html>
