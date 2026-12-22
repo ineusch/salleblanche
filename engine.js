@@ -63,9 +63,9 @@
     { id: 'u_islots1', name: 'Locaux techniques agrandis', eff: '+32 emplacements pour l\u2019énergie et pour le froid', cost: 600000, req: [{ earned: 250000 }], fx: { infraSlots: 32 } },
     { id: 'u_islots2', name: 'Galerie technique', eff: '+64 emplacements pour l\u2019énergie et pour le froid', cost: 25000000, req: [{ earned: 8000000 }], fx: { infraSlots: 64 } },
     { id: 'u_ab_infra', name: 'Provisionnement automatique', eff: 'Achète seul l\u2019énergie ou le froid qui manque', cost: 150000, req: [{ earned: 100000 }], fx: { abInfra: 1 } },
-    { id: 'u_ab_comp', name: 'Autoscaling des serveurs', eff: 'Achète seul les serveurs les plus rentables, infra comprise', cost: 600000, req: [{ earned: 400000 }], fx: { abComp: 1 } },
+    { id: 'u_ab_comp', name: 'Autoscaling des serveurs', eff: 'Gère les serveurs courants. Le plus avancé reste à placer à la main', cost: 600000, req: [{ earned: 400000 }], fx: { abComp: 1 } },
     { id: 'u_ab_con', name: 'Gestionnaire de contrats', eff: 'Accepte seul les contrats réalisables', cost: 1500000, req: [{ contracts: 3 }], fx: { abCon: 1 } },
-    { id: 'u_ab_inc', name: 'Plan de continuité d\u2019activité', eff: 'Règle seul les incidents dès que possible', cost: 2000000, req: [{ events: 3 }], fx: { abInc: 1 } }
+    { id: 'u_ab_inc', name: 'Plan de continuité d\u2019activité', eff: 'Astreinte : sans réponse en 10 s, passe en mode dégradé', cost: 2000000, req: [{ events: 3 }], fx: { abInc: 1 } }
   ];
 
   /* ---------- Campus : chacun change la façon de jouer ---------- */
@@ -178,8 +178,9 @@
     var rawSupply = supply, rawCool = cool;   // capacités hors incident (pour l'automatisation)
     // Un incident doit toujours se faire sentir, même avec beaucoup de marge :
     // la capacité tombe sous la demande (rendement plafonné), ou au pire à 60 % / 70 % de la capacité.
-    if (inc === 'heat') cool = demand > 0 ? Math.min(cool * 0.6, demand * 0.8) : cool * 0.6;
-    if (inc === 'grid') supply = demand > 0 ? Math.min(supply * 0.7, demand * 0.85) : supply * 0.7;
+    var deg = !!(inc && s.inc.mode === 'deg');   // mode dégradé : pénalité divisée par deux, durée ×1,5
+    if (inc === 'heat') cool = demand > 0 ? Math.min(cool * (deg ? 0.8 : 0.6), demand * (deg ? 0.9 : 0.8)) : cool * 0.6;
+    if (inc === 'grid') supply = demand > 0 ? Math.min(supply * (deg ? 0.85 : 0.7), demand * (deg ? 0.925 : 0.85)) : supply * 0.7;
     var pf = demand > 0 ? supply / demand : Infinity;
     var cf = demand > 0 ? cool / demand : Infinity;
     var eff = Math.min(1, pf, cf);
@@ -188,7 +189,7 @@
     var achN = Object.keys(s.ach || {}).length;
     var label = demand > 0 && 1 - carbon >= GREEN_MIN - 1e-9;
     var priceBase = m.price * (1 + TIER_BONUS * points(s)) * (1 + ACH_BONUS * achN) * (label ? 1 + GREEN_BONUS : 1);
-    var priceMult = priceBase * (s.boostT > 0 ? BOOST_MULT : 1) * (inc === 'cyber' ? 0.5 : 1);
+    var priceMult = priceBase * (s.boostT > 0 ? BOOST_MULT : 1) * (inc === 'cyber' ? (deg ? 0.75 : 0.5) : 1);
     var revenue = compute * eff * priceMult * PRICE_BASE;
     var energyCost = revenue * BILL_SHARE * priceMix * (pue / 1.5) * st.bill * m.energy;
     return {
@@ -299,10 +300,11 @@
   function drain(s) { var q = s._q || []; s._q = []; return q; }
 
   /* ---------- Incidents et pic de demande ---------- */
+  var RISK_PRICE = 0.35, RISK_ODDS = 0.6, ON_CALL_DELAY = 10;
   var INCIDENTS = {
-    heat: { name: 'Canicule', text: 'Refroidissement réduit : rendement limité à 80 %', fix: 'Refroidissement d\u2019urgence' },
-    grid: { name: 'Coupure réseau', text: 'Énergie réduite : rendement limité à 85 %', fix: 'Groupes électrogènes' },
-    cyber: { name: 'Cyberattaque', text: 'Revenus −50 %', fix: 'Isolement et restauration' }
+    heat: { name: 'Canicule', text: 'Refroidissement réduit : rendement limité à 80 %', deg: 'Serveurs bridés : rendement limité à 90 %', fix: 'Refroidissement d\u2019urgence' },
+    grid: { name: 'Coupure réseau', text: 'Énergie réduite : rendement limité à 85 %', deg: 'Délestage : rendement limité à 92 %', fix: 'Groupes électrogènes' },
+    cyber: { name: 'Cyberattaque', text: 'Revenus −50 %', deg: 'Services essentiels seuls : revenus −25 %', fix: 'Isolement et restauration' }
   };
   var INC_DURATION = 45;
 
@@ -315,7 +317,8 @@
     var id = r < w.heat ? 'heat' : r < w.heat + w.grid ? 'grid' : 'cyber';
     var base = Math.max(0, d.net);
     var dur = perk(s, 'p_inc') ? 25 : INC_DURATION;
-    s.inc = { id: id, t: dur, dur: dur, cost: Math.max(25, Math.round(base * 30)) };
+    // réparer coûte à peu près ce que l'incident ferait perdre : aucun choix n'est évident
+    s.inc = { id: id, t: dur, dur: dur, cost: Math.max(25, Math.round(base * (id === 'cyber' ? 18 : 8) * dur / INC_DURATION)) };
     push(s, { t: 'incident', id: id });
   }
 
@@ -325,6 +328,23 @@
     s.inc = null;
     s.stats.events++;
     return true;
+  }
+
+  function degradeIncident(s) {
+    var c = s.inc;
+    if (!c || c.t <= 0 || c.mode === 'deg') return false;
+    c.mode = 'deg'; c.t *= 1.5; c.dur *= 1.5;
+    return true;
+  }
+  function riskCost(s) { return s.inc ? Math.round(s.inc.cost * RISK_PRICE) : 0; }
+  // Réparation risquée : moins chère, mais un échec fait repartir l'incident de zéro
+  function riskIncident(s) {
+    var c = s.inc;
+    if (!c || c.t <= 0 || c.tried || c.mode === 'deg' || s.cash < riskCost(s)) return false;
+    s.cash -= riskCost(s);
+    if (Math.random() < RISK_ODDS) { s.inc = null; s.stats.events++; return 'ok'; }
+    c.tried = true; c.t = c.dur;
+    return 'fail';
   }
 
   function boostDuration(s) { return perk(s, 'p_boost') ? 45 : 30; }
@@ -431,11 +451,18 @@
   }
 
   /* ---------- Automatisation ---------- */
+  // Rang du serveur le plus avancé débloqué sur ce campus
+  function topTier(s) {
+    for (var i = COMPUTE.length - 1; i > 0; i--) if (s.owned[COMPUTE[i].id] > 0 || s.earnedRun >= COMPUTE[i].base * 0.35) return i;
+    return 0;
+  }
+
   function autoStep(s, d) {
     var m = d.m, did = false, i, b, c;
     var mg = typeof s.auto.margin === 'number' ? s.auto.margin : 0.3;
     var infraAuto = !!(m.abInfra && s.auto.infra);
-    if (m.abInc && s.auto.inc && s.inc && s.inc.t > 0 && s.cash >= s.inc.cost) { resolveIncident(s); did = true; }
+    // L'astreinte ne décide pas à votre place : sans réponse, elle limite seulement les dégâts
+    if (m.abInc && s.auto.inc && s.inc && s.inc.t > 0 && s.inc.dur - s.inc.t >= ON_CALL_DELAY && degradeIncident(s)) did = true;
 
     // Groupe d'infra qui manque pour absorber `extra` kW de plus en gardant la marge demandée
     function lacking(extra) {
@@ -486,17 +513,18 @@
         else if (b.g === 'cool') cc = Math.min(cc, cost(s, b, 1, m) / (b.kw * m.cool));
       }
       var full = totalOwned(s, 'compute') >= m.slots;
+      var top = topTier(s);   // le serveur le plus avancé se place toujours à la main
       var horizon = Math.max(s.cash, d.net * 180), target = null, tCost = 0, tExtra = 0, bestScore = 0, u;
       // Les baies sont rares : une fois la salle à moitié pleine, on n'y met plus de petit serveur
       // quand un modèle plus puissant est à portée (moins de ~3 min de revenus).
       var minTier = 0;
       if (!full && totalOwned(s, 'compute') >= 0.4 * m.slots) {
-        for (i = COMPUTE.length - 1; i > 0; i--) {
+        for (i = top - 1; i > 0; i--) {
           b = COMPUTE[i];
           if ((s.owned[b.id] > 0 || s.earnedRun >= b.base * 0.35) && cost(s, b, 1, m) <= horizon) { minTier = i; break; }
         }
       }
-      for (i = minTier; i < COMPUTE.length; i++) {
+      for (i = minTier; i < top; i++) {
         b = COMPUTE[i];
         var gain, extra, price;
         if (full) {
@@ -537,7 +565,7 @@
     s.boostT = Math.max(0, s.boostT - dt);
     s.playTime += dt;
     if (s._offer > 0) s._offer = Math.max(0, s._offer - dt);
-    if (s.inc) { s.inc.t -= dt; if (s.inc.t <= 0) s.inc = null; }
+    if (s.inc) { s.inc.t -= dt; if (s.inc.t <= 0) { if (s.inc.mode === 'deg') s.stats.events++; s.inc = null; } }
   }
 
   function tick(s, dt) {
@@ -639,7 +667,7 @@
     if (spentPoints(ns) > ns.tier) ns.perks = {};
     if (o.stats) ['events', 'contracts', 'failed'].forEach(function (k) { if (typeof o.stats[k] === 'number' && o.stats[k] >= 0) ns.stats[k] = Math.floor(o.stats[k]); });
     if (o.auto) { ['infra', 'comp', 'con', 'inc', 'green'].forEach(function (k) { if (typeof o.auto[k] === 'boolean') ns.auto[k] = o.auto[k]; }); if (typeof o.auto.margin === 'number' && o.auto.margin >= 0 && o.auto.margin <= 0.6) ns.auto.margin = o.auto.margin; }
-    if (o.inc && INCIDENTS[o.inc.id] && o.inc.t > 0) ns.inc = { id: o.inc.id, t: +o.inc.t, dur: +o.inc.dur || INC_DURATION, cost: +o.inc.cost || 25 };
+    if (o.inc && INCIDENTS[o.inc.id] && o.inc.t > 0) ns.inc = { id: o.inc.id, t: +o.inc.t, dur: +o.inc.dur || INC_DURATION, cost: +o.inc.cost || 25, mode: o.inc.mode === 'deg' ? 'deg' : null, tried: !!o.inc.tried };
     if (o.con) {
       if (typeof o.con.seq === 'number') ns.con.seq = o.con.seq;
       if (typeof o.con.offerIn === 'number') ns.con.offerIn = o.con.offerIn;
@@ -656,7 +684,7 @@
     newState: newState, mults: mults, derive: derive, cost: cost, maxAfford: maxAfford, buy: buy,
     reqMet: reqMet, buyUpgrade: buyUpgrade, click: click, tick: tick, offline: offline,
     prestigeGain: prestigeGain, prestige: prestige, serialize: serialize, load: load, HORIZON: HORIZON, horizonInfo: horizonInfo, buyHorizon: buyHorizon,
-    resolveIncident: resolveIncident, upgradeInfo: upgradeInfo, upgrade: upgrade, takeBoost: takeBoost, acceptContract: acceptContract, drain: drain, isAhead: isAhead, totalOwned: totalOwned
+    resolveIncident: resolveIncident, degradeIncident: degradeIncident, riskIncident: riskIncident, riskCost: riskCost, topTier: topTier, RISK_ODDS: RISK_ODDS, upgradeInfo: upgradeInfo, upgrade: upgrade, takeBoost: takeBoost, acceptContract: acceptContract, drain: drain, isAhead: isAhead, totalOwned: totalOwned
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine;
 })(typeof window !== 'undefined' ? window : globalThis);

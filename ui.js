@@ -8,7 +8,7 @@
   var hist = { net: [], dem: [], sup: [], eff: [] }, histIn = 0, chartIn = 0;
   var cloud = { ref: null, state: 'off', ready: false, lastEA: -1, lastP: -1, writeIn: 20, busy: false };
   var conSig = '', conRefs = null, offerRefs = {}, achEls = {}, togEls = [], siteEls = {}, perkEls = {}, destSite = null;
-  var SND = window.Sound, VERSION = '2.0.0', SEEN_KEY = 'salle-blanche-vu';
+  var SND = window.Sound, VERSION = '2.1.0', SEEN_KEY = 'salle-blanche-vu';
 
   function $(id) { return document.getElementById(id); }
   function mk(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -103,10 +103,10 @@
   }
 
   var TOGS = [
-    { key: 'comp', flag: 'abComp', label: 'Autoscaling des serveurs', host: 'togsSalle' },
+    { key: 'comp', flag: 'abComp', label: 'Autoscaling des serveurs courants', host: 'togsSalle' },
     { key: 'infra', flag: 'abInfra', label: 'Provisionnement automatique', host: 'togsInfra' },
     { key: 'con', flag: 'abCon', label: 'Accepter les contrats automatiquement', host: 'togsMissions' },
-    { key: 'inc', flag: 'abInc', label: 'Régler les incidents automatiquement', host: 'togsMissions' },
+    { key: 'inc', flag: 'abInc', label: 'Astreinte : mode dégradé sans réponse en 10 s', host: 'togsMissions' },
     { key: 'green', flag: 'abInfra', label: 'Automatisation sans turbines à gaz', host: 'togsInfra' }
   ];
   function buildTogs() {
@@ -281,10 +281,18 @@
     var inc = $('incident');
     if (S.inc && S.inc.t > 0) {
       var def = E.INCIDENTS[S.inc.id];
-      if (inc.hidden || inc.dataset.id !== S.inc.id) { inc.hidden = false; inc.dataset.id = S.inc.id; $('incIc').innerHTML = I.svg(S.inc.id, 28); setText($('incName'), def.name); setText($('incText'), def.text); }
-      var bt = $('incBtn'), ok = S.cash >= S.inc.cost;
-      setText(bt, def.fix + ' · ' + fmt(S.inc.cost) + ' €');
-      if (bt.disabled === ok) bt.disabled = !ok;
+      if (inc.hidden || inc.dataset.id !== S.inc.id) { inc.hidden = false; inc.dataset.id = S.inc.id; $('incIc').innerHTML = I.svg(S.inc.id, 28); }
+      var deg = S.inc.mode === 'deg';
+      setText($('incName'), def.name + (deg ? ' · mode dégradé' : S.inc.tried ? ' · réparation ratée' : ''));
+      setText($('incText'), (deg ? def.deg : def.text) + ' · ' + Math.ceil(S.inc.t) + ' s');
+      var incB = function (id, sub, dis, hide) {
+        var b = $(id); setT(b.querySelector('span'), sub);
+        if (b.disabled !== dis) b.disabled = dis;
+        if (b.hidden !== hide) b.hidden = hide;
+      };
+      incB('incBtn', fmt(S.inc.cost) + ' €', S.cash < S.inc.cost, false);
+      incB('incDeg', 'gratuit, plus long', false, deg);
+      incB('incRisk', fmt(E.riskCost(S)) + ' € · ' + Math.round(E.RISK_ODDS * 100) + ' %', S.cash < E.riskCost(S), deg || !!S.inc.tried);
       inc.querySelector('.ebar').style.transform = 'scaleX(' + Math.max(0, S.inc.t / (S.inc.dur || E.INC_DURATION)).toFixed(3) + ')';
     } else if (!inc.hidden) { inc.hidden = true; inc.dataset.id = ''; }
     var ev = $('event');
@@ -301,7 +309,7 @@
         var c = E.cost(S, b, Math.max(1, n), m);
         setT(r.own, fmt(owned));
         var fx;
-        if (b.g === 'compute') fx = '+' + fmt(b.calc * (m.bld[b.id] || 1) * m.compute) + ' calcul/s · ' + fmtKw(b.kw * m.demand);
+        if (b.g === 'compute') fx = '+' + fmt(b.calc * (m.bld[b.id] || 1) * m.compute) + ' calcul/s · ' + fmtKw(b.kw * m.demand) + (m.abComp && S.auto.comp && +b.id.slice(3) - 1 === E.topTier(S) ? ' · à placer à la main' : '');
         else if (b.g === 'power') fx = '+' + fmtKw(b.kw) + ' d\u2019énergie';
         else fx = '+' + fmtKw(b.kw * m.cool) + ' de froid';
         setT(r.fx, fx);
@@ -687,6 +695,13 @@
     $('incBtn').addEventListener('click', function () {
       if (E.resolveIncident(S)) { SND.play('good'); toast('Incident réglé'); }
       refresh(true);
+    });
+    $('incDeg').addEventListener('click', function () { if (E.degradeIncident(S)) toast('Mode dégradé activé'); refresh(true); });
+    $('incRisk').addEventListener('click', function () {
+      var r = E.riskIncident(S);
+      if (r === 'ok') { SND.play('good'); toast('Réparation réussie'); }
+      else if (r === 'fail') { SND.play('alert'); toast('Réparation ratée : l\u2019incident repart'); }
+      saveNow(); refresh(true);
     });
 
     var pb = $('pBtn'), pTimer = 0;

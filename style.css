@@ -272,3 +272,8 @@ button.ver { background: none; border: 0; padding: 6px 4px; font-family: var(--m
 .wall.grid b[data-t]:nth-child(3n+1)::after, .wall.grid b[data-t]:nth-child(5n+2)::after { display: none; }
 .wall.cyber b[data-t]::after { --led: #c46bff; animation-duration: 0.45s; }
 @media (prefers-reduced-motion: reduce) { .wall.heat b[data-t] { animation: none; background: var(--crit); } }
+.incbtns { display: flex; gap: 6px; }
+.incbtns .act { flex: 1; width: auto; min-width: 0; margin: 0; padding: 7px 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.2; }
+.incbtns .act[hidden] { display: none; }
+.incbtns b { font-size: 13px; }
+.incbtns span { font-size: 11px; font-weight: 400; opacity: 0.85; }
