@@ -83,7 +83,7 @@
     { id: 'p_boost', name: 'Clients VIP', desc: 'Les pics de demande durent 45 s', max: 1, cost: function () { return 2; } },
     { id: 'p_inc', name: 'Cellule de crise', desc: 'Les incidents durent 25 s au lieu de 45', max: 1, cost: function () { return 3; } },
     { id: 'p_con', name: 'Réseau commercial', desc: 'Contrats payés 50 % de plus', max: 1, cost: function () { return 4; } },
-    { id: 'p_repl', name: 'Techniciens certifiés', desc: 'Salle pleine : remplacement à 45 % du neuf au lieu de 60 %', max: 1, cost: function () { return 4; } }
+    { id: 'p_repl', name: 'Techniciens certifiés', desc: 'Remplacements : −40 % au lieu de −25 % (salle pleine : −55 % au lieu de −40 %)', max: 1, cost: function () { return 4; } }
   ];
   var perkById = {};
   PERKS.forEach(function (p) { perkById[p.id] = p; });
@@ -428,16 +428,9 @@
     if (!from) return null;
     var pNew = cost(s, to, 1, m);
     var full = totalOwned(s, to.g) >= (to.g === 'compute' ? m.slots : m.infraSlots);
-    var c;
-    if (full) {
-      // Local plein : acheter est impossible, la mise à niveau se fait sur place (baie, câblage et
-      // refroidissement existent déjà) : 60 % du prix neuf, reprise de l'ancien matériel comprise.
-      c = (perk(s, 'p_repl') ? 0.45 : 0.6) * pNew;
-    } else {
-      // Il reste de la place : reprise à 50 % du dernier prix payé pour l'ancien, jamais sous 50 % du neuf.
-      var lastPaid = from.base * Math.pow(from.grow, (s.owned[from.id] || 1) - 1) * m.build;
-      c = Math.max(0.5 * pNew, pNew - 0.5 * lastPaid);
-    }
+    // Reprise de l'ancien matériel : remise sur le neuf, plus forte quand la salle est pleine
+    var off = full ? (perk(s, 'p_repl') ? 0.55 : 0.4) : (perk(s, 'p_repl') ? 0.4 : 0.25);
+    var c = (1 - off) * pNew;
     return { from: from, to: to, cost: Math.max(1, c), full: full, off: Math.round(100 * (1 - c / pNew)) };
   }
   function upgrade(s, toId) {
@@ -504,50 +497,48 @@
       if (g) { var act = infraAct(g); if (act) { act(); return true; } }
     }
 
-    // 2) Serveurs : achat tant qu'il reste des baies, remplacement quand la salle est pleine
-    if (m.abComp && s.auto.comp && d.eff >= 0.995) {
-      var cp = Infinity, cc = Infinity;
-      for (i = 0; i < BUILDINGS.length; i++) {
-        b = BUILDINGS[i];
-        if (b.g === 'power') cp = Math.min(cp, cost(s, b, 1, m) / (b.kw * (m.bld[b.id] || 1)));
-        else if (b.g === 'cool') cc = Math.min(cc, cost(s, b, 1, m) / (b.kw * m.cool));
-      }
+    // 2) Serveurs : remplir d'abord la salle, puis remplacer les plus petits. _why explique l'attente à l'écran.
+    if (m.abComp && s.auto.comp) {
       var full = totalOwned(s, 'compute') >= m.slots;
       var top = topTier(s);   // le serveur le plus avancé se place toujours à la main
-      var horizon = Math.max(s.cash, d.net * 180), target = null, tCost = 0, tExtra = 0, bestScore = 0, u;
-      // Les baies sont rares : une fois la salle à moitié pleine, on n'y met plus de petit serveur
-      // quand un modèle plus puissant est à portée (moins de ~3 min de revenus).
-      var minTier = 0;
-      if (!full && totalOwned(s, 'compute') >= 0.4 * m.slots) {
-        for (i = top - 1; i > 0; i--) {
+      var target = null, tCost = 0, tExtra = 0;
+      s._why = null;
+      if (d.eff < 0.995) { s._why = 'eff'; return did; }
+      if (top < 1) { s._why = 'none'; return did; }
+      if (!full) {
+        // le plus gros modèle payable tout de suite ; les petits bouchent les trous et seront remplacés
+        for (i = top - 1; i >= 0; i--) {
           b = COMPUTE[i];
-          if ((s.owned[b.id] > 0 || s.earnedRun >= b.base * 0.35) && cost(s, b, 1, m) <= horizon) { minTier = i; break; }
-        }
-      }
-      for (i = minTier; i < top; i++) {
-        b = COMPUTE[i];
-        var gain, extra, price;
-        if (full) {
-          u = upgradeInfo(s, b.id, m); if (!u) continue;
-          price = u.cost;
-          gain = (b.calc * (m.bld[b.id] || 1) - u.from.calc * (m.bld[u.from.id] || 1)) * m.compute;
-          extra = (b.kw - u.from.kw) * m.demand;
-        } else {
           if (!(s.owned[b.id] > 0 || s.earnedRun >= b.base * 0.35)) continue;
-          price = cost(s, b, 1, m);
-          gain = b.calc * (m.bld[b.id] || 1) * m.compute;
-          extra = b.kw * m.demand;
+          var price = cost(s, b, 1, m);
+          if (s.cash >= price * 1.5) { target = b; tCost = price; tExtra = b.kw * m.demand; break; }
         }
-        if (price > horizon || gain <= 0) continue;
-        if (!infraAuto && lacking(extra)) continue;
-        var score = gain / (price + Math.max(0, extra) * (cp + cc));
-        if (score > bestScore) { bestScore = score; target = b; tCost = price; tExtra = extra; }
+        if (!target) s._why = 'cash';
+      } else {
+        var cp = Infinity, cc = Infinity, bestScore = 0, u, lowest = 0;
+        for (i = 0; i < BUILDINGS.length; i++) {
+          b = BUILDINGS[i];
+          if (b.g === 'power') cp = Math.min(cp, cost(s, b, 1, m) / (b.kw * (m.bld[b.id] || 1)));
+          else if (b.g === 'cool') cc = Math.min(cc, cost(s, b, 1, m) / (b.kw * m.cool));
+        }
+        while (lowest < COMPUTE.length - 1 && !s.owned[COMPUTE[lowest].id]) lowest++;
+        for (i = 1; i < top; i++) {
+          b = COMPUTE[i];
+          u = upgradeInfo(s, b.id, m); if (!u) continue;
+          var gain = (b.calc * (m.bld[b.id] || 1) - u.from.calc * (m.bld[u.from.id] || 1)) * m.compute;
+          var extra = (b.kw - u.from.kw) * m.demand;
+          if (s.cash < u.cost * 1.5 || gain <= 0) continue;
+          var score = gain / (u.cost + Math.max(0, extra) * (cp + cc));
+          if (score > bestScore) { bestScore = score; target = b; tCost = u.cost; tExtra = extra; }
+        }
+        if (!target) s._why = lowest >= top - 1 ? 'done' : 'cash';
       }
       if (target) {
         var need = lacking(tExtra);
         if (need) {
+          s._why = infraAuto ? 'infra' : 'margin';
           if (infraAuto) { var act2 = infraAct(need); if (act2) { act2(); did = true; } }
-        } else if (s.cash >= tCost * 1.5) {
+        } else {
           if (full) upgrade(s, target.id); else buy(s, target.id, 1);
           did = true;
         }

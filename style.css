@@ -277,3 +277,6 @@ button.ver { background: none; border: 0; padding: 6px 4px; font-family: var(--m
 .incbtns .act[hidden] { display: none; }
 .incbtns b { font-size: 13px; }
 .incbtns span { font-size: 11px; font-weight: 400; opacity: 0.85; }
+.togs .why { margin: -2px 2px 4px; }
+.togs .why[hidden] { display: none; }
+@media screen { .toast { pointer-events: none; } }

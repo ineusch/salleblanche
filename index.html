@@ -16,13 +16,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500;600&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2.1.0">
+<link rel="stylesheet" href="style.css?v=2.2.0">
 </head>
 <body>
 <div class="app">
   <header class="top">
     <div class="brandrow">
-      <div class="brand">Salle Blanche<button type="button" class="ver" id="ver" aria-label="Voir les nouveautés">v2.1.0</button></div>
+      <div class="brand">Salle Blanche<button type="button" class="ver" id="ver" aria-label="Voir les nouveautés">v2.2.0</button></div>
       <div class="badge" id="tierBadge" hidden></div>
       <div class="badge medal" id="medal" hidden title="Projet Horizon réalisé">★ Horizon</div>
       <div class="cloud" id="cloud" title="Sauvegarde cloud"></div>
@@ -170,7 +170,7 @@
       <ol class="tl">
         <li><b>Gagner ses premiers euros.</b> Touchez « Lancer un job » dans l'onglet Salle, puis achetez un premier serveur : il calcule et rapporte seul.</li>
         <li><b>Énergie et froid.</b> Chaque serveur consomme de l'énergie et chauffe. Achetez de l'énergie et du refroidissement dans l'onglet Infra. S'il en manque, le rendement baisse (les jauges en haut).</li>
-        <li><b>Les baies sont comptées.</b> Quand la salle est pleine, remplacez les petits serveurs par des modèles plus puissants avec le bouton « Remplacer ».</li>
+        <li><b>Les baies sont comptées.</b> Avec « Remplacer », un petit serveur est repris pour un plus puissant à prix réduit, surtout quand la salle est pleine.</li>
         <li><b>Recherche.</b> Elle accélère le jeu et débloque l'automatisation : achats et remplacements automatiques des serveurs courants (le plus avancé reste à vous).</li>
         <li><b>Missions.</b> Touchez vite les pics de demande, décidez comment traiter les incidents (canicule, panne, cyberattaque) et remplissez les contrats clients.</li>
         <li><b>Campus.</b> Migrer remet la salle à zéro, rapporte des Tiers et permet de choisir son site : Paris, Norvège ou Andalousie. L'objectif final, le Projet Horizon, se trouve dans Missions.</li>
@@ -181,8 +181,10 @@
   </div>
   <div class="ending" id="news" hidden role="dialog" aria-modal="true" aria-labelledby="newsT">
     <div class="endcard tutocard">
-      <h2 id="newsT">Nouveautés de la version 2.1</h2>
+      <h2 id="newsT">Nouveautés de la version 2.2</h2>
       <ul class="tl">
+        <li><b>Remplacer à tout moment.</b> −25 % sur le neuf, −40 % quand la salle est pleine.</li>
+        <li><b>L'autoscaling remplit la salle</b> avant de remplacer, et dit ce qu'il attend.</li>
         <li><b>Incidents : à vous de choisir.</b> Réparer, passer en mode dégradé (gratuit, plus long) ou tenter une réparation risquée.</li>
         <li><b>L'autoscaling gère la routine.</b> Le serveur le plus avancé se place désormais à la main.</li>
         <li><b>Choisissez votre campus.</b> À la migration : Paris (nucléaire peu cher), Norvège (froid naturel) ou Andalousie (solaire et canicules).</li>
@@ -229,10 +231,10 @@
     <button type="button" data-tab="campus" data-ic="campus" aria-selected="false"><span class="ni"></span><span>Campus</span></button>
   </nav>
 </div>
-<script src="icons.js?v=2.1.0"></script>
-<script src="engine.js?v=2.1.0"></script>
-<script src="sound.js?v=2.1.0"></script>
-<script src="ui.js?v=2.1.0"></script>
+<script src="icons.js?v=2.2.0"></script>
+<script src="engine.js?v=2.2.0"></script>
+<script src="sound.js?v=2.2.0"></script>
+<script src="ui.js?v=2.2.0"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}</script>
 </body>
 </html>

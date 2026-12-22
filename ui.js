@@ -8,7 +8,7 @@
   var hist = { net: [], dem: [], sup: [], eff: [] }, histIn = 0, chartIn = 0;
   var cloud = { ref: null, state: 'off', ready: false, lastEA: -1, lastP: -1, writeIn: 20, busy: false };
   var conSig = '', conRefs = null, offerRefs = {}, achEls = {}, togEls = [], siteEls = {}, perkEls = {}, destSite = null;
-  var SND = window.Sound, VERSION = '2.1.0', SEEN_KEY = 'salle-blanche-vu';
+  var SND = window.Sound, VERSION = '2.2.0', SEEN_KEY = 'salle-blanche-vu';
 
   function $(id) { return document.getElementById(id); }
   function mk(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -117,8 +117,18 @@
       b.addEventListener('click', function () { S.auto[t.key] = !S.auto[t.key]; refresh(true); });
       $(t.host).appendChild(b);
       togEls.push({ t: t, el: b });
+      if (t.key === 'comp') { var why = mk('p', 'hint small why'); why.id = 'autoWhy'; why.hidden = true; $(t.host).appendChild(why); }
     });
   }
+
+  var WHY = {
+    eff: 'En pause : énergie ou froid insuffisant.',
+    none: 'En attente : un seul modèle débloqué, à placer à la main.',
+    cash: 'En attente d\u2019argent : il achète quand vous avez 1,5 fois le prix.',
+    margin: 'Bloqué par la marge de sécurité : ajoutez énergie ou froid, ou activez le provisionnement (Infra).',
+    infra: 'Il renforce d\u2019abord l\u2019énergie ou le froid.',
+    done: 'Salle pleine de modèles courants : à vous de placer le plus avancé.'
+  };
 
   var margEls = [];
   function buildMargin() {
@@ -271,6 +281,10 @@
       if (on) o.el.setAttribute('aria-pressed', String(!!S.auto[o.t.key]));
     });
 
+    var aw = $('autoWhy'), on = !!(m.abComp && S.auto.comp);
+    if (aw.hidden === on) aw.hidden = !on;
+    if (on) setT(aw, WHY[S._why] || (E.totalOwned(S, 'compute') >= m.slots ? 'Salle pleine : il remplace les plus petits.' : 'Il remplit la salle, un serveur par seconde.'));
+
     var showM = !!(m.abInfra || m.abComp);
     margEls.forEach(function (w) {
       if (w.hidden === showM) w.hidden = !showM;
@@ -319,7 +333,7 @@
         if (r.btn.disabled === ok) r.btn.disabled = !ok;
         r.el.classList.toggle('afford', ok);
         if (r.upg) {
-          var info = E.upgradeInfo(S, b.id, m), has = !!(info && info.full);   // seulement quand il n'y a plus de place
+          var info = E.upgradeInfo(S, b.id, m), has = !!info;   // dès qu'il y a un modèle plus petit à reprendre
           if (r.upg.hidden === has) r.upg.hidden = !has;
           r.el.classList.toggle('canupg', has);
           if (has) {
