@@ -117,7 +117,7 @@
     return {
       v: 2, cash: START_CASH, earnedRun: 0, earnedAll: 0, owned: {}, ups: {}, tier: 0, prestiges: 0, clicks: 0, boostT: 0, playTime: 0, last: Date.now(),
       ach: {}, stats: { events: 0, contracts: 0, failed: 0 }, end: null, site: 'home', perks: {},
-      inc: null, evIn: 90, auto: { infra: true, comp: true, con: true, inc: true, green: false, margin: 0.3 }, autoT: 0,
+      inc: null, evIn: 90, auto: { infra: true, comp: true, con: true, inc: true, green: false, margin: 0.3, minGain: 0.01 }, autoT: 0,
       con: { active: null, offers: [], offerIn: 30, seq: 0 }
     };
   }
@@ -494,7 +494,7 @@
     // 1) Infrastructure : rétablit la marge (ou lève un goulot)
     if (infraAuto) {
       var g = lacking(0);
-      if (g) { var act = infraAct(g); if (act) { act(); return true; } }
+      if (g) { var act = infraAct(g); if (act) { s._why = 'infra'; act(); return true; } }
     }
 
     // 2) Serveurs : remplir d'abord la salle, puis remplacer les plus petits. _why explique l'attente à l'écran.
@@ -505,11 +505,15 @@
       s._why = null;
       if (d.eff < 0.995) { s._why = 'eff'; return did; }
       if (top < 1) { s._why = 'none'; return did; }
+      // un achat doit compter : le meilleur modèle courant toujours, les autres s'ils ajoutent assez de capacité
+      var floor = (typeof s.auto.minGain === 'number' ? s.auto.minGain : 0.01) * d.compute;
+      var worth = function (rank, g) { return rank === top - 1 || g >= floor; };
       if (!full) {
         // le plus gros modèle payable tout de suite ; les petits bouchent les trous et seront remplacés
         for (i = top - 1; i >= 0; i--) {
           b = COMPUTE[i];
           if (!(s.owned[b.id] > 0 || s.earnedRun >= b.base * 0.35)) continue;
+          if (!worth(i, b.calc * (m.bld[b.id] || 1) * m.compute)) continue;
           var price = cost(s, b, 1, m);
           if (s.cash >= price * 1.5) { target = b; tCost = price; tExtra = b.kw * m.demand; break; }
         }
@@ -527,7 +531,7 @@
           u = upgradeInfo(s, b.id, m); if (!u) continue;
           var gain = (b.calc * (m.bld[b.id] || 1) - u.from.calc * (m.bld[u.from.id] || 1)) * m.compute;
           var extra = (b.kw - u.from.kw) * m.demand;
-          if (s.cash < u.cost * 1.5 || gain <= 0) continue;
+          if (s.cash < u.cost * 1.5 || gain <= 0 || !worth(i, gain)) continue;
           var score = gain / (u.cost + Math.max(0, extra) * (cp + cc));
           if (score > bestScore) { bestScore = score; target = b; tCost = u.cost; tExtra = extra; }
         }
@@ -657,7 +661,7 @@
     if (o.perks) for (var pid in o.perks) if (perkById[pid] && o.perks[pid] > 0) ns.perks[pid] = Math.min(perkById[pid].max, Math.floor(o.perks[pid]));
     if (spentPoints(ns) > ns.tier) ns.perks = {};
     if (o.stats) ['events', 'contracts', 'failed'].forEach(function (k) { if (typeof o.stats[k] === 'number' && o.stats[k] >= 0) ns.stats[k] = Math.floor(o.stats[k]); });
-    if (o.auto) { ['infra', 'comp', 'con', 'inc', 'green'].forEach(function (k) { if (typeof o.auto[k] === 'boolean') ns.auto[k] = o.auto[k]; }); if (typeof o.auto.margin === 'number' && o.auto.margin >= 0 && o.auto.margin <= 0.6) ns.auto.margin = o.auto.margin; }
+    if (o.auto) { ['infra', 'comp', 'con', 'inc', 'green'].forEach(function (k) { if (typeof o.auto[k] === 'boolean') ns.auto[k] = o.auto[k]; }); if (typeof o.auto.margin === 'number' && o.auto.margin >= 0 && o.auto.margin <= 0.6) ns.auto.margin = o.auto.margin; if (typeof o.auto.minGain === 'number' && o.auto.minGain >= 0 && o.auto.minGain <= 0.05) ns.auto.minGain = o.auto.minGain; }
     if (o.inc && INCIDENTS[o.inc.id] && o.inc.t > 0) ns.inc = { id: o.inc.id, t: +o.inc.t, dur: +o.inc.dur || INC_DURATION, cost: +o.inc.cost || 25, mode: o.inc.mode === 'deg' ? 'deg' : null, tried: !!o.inc.tried };
     if (o.con) {
       if (typeof o.con.seq === 'number') ns.con.seq = o.con.seq;

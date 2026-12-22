@@ -8,7 +8,7 @@
   var hist = { net: [], dem: [], sup: [], eff: [] }, histIn = 0, chartIn = 0;
   var cloud = { ref: null, state: 'off', ready: false, lastEA: -1, lastP: -1, writeIn: 20, busy: false };
   var conSig = '', conRefs = null, offerRefs = {}, achEls = {}, togEls = [], siteEls = {}, perkEls = {}, destSite = null;
-  var SND = window.Sound, VERSION = '2.2.1', SEEN_KEY = 'salle-blanche-vu';
+  var SND = window.Sound, VERSION = '2.3.0', SEEN_KEY = 'salle-blanche-vu';
 
   function $(id) { return document.getElementById(id); }
   function mk(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -124,13 +124,13 @@
   var WHY = {
     eff: 'En pause : énergie ou froid insuffisant.',
     none: 'En attente : un seul modèle débloqué, à placer à la main.',
-    cash: 'En attente d\u2019argent : il achète quand vous avez 1,5 fois le prix.',
+    cash: 'En attente d\u2019argent pour un serveur qui compte (il faut 1,5 fois son prix).',
     margin: 'Bloqué par la marge de sécurité : ajoutez énergie ou froid, ou activez le provisionnement (Infra).',
     infra: 'Il renforce d\u2019abord l\u2019énergie ou le froid.',
     done: 'Salle pleine de modèles courants : à vous de placer le plus avancé.'
   };
 
-  var margEls = [];
+  var margEls = [], gainEl = null;
   function buildMargin() {
     ['togsSalle', 'togsInfra'].forEach(function (host) {
       var w = mk('div', 'marg', '<span>Marge de sécurité en énergie et en froid</span><div class="seg"></div>');
@@ -142,6 +142,14 @@
       });
       $(host).appendChild(w); margEls.push(w);
     });
+    var g = mk('div', 'marg', '<span>Autoscaling : ignorer un serveur qui ajoute moins de</span><div class="seg"></div>');
+    g.hidden = true;
+    [[0, '0 %'], [0.005, '0,5 %'], [0.01, '1 %'], [0.02, '2 %']].forEach(function (o) {
+      var b = mk('button', '', o[1]); b.type = 'button'; b.dataset.v = o[0];
+      b.addEventListener('click', function () { S.auto.minGain = o[0]; refresh(true); });
+      g.querySelector('.seg').appendChild(b);
+    });
+    $('togsSalle').appendChild(g); gainEl = g;
   }
 
   function buildAch() {
@@ -283,7 +291,10 @@
 
     var aw = $('autoWhy'), on = !!(m.abComp && S.auto.comp);
     if (aw.hidden === on) aw.hidden = !on;
-    if (on) setT(aw, WHY[S._why] || (E.totalOwned(S, 'compute') >= m.slots ? 'Salle pleine : il remplace les plus petits.' : 'Il remplit la salle, un serveur par seconde.'));
+    if (on) setT(aw, WHY[S._why] || (E.totalOwned(S, 'compute') >= m.slots ? 'Salle pleine : il remplace les plus petits.' : 'Il remplit la salle avec des serveurs qui comptent.'));
+
+    if (gainEl.hidden === on) gainEl.hidden = !on;
+    if (on) Array.prototype.forEach.call(gainEl.querySelector('.seg').children, function (b) { b.setAttribute('aria-pressed', String(Math.abs(S.auto.minGain - +b.dataset.v) < 1e-6)); });
 
     var showM = !!(m.abInfra || m.abComp);
     margEls.forEach(function (w) {
