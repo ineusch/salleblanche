@@ -281,3 +281,15 @@ button.ver { background: none; border: 0; padding: 6px 4px; font-family: var(--m
 .togs .why[hidden] { display: none; }
 @media screen { .toast { pointer-events: none; } }
 .tlv { text-align: left; margin: 0 0 6px; font-size: 12px; font-family: var(--mono); color: var(--muted); }
+/* En-tête : rien ne doit passer à la ligne, même avec Tier, médaille et bonus affichés */
+.brandrow { gap: 6px; flex-wrap: nowrap; }
+.brandrow > * { white-space: nowrap; flex: none; }
+.brand { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; margin-right: auto; letter-spacing: 0.02em; }
+.brand .ver { margin: 0; padding: 1px 0 0; line-height: 1.2; position: relative; }
+.brand .ver::after { content: ''; position: absolute; inset: -6px -8px; }
+@media (max-width: 420px) {
+  .brandrow { gap: 4px; }
+  .brand { font-size: 11px; letter-spacing: 0; }
+  .brandrow .help { margin-left: 0; }
+  .brandrow .badge, .brandrow .chip { padding: 4px 5px; font-size: 10.5px; }
+}
