@@ -280,3 +280,4 @@ button.ver { background: none; border: 0; padding: 6px 4px; font-family: var(--m
 .togs .why { margin: -2px 2px 4px; }
 .togs .why[hidden] { display: none; }
 @media screen { .toast { pointer-events: none; } }
+.tlv { text-align: left; margin: 0 0 6px; font-size: 12px; font-family: var(--mono); color: var(--muted); }

@@ -8,7 +8,7 @@
   var hist = { net: [], dem: [], sup: [], eff: [] }, histIn = 0, chartIn = 0;
   var cloud = { ref: null, state: 'off', ready: false, lastEA: -1, lastP: -1, writeIn: 20, busy: false };
   var conSig = '', conRefs = null, offerRefs = {}, achEls = {}, togEls = [], siteEls = {}, perkEls = {}, destSite = null;
-  var SND = window.Sound, VERSION = '2.2.0', SEEN_KEY = 'salle-blanche-vu';
+  var SND = window.Sound, VERSION = '2.2.1', SEEN_KEY = 'salle-blanche-vu';
 
   function $(id) { return document.getElementById(id); }
   function mk(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -197,7 +197,7 @@
     if (navigator.share) navigator.share({ text: t }).catch(function (e) { if (!e || e.name !== 'AbortError') copy(); });
     else copy();
   }
-  function showNews() { $('news').hidden = false; $('newsBtn').focus(); }
+  function showNews() { $('news').hidden = false; $('newsBtn').focus({ preventScroll: true }); $('news').querySelector('.endcard').scrollTop = 0; }
   function hideNews() { $('news').hidden = true; try { localStorage.setItem(SEEN_KEY, VERSION); } catch (e) { /* stockage indisponible */ } }
 
   /* ---------- Logique d'affichage ---------- */
@@ -654,7 +654,7 @@
   }
   function hideEnding() { $('ending').hidden = true; }
   var TUTO_KEY = 'salle-blanche-tuto';
-  function showTuto() { $('tuto').hidden = false; $('tutoBtn').focus(); }
+  function showTuto() { $('tuto').hidden = false; $('tutoBtn').focus({ preventScroll: true }); $('tuto').querySelector('.endcard').scrollTop = 0; }
   function hideTuto() { $('tuto').hidden = true; try { localStorage.setItem(TUTO_KEY, '1'); } catch (e) { /* stockage indisponible */ } }
 
   function wire() {

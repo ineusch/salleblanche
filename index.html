@@ -16,13 +16,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500;600&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2.2.0">
+<link rel="stylesheet" href="style.css?v=2.2.1">
 </head>
 <body>
 <div class="app">
   <header class="top">
     <div class="brandrow">
-      <div class="brand">Salle Blanche<button type="button" class="ver" id="ver" aria-label="Voir les nouveautés">v2.2.0</button></div>
+      <div class="brand">Salle Blanche<button type="button" class="ver" id="ver" aria-label="Voir les nouveautés">v2.2.1</button></div>
       <div class="badge" id="tierBadge" hidden></div>
       <div class="badge medal" id="medal" hidden title="Projet Horizon réalisé">★ Horizon</div>
       <div class="cloud" id="cloud" title="Sauvegarde cloud"></div>
@@ -181,15 +181,23 @@
   </div>
   <div class="ending" id="news" hidden role="dialog" aria-modal="true" aria-labelledby="newsT">
     <div class="endcard tutocard">
-      <h2 id="newsT">Nouveautés de la version 2.2</h2>
+      <h2 id="newsT">Nouveautés depuis la 2.0</h2>
+      <h3 class="tlv">2.2</h3>
       <ul class="tl">
-        <li><b>Remplacer à tout moment.</b> −25 % sur le neuf, −40 % quand la salle est pleine.</li>
+        <li><b>Remplacer à tout moment</b> (serveurs, énergie, froid) : −25 % sur le neuf, −40 % quand il n'y a plus de place.</li>
         <li><b>L'autoscaling remplit la salle</b> avant de remplacer, et dit ce qu'il attend.</li>
-        <li><b>Incidents : à vous de choisir.</b> Réparer, passer en mode dégradé (gratuit, plus long) ou tenter une réparation risquée.</li>
-        <li><b>L'autoscaling gère la routine.</b> Le serveur le plus avancé se place désormais à la main.</li>
+      </ul>
+      <h3 class="tlv">2.1</h3>
+      <ul class="tl">
+        <li><b>Incidents : à vous de choisir.</b> Réparer (moins cher qu'avant), passer en mode dégradé (gratuit, plus long) ou tenter une réparation risquée.</li>
+        <li><b>Astreinte.</b> La recherche qui réglait les incidents active désormais le mode dégradé sans réponse en 10 s.</li>
+        <li><b>L'autoscaling gère la routine.</b> Le serveur le plus avancé se place à la main.</li>
+      </ul>
+      <h3 class="tlv">2.0</h3>
+      <ul class="tl">
         <li><b>Choisissez votre campus.</b> À la migration : Paris (nucléaire peu cher), Norvège (froid naturel) ou Andalousie (solaire et canicules).</li>
         <li><b>Certifications.</b> Vos Tiers achètent des avantages permanents (onglet Campus). Non dépensés, ils rapportent toujours +5&nbsp;%.</li>
-        <li><b>Énergie et carbone.</b> PUE, part décarbonée et facture dans Infra. Au-delà de 80 % décarboné : +10 % de revenus. Certains clients l'exigent.</li>
+        <li><b>Énergie et carbone.</b> PUE, part décarbonée et facture dans Infra, option sans turbines à gaz. À 80&nbsp;% décarboné : +10&nbsp;% de revenus. Certains clients l'exigent.</li>
         <li><b>Défi familial.</b> Partagez votre score et comparez vos temps.</li>
         <li><b>Salle vivante.</b> Les baies réagissent aux incidents, et des sons discrets (bouton ♪ pour couper).</li>
       </ul>
@@ -231,10 +239,10 @@
     <button type="button" data-tab="campus" data-ic="campus" aria-selected="false"><span class="ni"></span><span>Campus</span></button>
   </nav>
 </div>
-<script src="icons.js?v=2.2.0"></script>
-<script src="engine.js?v=2.2.0"></script>
-<script src="sound.js?v=2.2.0"></script>
-<script src="ui.js?v=2.2.0"></script>
+<script src="icons.js?v=2.2.1"></script>
+<script src="engine.js?v=2.2.1"></script>
+<script src="sound.js?v=2.2.1"></script>
+<script src="ui.js?v=2.2.1"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}</script>
 </body>
 </html>
