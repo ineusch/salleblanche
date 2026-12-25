@@ -64,7 +64,6 @@
     { id: 'isl1', ch: 2, rep: 4, name: 'Locaux techniques agrandis', eff: '+15 emplacements d\u2019énergie et de froid', cost: 40000, fx: { islots: 15 } },
     { id: 'virt', ch: 2, rep: 5, name: 'Virtualisation', eff: 'Capacité de tous les serveurs +25 %', cost: 80000, fx: { cap: 1.25 } },
     { id: 'sales', ch: 2, rep: 4, name: 'Force de vente', eff: 'Deux fois plus de demandes clients, et des contrats à la taille de votre capacité libre', cost: 100000, fx: { sales: 1 } },
-    { id: 'abren', ch: 2, rep: 5, name: 'Renouvellement automatique', eff: 'Un contrat Standard réussi se re-signe tout seul, deux fois au maximum (réputation un peu réduite)', cost: 60000, fx: { abCon: 1 } },
     { id: 'ppa', ch: 2, rep: 6, name: 'Contrat énergie verte', eff: 'Facture \u221225 %, réseau 70 % moins carboné', cost: 150000, fx: { bill: 0.75, green: 0.3 } },
     { id: 'bulk', ch: 2, rep: 7, name: 'Achats groupés', eff: 'Équipements \u221212 %', cost: 220000, fx: { build: 0.88 } },
     { id: 'absrv', ch: 2, rep: 7, name: 'Autoscaling', eff: 'Achète et remplace les serveurs courants. La dernière génération reste à la main', cost: 250000, fx: { abSrv: 1 } },
@@ -136,7 +135,7 @@
   }
 
   function mults(s) {
-    const m = { cap: 1, fam: { web: 1, sto: 1, ia: 1, sci: 1 }, kw: 1, cool: 1, bill: 1, build: 1, depth: 1, con: 1, sev: 1, xp: 1, green: 1, job: 0, cslots: s.ch > 1 ? 3 : 1, slots: s.ch > 1 ? 40 : 20, islots: s.ch > 1 ? 30 : 20, abInf: 0, abSrv: 0, abCon: 0, sales: 0 };
+    const m = { cap: 1, fam: { web: 1, sto: 1, ia: 1, sci: 1 }, kw: 1, cool: 1, bill: 1, build: 1, depth: 1, con: 1, sev: 1, xp: 1, green: 1, job: 0, cslots: s.ch > 1 ? 3 : 1, slots: s.ch > 1 ? 40 : 20, islots: s.ch > 1 ? 30 : 20, abInf: 0, abSrv: 0, sales: 0 };
     for (const id in s.ups) {
       const r = resById[id]; if (!r || !s.ups[id]) continue;
       for (const k in r.fx) {
@@ -328,9 +327,6 @@
       } else if (c.t >= c.dur) {
         s.con.splice(i, 1); s.rep += c.rep * REP_X; s.st.honored++; if (c.lvl === 'cri') s.st.crit++;
         push(s, { t: 'honored', c });
-        if (d.m.abCon && s.auto.con && c.lvl === 'std' && s.ch > 1 && (c.n || 0) < 2) {
-          s.con.push(Object.assign({}, c, { id: ++s.seq, t: 0, down: 0, grace: 0, n: (c.n || 0) + 1, rep: c.n ? c.rep : c.rep * 0.6 })); push(s, { t: 'renew', c });
-        }
       }
     }
     for (let i = s.offers.length - 1; i >= 0; i--) { s.offers[i].exp -= dt; if (s.offers[i].exp <= 0) s.offers.splice(i, 1); }
@@ -567,6 +563,7 @@
     s.ch = o.ch === 2 ? 2 : 1; s.site = SITES[o.site] ? o.site : 'home'; s.legacy = Math.min(3, Math.max(0, Math.floor(N(o.legacy, 0))));
     for (const k in o.owned || {}) if (byId[k] && o.owned[k] > 0) s.owned[k] = Math.floor(o.owned[k]);
     for (const k in o.ups || {}) if (resById[k] && o.ups[k]) s.ups[k] = true;
+    if (o.ups && o.ups.abren) s.cash += 60000;   // recherche retirée en bêta 12 : remboursée (elle n'est plus dans s.ups ensuite)
     for (const k in o.mast || {}) if (byId[k] && o.mast[k]) s.mast[k] = { l: Math.min(MAX_MAST, Math.max(0, Math.floor(N(o.mast[k].l, 0)))), x: Math.max(0, N(o.mast[k].x, 0)), s: ['eco', 'dense'].includes(o.mast[k].s) ? o.mast[k].s : null };
     OBJ.forEach(b => { if (o.obj && o.obj[b.id]) s.obj[b.id] = true; }); ACH.forEach(a => { if (o.ach && o.ach[a.id]) s.ach[a.id] = true; });
     for (const k in s.st) s.st[k] = N((o.st || {})[k], 0);
