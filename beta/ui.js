@@ -1,7 +1,7 @@
 /* Salle Blanche 3 : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const E = window.Engine3, SND = window.Sound, VERSION = '3.0.0-b18', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';
+  const E = window.Engine3, SND = window.Sound, VERSION = '3.0.0-b19', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
   const wide = window.matchMedia('(min-width: 860px)');
   let S = null, D = null, A = [], NT = 0, OTH = [], tab = 'home', sub = 'srv', qty = 1, sheet = null, site = null, arm = null, saveMsg = '', shareMsg = '', hid = null, saveOk = true, box = '';
@@ -63,17 +63,19 @@
   // chantier du chapitre : des tranches, chacune avec son avantage immédiat
   function vWorks() {
     const all = E.WORKS.filter(w => w.ch === S.ch), show = S.ch === 1 ? S.obj.o6 : S.ch === 2 ? D.L >= 7 : D.L >= E.CAMP_REP - 1; if (!show || S.done || S.ch === 2 && E.gateReady(S)) return '';
-    const n = all.filter(w => S.ups[w.id]).length, fin = S.ch === 2 ? E.FINAL.rep : S.ch === 3 ? E.FINAL3.rep : 0; if (n === all.length && D.L >= fin) return '';
-    return `<section class="card"><h2>Grand chantier : ${{ 1: 'premier campus', 2: 'deuxième campus', 3: 'pilotage mondial' }[S.ch]}, ${n} sur ${all.length}</h2>${all.map(w => {
-      const have = S.ups[w.id], op = E.workOpen(S, w, D.L), can = S.cash >= w.cost;
-      return `<div class="wk ${have ? 'dn' : ''}"><div class="r sp"><b>${w.name}</b><span class="sm ${have ? 'good' : 'mut'}">${have ? 'terminé' : op ? '' : 'réputation ' + w.rep}</span></div><p class="sm mut">${w.eff}</p>${op ? btn('work', w.id, `<span>Financer</span><span class="n">${eur(w.cost)}${!can && NT > 0 ? ', dans ' + dur((w.cost - S.cash) / NT) : ''}</span>`, can ? 'b k' : 'b', !can) : ''}</div>`;
-    }).join('')}${fin ? `<p class="sm mut" style="margin-top:8px">Il faudra aussi la réputation ${fin}${D.L >= fin ? ' : atteinte' : ''}.</p>` : ''}</section>`;
+    const n = all.filter(w => S.ups[w.id]).length, fin = S.ch === 2 ? E.FINAL.rep : S.ch === 3 ? E.FINAL3.rep : 0, left = all.filter(w => !S.ups[w.id]), w = left[0];
+    if (!w && D.L >= fin) return '';
+    // une seule tranche à la fois : la prochaine, puis le nom de la suivante
+    const ttl = { 1: 'premier campus', 2: 'deuxième campus', 3: 'pilotage mondial' }[S.ch], op = w && E.workOpen(S, w, D.L), can = w && S.cash >= w.cost;
+    return `<section class="card ${can && op ? 'key' : ''}"><h2>Grand chantier : ${ttl}</h2><div class="r sp"><h3>${w ? w.name : 'Travaux terminés'}</h3><span class="n sm">${n} / ${all.length}</span></div>${trk(n / all.length)}
+      ${w ? `<p class="sm mut" style="margin-top:8px">${w.eff}.</p>` : ''}${op ? btn('work', w.id, `<span>Financer</span><span class="n">${eur(w.cost)}${!can && NT > 0 ? ', dans ' + dur((w.cost - S.cash) / NT) : ''}</span>`, can ? 'b k' : 'b', !can) : ''}
+      ${w && !op || !w ? `<p class="sm warnc" style="margin-top:8px">Il faut la réputation ${w ? w.rep : fin} (vous : ${D.L}).</p>` : left[1] ? `<p class="sm mut" style="margin-top:8px">Ensuite : ${left[1].name}, ${eur(left[1].cost)}.</p>` : D.L < fin ? `<p class="sm mut" style="margin-top:8px">Il faudra aussi la réputation ${fin}.</p>` : ''}</section>`;
   }
   // chapitre 2 : provoquer soi-même une panne pour prouver sa réserve
   function vTest() {
     if (S.ch !== 2 || !S.obj.c3 || S.done || S.inc && S.inc.id === 'test') return '';
     const good = E.testOk(S), why = !S.con.length ? 'Il faut au moins un contrat en cours.' : S.inc ? 'Attendez la fin de la panne en cours.' : S.drillIn > 0 ? 'Prochain test possible dans ' + dur(S.drillIn) + '.' : S.con.some(c => c.grace > 0) ? 'Attendez la mise en service du dernier contrat.' : '';
-    return `<section class="card"><h2>Test de résilience</h2><p class="sm mut">Vous retirez ${pct(E.TEST_SEV)} d\u2019énergie et de froid pendant ${E.DRILL_T} secondes. Si vos contrats tiennent : +${E.DRILL_REP * E.REP_X} points de réputation et une panne absorbée. Sinon, ils subissent la coupure.</p>${why ? `<p class="sm warnc" style="margin-top:8px">${why}</p>` : `<p class="sm ${good ? 'good' : 'bad'}" style="margin-top:8px">${good ? 'Votre réserve suffit.' : 'Votre réserve ne suffit pas : renforcez l\u2019énergie ou le froid.'}</p>${btn('test', '', arm === 'test' ? 'Confirmer : tester malgré le risque' : 'Lancer le test', good ? 'b c' : 'b d c')}`}</section>`;
+    return `<section class="card"><h2>Test de résilience</h2><p class="sm mut">${pct(E.TEST_SEV)} d\u2019énergie et de froid en moins pendant ${E.DRILL_T} secondes. Si vos contrats tiennent : +${E.DRILL_REP * E.REP_X} points de réputation.</p>${why ? `<p class="sm warnc" style="margin-top:8px">${why}</p>` : `<p class="sm ${good ? 'good' : 'bad'}" style="margin-top:8px">${good ? 'Votre réserve suffit.' : 'Votre réserve ne suffit pas : renforcez l\u2019énergie ou le froid.'}</p>${btn('test', '', arm === 'test' ? 'Confirmer : tester malgré le risque' : 'Lancer le test', good ? 'b c' : 'b d c')}`}</section>`;
   }
   // réseau : un campus par ligne
   function vNet() {
@@ -91,15 +93,16 @@
     if (gate === 'move') h += `<section class="card key"><h2>Fin du chapitre 1</h2><h3>Votre premier campus vous attend</h3><p class="mut sm">Tout est payé. Vos équipements seront repris à moitié prix.</p>${btn('sheet', 'move', 'Choisir le site', 'b k c')}</section>`;
     if (gate === 'final') h += `<section class="card key"><h2>Fin du chapitre 2</h2><h3>Votre deuxième campus est prêt</h3><p class="mut sm">Le premier continue de tourner. Vous pilotez désormais un réseau.</p>${btn('sheet', 'open', 'Choisir le site', 'b k c')}</section>`;
     if (gate === 'end3') h += `<section class="card key"><h2>Fin du chapitre 3</h2><h3>Le centre de pilotage mondial est achevé</h3>${btn('final', '', 'Inaugurer', 'b k c')}</section>`;
-    if (adv && !(S.inc && adv.lvl === 'bad')) {
+    const wk = vWorks(), same = wk && adv && (adv.k === 'work' || adv.k === 'save'); if (same) h += wk;
+    if (adv && !same && !(S.inc && adv.lvl === 'bad')) {
       const t = adv.tip, c = t && t.cost, cls = adv.lvl === 'bad' ? 'bad' : adv.lvl === 'warn' ? 'warn' : adv.lvl === 'good' ? 'goodk' : '';
       h += `<section class="card ${cls}"><h2>${adv.lvl === 'good' ? 'La suite' : adv.lvl === 'info' && adv.k === 'market' ? 'Conseil' : 'Ce qui vous freine'}</h2><div class="st"><h3>${esc(adv.title)}</h3></div><p class="sm mut">${esc(adv.text)}</p>${t ? btn(t.act === 'tab' ? 'go' : t.act, t.id, `<span>${esc(t.label)}</span>${c != null ? `<span class="n">${c > S.cash && NT > 0 ? 'dans ' + dur((c - S.cash) / NT) : eur(c)}</span>` : ''}`, 'b k', c != null && c > S.cash) : ''}</section>`;
     }
-    if (o && !gate && o.id !== 'o8') {   // o8 est déjà affiché dans l'en-tête
+    if (o && !gate && !(o.gate && wk)) {
       const p = o.p(S, D), r = Math.max(0, p[0] / p[1]), f = o.time ? dur : v => fmt(Math.floor(v * 10) / 10);
       h += `<section class="card"><h2>Prochain objectif</h2><div class="r sp"><h3>${o.name}</h3><span class="n sm">${o.id === 'c8' ? pctf(r) : f(Math.min(p[0], p[1])) + ' / ' + f(p[1])}</span></div>${trk(r)}<p class="sm mut" style="margin-top:8px">${o.tip}</p></section>`;
     }
-    h += vWorks() + vTest() + vNet();
+    h += (same ? '' : wk) + vTest() + vNet();
     const todo = [];
     if (showCli() && S.offers.length && slots()) todo.push(btn('tab', 'clients', `<span>${S.offers.length > 1 ? S.offers.length + ' clients attendent' : 'Un client attend'} une réponse</span><span aria-hidden="true">›</span>`, 'b o'));
     specs().forEach(k => todo.push(btn('sheet', 'spec:' + k, `<span>Choisir la spécialité : ${E.byId[k].name}</span><span aria-hidden="true">›</span>`, 'b o')));
@@ -313,7 +316,7 @@
       t = 'Pendant votre absence'; close = 'Reprendre';
       b = kv('Temps compté', dur(awayR.secs) + (awayR.max ? ' (maximum)' : '')) + kv('Argent gagné', '+' + eur(awayR.cash)) + kv('Contrats réussis', awayR.done) + kv('Réputation', '+' + fmtn(awayR.rep) + ' point' + (awayR.rep >= 2 ? 's' : '')) + '<p class="sm mut">Une heure au maximum, argent compté à 50\u00a0%. Aucune panne ni perte pendant ce temps.</p>';
     } else if (k === 'news') {
-      t = 'Version 3.0, bêta 18'; b = `<h3>Bêta 18 : le chapitre 3</h3><ul><li><b>Le réseau.</b> Jusqu\u2019à trois campus actifs en même temps, chacun avec son marché et sa vocation. Deux nouveaux sites : Singapour et Québec.</li><li><b>Des contrats à placer</b> sur le bon campus, et un quatrième niveau de service : Continuité.</li><li><b>Le relais.</b> Un campus en panne est secouru par la capacité libre des autres.</li><li><b>L\u2019exercice de bascule.</b> Coupez un campus exprès pour gagner de la réputation.</li><li><b>Moins d\u2019attente.</b> Chaque fin de chapitre se finance par tranches, et chaque tranche donne un avantage immédiat. Au chapitre 2, le test de résilience se lance quand vous voulez pour gagner de la réputation.</li><li><b>Chapitre 1.</b> Les contrats sont à la taille de votre salle.</li></ul><h3>Bêtas 14 à 17</h3><ul><li>Le jeu avance pendant votre absence : une heure au maximum, argent à 50\u00a0%, sans panne ni perte.</li><li>Chapitre 2 raccourci, achat conseillé signalé, choix de spécialité plus visible.</li></ul><p class="sm mut">La version 2.4 reste disponible à l\u2019adresse habituelle, avec sa propre sauvegarde.</p>`;
+      t = 'Version 3.0, bêta 19'; b = `<h3>Bêta 19</h3><ul><li>Le pilotage est allégé : une seule carte pour le grand chantier, avec la prochaine tranche.</li><li>Dernière tranche du chapitre 2 : 100\u00a0M\u00a0€ au lieu de 200.</li></ul><h3>Bêta 18 : le chapitre 3</h3><ul><li><b>Le réseau.</b> Jusqu\u2019à trois campus actifs en même temps, chacun avec son marché et sa vocation. Deux nouveaux sites : Singapour et Québec.</li><li><b>Des contrats à placer</b> sur le bon campus, et un quatrième niveau de service : Continuité.</li><li><b>Le relais.</b> Un campus en panne est secouru par la capacité libre des autres.</li><li><b>L\u2019exercice de bascule.</b> Coupez un campus exprès pour gagner de la réputation.</li><li><b>Moins d\u2019attente.</b> Chaque fin de chapitre se finance par tranches, et chaque tranche donne un avantage immédiat. Au chapitre 2, le test de résilience se lance quand vous voulez pour gagner de la réputation.</li><li><b>Chapitre 1.</b> Les contrats sont à la taille de votre salle.</li></ul><h3>Bêtas 14 à 17</h3><ul><li>Le jeu avance pendant votre absence : une heure au maximum, argent à 50\u00a0%, sans panne ni perte.</li><li>Chapitre 2 raccourci, achat conseillé signalé, choix de spécialité plus visible.</li></ul><p class="sm mut">La version 2.4 reste disponible à l\u2019adresse habituelle, avec sa propre sauvegarde.</p>`;
     } else if (k === 'end') {
       const e = S.done; t = 'Votre réseau est mondial'; close = 'Continuer à jouer';
       b = `<p class="mut">Vous avez terminé les trois premiers chapitres. La suite, « L\u2019opérateur », arrive au chapitre 4.</p>` + kv('Temps de jeu', dur(e.play)) + kv('Contrats honorés', e.honored) + kv('dont Continuité', e.geo) + kv('Contrats perdus', e.lost) + kv('Pannes absorbées', e.absorbed) + kv('Exercices de bascule', e.drills) + kv('Total gagné', eur(e.earned)) + btn('share', '', 'Partager mon score', 'b o c') + `<p class="sm mut">${esc(shareMsg)}</p>`;

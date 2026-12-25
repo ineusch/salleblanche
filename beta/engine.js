@@ -103,7 +103,7 @@
     { id: 'w1c', ch: 1, name: 'Permis de construire', eff: 'Marché libre 15 % plus profond', cost: 8000, fx: { depth: 1.15 } },
     { id: 'w2a', ch: 2, rep: 9, name: 'Terrain du deuxième campus', eff: 'Contrats payés 10 % de plus', cost: 25000000, fx: { con: 1.1 } },
     { id: 'w2b', ch: 2, rep: 11, name: 'Raccordement électrique', eff: 'Facture d\u2019électricité \u221220 %', cost: 75000000, fx: { bill: 0.8 } },
-    { id: 'w2c', ch: 2, rep: 13, name: 'Gros \u0153uvre', eff: 'Marché libre 15 % plus profond', cost: 200000000, fx: { depth: 1.15 } },
+    { id: 'w2c', ch: 2, rep: 13, name: 'Gros \u0153uvre', eff: 'Marché libre 15 % plus profond', cost: 100000000, fx: { depth: 1.15 } },
     { id: 'w3a', ch: 3, rep: 19, name: 'Câble sous-marin', eff: 'Marché libre 20 % plus profond partout', cost: 5000000000, fx: { depth: 1.2 } },
     { id: 'w3b', ch: 3, rep: 22, name: 'Salle de crise', eff: 'Pannes 30 % moins graves', cost: 15000000000, fx: { sev: 0.7 } },
     { id: 'w3c', ch: 3, rep: 25, name: 'Agences régionales', eff: '1 contrat simultané de plus', cost: 35000000000, fx: { cslots: 1 } },
