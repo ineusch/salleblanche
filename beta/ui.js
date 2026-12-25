@@ -1,7 +1,7 @@
 /* Salle Blanche 3 : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const E = window.Engine3, SND = window.Sound, VERSION = '3.0.0-b1', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';
+  const E = window.Engine3, SND = window.Sound, VERSION = '3.0.0-b2', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
   const wide = window.matchMedia('(min-width: 860px)');
   let S = null, D = null, tab = 'home', sub = 'srv', qty = 1, sheet = null, site = null, arm = null, saveMsg = '', shareMsg = '', saveOk = true, box = '';
@@ -75,8 +75,8 @@
     if (D.nsrv) {
       h += `<section class="card"><h2>Votre capacité</h2>${E.FAM.filter(f => D.cap[f] > 0 || E.famOpen(S, f)).map(f => {
         const x = D.spot[f], tot = Math.max(D.avail[f], 1e-9), up = S.surge && S.surge.f === f;
-        return btn('sheet', 'fam:' + f, `<span class="r sp"><span class="r">${fi(f)}<b>${E.FAMILIES[f].name}</b>${up ? `<span class="chip k">Pic ${dur(S.surge.t)}</span>` : S.ch > 1 ? `<span class="sm mut">prix ${pct(S.mkt[f])}</span>` : ''}</span><span class="n sm">${D.cap[f] ? cap(D.avail[f]) : 'aucun serveur'}</span></span>${D.cap[f] ? `<span class="trk"><i class="s1" style="width:${(D.res[f] / tot * 100).toFixed(1)}%"></i><i class="s2" style="width:${(x.sold / tot * 100).toFixed(1)}%"></i><i class="s3" style="width:${Math.max(0, (x.rest - x.sold) / tot * 100).toFixed(1)}%"></i></span>` : ''}`, 'fam f-' + f);
-      }).join('')}<div class="lg"><span><i></i>Contrats</span><span><i class="s2"></i>Marché libre</span><span><i class="s3"></i>Invendu</span></div></section>`;
+        return btn('sheet', 'fam:' + f, `<span class="r sp"><span class="r">${fi(f)}<b>${E.FAMILIES[f].name}</b>${up ? `<span class="chip k">Pic ${dur(S.surge.t)}</span>` : S.ch > 1 ? `<span class="sm mut">prix ${pct(S.mkt[f])}</span>` : ''}</span><span class="n sm">${D.cap[f] ? cap(D.avail[f]) : 'aucun serveur'}</span></span>${D.cap[f] ? `<span class="trk"><i class="s1" style="width:${(D.res[f] / tot * 100).toFixed(1)}%"></i><i class="s2" style="width:${(x.sold / tot * 100).toFixed(1)}%"></i><i class="s3" style="width:${Math.max(0, (x.rest - x.sold) / tot * 100).toFixed(1)}%"></i></span><span class="lg">${[['s1', 'Contrats', D.res[f]], ['s2', 'Marché', x.sold], ['s3', 'Invendu', Math.max(0, x.rest - x.sold)]].map(v => `<span class="${v[0] === 's3' && v[2] / tot > 0.4 ? 'warnc' : ''}"><i class="${v[0]}"></i>${v[1]} <b class="n">${pct(v[2] / tot)}</b></span>`).join('')}</span>` : ''}`, 'fam f-' + f);
+      }).join('')}</section>`;
       if (S.con.length) h += `<section class="card"><h2>Contrats en cours</h2>${S.con.map(c => conLine(c)).join('')}</section>`;
       h += `<section class="card"><h2>${E.SITES[S.site].name}</h2>${vWall()}</section>`;
     }
@@ -248,7 +248,7 @@
     } else if (k === 'help') {
       t = 'Comment jouer'; b = `<ul><li><b>Vendre :</b> les contrats d\u2019abord, le reste part au marché libre.</li><li><b>Alimenter et refroidir :</b> si l\u2019une des deux jauges dépasse 100\u00a0%, tout ralentit.</li><li><b>Prévoir une réserve :</b> elle absorbe les pannes et protège les contrats exigeants.</li><li><b>Diversifier :</b> un marché saturé achète de moins en moins cher.</li><li><b>Progresser :</b> contrats honorés et pannes absorbées font monter la réputation.</li></ul>`;
     } else if (k === 'news') {
-      t = 'Version 3.0, bêta 1'; b = `<ul><li>Chapitres 1 et 2, écran de pilotage, quatre types de charge.</li><li>Contrats à niveau de service, redondance, réputation, maîtrise, doctrines.</li><li>Mise en page iPad et Mac.</li></ul><p class="sm mut">La version 2.4 reste disponible à l\u2019adresse habituelle, avec sa propre sauvegarde.</p>`;
+      t = 'Version 3.0, bêta 2'; b = `<p class="sm mut">Bêta 2 : la répartition de votre capacité est chiffrée sous chaque barre.</p><h3>Bêta 1</h3><ul><li>Chapitres 1 et 2, écran de pilotage, quatre types de charge.</li><li>Contrats à niveau de service, redondance, réputation, maîtrise, doctrines.</li><li>Mise en page iPad et Mac.</li></ul><p class="sm mut">La version 2.4 reste disponible à l\u2019adresse habituelle, avec sa propre sauvegarde.</p>`;
     } else if (k === 'end') {
       const e = S.done; t = 'Le deuxième campus est financé'; close = 'Continuer à jouer';
       b = `<p class="mut">Vous avez terminé la bêta. Le réseau de campus arrive au chapitre 3.</p>` + kv('Temps de jeu', dur(e.play)) + kv('Contrats honorés', e.honored) + kv('Contrats perdus', e.lost) + kv('Pannes absorbées', e.absorbed) + kv('Contrats critiques', e.crit) + kv('Total gagné', eur(e.earned)) + btn('share', '', 'Partager mon score', 'b o c') + `<p class="sm mut">${esc(shareMsg)}</p>`;
