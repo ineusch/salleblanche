@@ -94,7 +94,7 @@ body:not([data-tab="home"]) .home, body[data-tab="home"] .view { display: none; 
 .lv { display: grid; gap: 8px; margin-top: 10px; }
 .lvb { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; width: 100%; text-align: left; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface2); }
 .lvb:disabled { opacity: .55; cursor: default; } .lvb b { font-size: 14.5px; } .lvb .sm { grid-column: 1 / -1; }
-.need { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0; } .need span { display: inline-flex; gap: 6px; align-items: center; }
+.need { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0; } .need > span { display: inline-flex; gap: 6px; align-items: center; }
 .cols { display: block; }
 .steps { list-style: none; margin: 0; padding: 0; } .steps li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; padding: 7px 0; font-size: 14px; } .steps .dn { color: var(--muted); }
 .steps li::before { content: ''; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); margin: 3px; } .steps .dn::before { background: var(--good); border-color: var(--good); } .steps .cu::before { border-color: var(--accent); }
