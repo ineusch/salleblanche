@@ -51,6 +51,7 @@
   ];
   const GROW = 1.10, GROW_I = 1.10;
   const byId = {};
+  SERVERS.sort((a, b) => FAM.indexOf(a.f) - FAM.indexOf(b.f) || a.gen - b.gen);   // rangés par métier, puis par génération
   SERVERS.forEach(b => { b.g = 'srv'; byId[b.id] = b; });
   INFRA.forEach(b => { byId[b.id] = b; });
 
