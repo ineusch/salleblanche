@@ -532,8 +532,18 @@
       }
     }
     if (!useful && d.nsrv > 4) {
-      const freeSlot = s.con.length < d.m.cslots && (s.ch > 1 || s.obj.o5);
-      return { k: 'market', lvl: 'warn', title: 'Marché saturé', text: freeSlot ? 'Un serveur de plus se vendrait mal. Un contrat absorberait votre capacité et ferait monter la réputation.' : 'La réputation agrandit le marché : tenez vos contrats en cours, visez un niveau de service plus élevé.', tip: { act: 'tab', id: 'clients', label: 'Voir les clients' } };
+      const why = 'Un serveur de plus ne se rembourserait pas : le marché libre n\u2019achète presque plus. ';
+      // créneau libre : le contrat est la réponse (au chapitre 1, seulement une fois l'objectif « contrats » ouvert)
+      if (s.con.length < d.m.cslots && (s.ch > 1 || s.obj.o5)) {
+        return s.offers.length ? { k: 'market', lvl: 'warn', title: 'Signez un contrat', text: why + 'Un client attend et paiera votre capacité invendue.', tip: { act: 'tab', id: 'clients', label: 'Voir la demande' } }
+          : { k: 'market', lvl: 'info', title: 'Attendez un client', text: why + 'La prochaine demande de contrat arrive d\u2019ici 30 secondes.', tip: null };
+      }
+      const left = s.con.length ? Math.min(...s.con.map(c => c.dur - c.t + Math.max(0, c.grace || 0))) : 0;
+      const slot = RES.find(r => r.fx && r.fx.cslots && resState(s, r, d.L) === 'open');
+      const full = s.con.length >= d.m.cslots;
+      return { k: 'market', lvl: 'info', title: 'Rien à acheter pour l\u2019instant',
+        text: why + (full ? 'Vos ' + (s.con.length > 1 ? s.con.length + ' contrats occupent tous les créneaux' : 'contrat occupe le seul créneau') + '. Le prochain se termine dans ' + (left < 60 ? 'moins d\u2019une minute' : 'environ ' + Math.round(left / 60) + ' min') + ' : la réputation montera et le marché grandira.' : 'Terminez vos recherches et attendez que la réputation agrandisse le marché.'),
+        tip: slot ? { act: 'tab', id: 'rech', label: 'Ajouter un créneau : ' + slot.name } : null };
     }
     if (!o) return { k: 'racks', lvl: 'warn', title: 'Salle pleine', text: 'Cherchez une extension ou de nouvelles générations.', tip: { act: 'tab', id: 'rech', label: 'Voir la recherche' } };
     const need = o.kw > 0 && (d.kw + o.kw) > Math.min(d.rawSupply, d.rawCool);
