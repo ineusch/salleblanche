@@ -283,6 +283,14 @@
     return out.sort((a, b) => b.score - a.score);
   }
 
+  // baies rares : un petit serveur les gaspille, on ne garde que les gains qui comptent
+  function worthRack(list, s, d) {
+    if (d.m.slots - d.racks >= 5) return list;
+    const top = Math.max(0, ...list.filter(x => x.gain > 0 && x.all / x.gain < 900).map(x => x.gain));
+    const big = list.filter(x => x.gain >= top * 0.25);
+    return big.filter(x => x.all <= s.cash).concat(big.filter(x => x.all > s.cash));
+  }
+
   /* ---------- Contrats ---------- */
   const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
   function makeOffer(s) {
@@ -403,7 +411,7 @@
     }
     if (d.m.abSrv && s.auto.srv && !s.inc) {
       if (d.eff < 0.999) { s._why = 'eff'; return; }
-      const list = options(s, d).filter(o => o.b.gen < topGen(s, o.b.f, d.L) && o.gain > d.revenue * 0.002);
+      const list = worthRack(options(s, d), s, d).filter(o => o.b.gen < topGen(s, o.b.f, d.L) && o.gain > d.revenue * 0.002);
       if (!list.length) { s._why = 'done'; return; }
       const o = list.find(x => x.all * 1.5 <= s.cash); if (!o) { s._why = 'cash'; return; }
       if ((d.kw + o.kw) * need > Math.min(d.rawSupply, d.rawCool) && !(d.m.abInf && s.auto.inf)) { s._why = 'margin'; return; }
@@ -539,7 +547,7 @@
       const tip = sw ? { act: 'swap', id: b.id, label: 'Remplacer par ' + b.name, cost: sw.cost } : room(s, b, d) > 0 ? { act: 'buy', id: b.id, label: 'Acheter ' + b.name, cost: cost(s, b, 1, d.m) } : { act: 'tab', id: 'salle', label: 'Libérer une baie' };
       return { k: 'lack', lvl: 'bad', title: 'Contrat en danger : ' + FAMILIES[lack].long, text: 'Il manque ' + FAMILIES[lack].long.toLowerCase() + ' pour ' + bad.client + '.', f: lack, tip };
     }
-    const opts = options(s, d), o = opts[0];
+    const opts = worthRack(options(s, d), s, d), o = opts[0];
     const useful = o && o.gain > 0 && o.all / o.gain < 900;
     // chapitre 1, dernière ligne droite : un achat n'aide que s'il se rembourse avant d'avoir réuni la somme
     const cur = current(s);
