@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salle Blanche 2.4</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14202b">
+<meta name="description" content="Salle Blanche, un jeu de gestion de data center.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Salle Blanche">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500;600&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2.4.0">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brandrow">
+      <div class="brand">Salle Blanche<button type="button" class="ver" id="ver" aria-label="Voir les nouveautés">v2.4.0</button></div>
+      <div class="badge" id="tierBadge" hidden></div>
+      <div class="badge medal" id="medal" hidden title="Projet Horizon réalisé" aria-label="Projet Horizon réalisé">★</div>
+      <div class="cloud" id="cloud" title="Sauvegarde cloud"></div>
+      <button type="button" class="help snd" id="sndBtn" aria-label="Couper le son" aria-pressed="true">♪</button>
+      <button type="button" class="help" id="helpBtn" aria-label="Comment jouer">?</button>
+      <div class="chip boost" id="boostChip" hidden></div>
+    </div>
+    <div class="cashrow">
+      <div class="cash"><span class="num" id="cash">0</span><span class="cur">€</span></div>
+      <div class="rates">
+        <div><span class="lbl">Net</span> <b class="num" id="net">0</b> <span class="u">€/s</span></div>
+        <div><span class="lbl">Calcul</span> <b class="num" id="comp">0</b> <span class="u">/s</span></div>
+      </div>
+    </div>
+    <div class="gauges">
+      <div class="gauge" id="gPow"><div class="gh"><span class="gi" data-ic="bolt"></span><span class="sr">Énergie</span><span class="num gt" id="gPowT"></span></div><div class="bar"><i></i></div></div>
+      <div class="gauge" id="gCool"><div class="gh"><span class="gi" data-ic="therm"></span><span class="sr">Chaleur</span><span class="num gt" id="gCoolT"></span></div><div class="bar"><i></i></div></div>
+      <div class="eff" id="eff"><span>Rendement</span><b class="num" id="effV">100 %</b></div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tab" id="tab-salle">
+      <div class="warn" id="warn" hidden>
+        <span id="warnT"></span>
+        <button type="button" class="link" id="warnGo">Voir l'infrastructure</button>
+      </div>
+      <button type="button" class="job" id="job">
+        <span class="jt">Lancer un job</span>
+        <span class="js num" id="jobV">+1 €</span>
+      </button>
+      <div class="wallwrap">
+        <div class="wall" id="wall" aria-label="Baies de serveurs"></div>
+        <div class="walllbl"><span id="wallN">0 serveurs</span><span id="wallAuto"></span></div>
+      </div>
+      <div class="togs" id="togsSalle"></div>
+      <div class="seg" id="seg1" role="group" aria-label="Quantité d'achat"></div>
+      <div class="list" id="listCompute"></div>
+    </section>
+
+    <section class="tab" id="tab-infra" hidden>
+      <p class="hint">Chaque serveur consomme de l'énergie et dégage autant de chaleur. Le rendement tombe dès que l'un des deux manque.</p>
+      <div class="card energy">
+        <h2>Bilan énergie<span class="h2n" id="siteNameI"></span></h2>
+        <div class="kv"><span>PUE <small>(énergie totale ÷ énergie des serveurs, 1,0 = idéal)</small></span><b class="num" id="ePue"></b></div>
+        <div class="kv"><span>Électricité décarbonée</span><b class="num" id="eGreen"></b></div>
+        <div class="kv"><span>Facture</span><b class="num" id="eBill"></b></div>
+        <p class="hint small" id="eLabel"></p>
+      </div>
+      <div class="togs" id="togsInfra"></div>
+      <div class="seg" id="seg2" role="group" aria-label="Quantité d'achat"></div>
+      <h2>Énergie<span class="h2n" id="slotsPw"></span></h2>
+      <div class="list" id="listPower"></div>
+      <h2>Refroidissement<span class="h2n" id="slotsCl"></span></h2>
+      <div class="list" id="listCool"></div>
+    </section>
+
+    <section class="tab" id="tab-rech" hidden>
+      <div class="list" id="listUp"></div>
+      <p class="empty" id="upEmpty">Rien à étudier pour l'instant. Continuez à développer la salle.</p>
+      <details class="done" id="doneBox" hidden>
+        <summary>Acquises <span id="doneN"></span></summary>
+        <div class="list" id="listDone"></div>
+      </details>
+    </section>
+
+    <section class="tab" id="tab-missions" hidden>
+      <div class="card special" id="horizon">
+        <h2>Mission spéciale : Projet Horizon</h2>
+        <p class="hint" id="hzText">Un campus souverain, alimenté par ses propres centrales, qui héberge les données du pays. C'est l'objectif ultime de Salle Blanche.</p>
+        <div class="kv"><span>Coût du projet</span><b class="num" id="hzCost"></b></div>
+        <div class="prog"><i id="hzBar" style="width:0%"></i></div>
+        <p class="hint small" id="hzNeed"></p>
+        <button type="button" class="act" id="hzBtn">Lancer le projet</button>
+      </div>
+      <h2>Contrat en cours</h2>
+      <div id="conActive"></div>
+      <div class="togs" id="togsMissions"></div>
+      <h2>Offres de clients</h2>
+      <div class="list" id="conOffers"></div>
+      <p class="empty" id="conEmpty"></p>
+      <h2>Succès <span class="h2n" id="achN"></span></h2>
+      <p class="hint small" id="achHint"></p>
+      <div class="ach" id="achList"></div>
+    </section>
+
+    <section class="tab" id="tab-campus" hidden>
+      <div class="card">
+        <h2>Nouveau campus<span class="h2n" id="siteNameC"></span></h2>
+        <p class="hint">La salle repart de zéro. Vous gagnez des Tiers et choisissez où reconstruire. Succès et statistiques sont conservés.</p>
+        <div class="kv"><span>Gain si vous migrez maintenant</span><b class="num" id="pGain">+0 Tier</b></div>
+        <p class="hint small" id="pNeed"></p>
+        <div class="sites" id="sites" role="radiogroup" aria-label="Destination"></div>
+        <button type="button" class="act" id="pBtn">Migrer vers un nouveau campus</button>
+      </div>
+      <div class="card">
+        <h2>Certifications Uptime</h2>
+        <p class="hint">Chaque Tier non dépensé ajoute <b>+5 %</b> de revenus. Vous pouvez en échanger contre des avantages permanents.</p>
+        <div class="kv"><span>Tiers obtenus</span><b class="num" id="pTier">0</b></div>
+        <div class="kv"><span>Disponibles</span><b class="num" id="pFree">0</b></div>
+        <div class="kv"><span>Bonus de revenus actuel</span><b class="num" id="pBonus">+0 %</b></div>
+        <div class="perks" id="perks"></div>
+      </div>
+      <div class="card">
+        <h2>Défi familial</h2>
+        <p class="hint" id="shareTxt"></p>
+        <button type="button" class="act ghost" id="shareBtn">Partager mon score</button>
+        <p class="hint small" id="shareMsg"></p>
+      </div>
+      <div class="card">
+        <h2>Supervision</h2>
+        <div class="chartbox"><div class="ch"><span>Revenu net</span><b class="num" id="cvNetV"></b></div><canvas id="cvNet" height="96"></canvas></div>
+        <div class="chartbox"><div class="ch"><span>Énergie</span><b class="num" id="cvPowV"></b></div><canvas id="cvPow" height="96"></canvas></div>
+        <div class="chartbox"><div class="ch"><span>Rendement</span><b class="num" id="cvEffV"></b></div><canvas id="cvEff" height="72"></canvas></div>
+        <p class="hint small">Les dix dernières minutes, un point toutes les 4 secondes.</p>
+      </div>
+      <div class="card">
+        <h2>Statistiques</h2>
+        <div class="kv"><span>Gagné sur ce campus</span><b class="num" id="sRun">0</b></div>
+        <div class="kv"><span>Gagné au total</span><b class="num" id="sAll">0</b></div>
+        <div class="kv"><span>Jobs lancés à la main</span><b class="num" id="sClicks">0</b></div>
+        <div class="kv"><span>Incidents réglés</span><b class="num" id="sEv">0</b></div>
+        <div class="kv"><span>Contrats remplis</span><b class="num" id="sCon">0</b></div>
+        <div class="kv"><span>Temps de jeu</span><b class="num" id="sTime">0</b></div>
+        <div class="kv"><span>Migrations</span><b class="num" id="sMig">0</b></div>
+      </div>
+      <div class="card">
+        <h2>Sauvegarde</h2>
+        <p class="hint small" id="cloudInfo">La partie est enregistrée dans ce navigateur.</p>
+        <textarea id="saveBox" rows="3" spellcheck="false" placeholder="Collez ici une sauvegarde à importer"></textarea>
+        <div class="btnrow">
+          <button type="button" class="act ghost" id="bExport">Exporter</button>
+          <button type="button" class="act ghost" id="bImport">Importer</button>
+          <button type="button" class="act ghost danger" id="bReset">Tout effacer</button>
+        </div>
+        <p class="hint small" id="saveMsg"></p>
+      </div>
+    </section>
+  </main>
+
+  <div class="ending" id="tuto" hidden role="dialog" aria-modal="true" aria-labelledby="tutoT">
+    <div class="endcard tutocard">
+      <h2 id="tutoT">Bienvenue à la Salle Blanche</h2>
+      <p class="endtxt">Faites tourner un data center rentable, de votre premier serveur jusqu'au Projet Horizon.</p>
+      <ol class="tl">
+        <li><b>Gagner ses premiers euros.</b> Touchez « Lancer un job » dans l'onglet Salle, puis achetez un premier serveur : il calcule et rapporte seul.</li>
+        <li><b>Énergie et froid.</b> Chaque serveur consomme de l'énergie et chauffe. Achetez de l'énergie et du refroidissement dans l'onglet Infra. S'il en manque, le rendement baisse (les jauges en haut).</li>
+        <li><b>Les baies sont comptées.</b> Avec « Remplacer », un petit serveur est repris pour un plus puissant à prix réduit, surtout quand la salle est pleine.</li>
+        <li><b>Recherche.</b> Elle accélère le jeu et débloque l'automatisation : achats et remplacements automatiques des serveurs courants (le plus avancé reste à vous).</li>
+        <li><b>Missions.</b> Touchez vite les pics de demande, décidez comment traiter les incidents (canicule, panne, cyberattaque) et remplissez les contrats clients.</li>
+        <li><b>Campus.</b> Migrer remet la salle à zéro, rapporte des Tiers et permet de choisir son site : Paris, Norvège ou Andalousie. L'objectif final, le Projet Horizon, se trouve dans Missions.</li>
+      </ol>
+      <p class="hint small">Le jeu n'avance que lorsqu'il est ouvert. Votre partie est enregistrée sur cet appareil. Le bouton ? en haut rouvre ce guide.</p>
+      <button type="button" class="act" id="tutoBtn">Compris, on y va</button>
+    </div>
+  </div>
+  <div class="ending" id="news" hidden role="dialog" aria-modal="true" aria-labelledby="newsT">
+    <div class="endcard tutocard">
+      <h2 id="newsT">Nouveautés depuis la 2.0</h2>
+      <h3 class="tlv">2.4</h3>
+      <ul class="tl">
+        <li><b>L'autoscaling sait remplacer</b> même quand il reste des baies, s'il y gagne plus qu'en achetant du neuf.</li>
+      </ul>
+      <h3 class="tlv">2.3</h3>
+      <ul class="tl">
+        <li><b>Fini les serveurs inutiles.</b> L'autoscaling ignore ceux qui ajoutent trop peu de capacité (1 % par défaut, réglable dans Salle). Le meilleur modèle courant reste toujours autorisé.</li>
+      </ul>
+      <h3 class="tlv">2.2</h3>
+      <ul class="tl">
+        <li><b>Remplacer à tout moment</b> (serveurs, énergie, froid) : −25 % sur le neuf, −40 % quand il n'y a plus de place.</li>
+        <li><b>L'autoscaling dit ce qu'il attend</b>, sous son interrupteur.</li>
+      </ul>
+      <h3 class="tlv">2.1</h3>
+      <ul class="tl">
+        <li><b>Incidents : à vous de choisir.</b> Réparer (moins cher qu'avant), passer en mode dégradé (gratuit, plus long) ou tenter une réparation risquée.</li>
+        <li><b>Astreinte.</b> La recherche qui réglait les incidents active désormais le mode dégradé sans réponse en 10 s.</li>
+        <li><b>L'autoscaling gère la routine.</b> Le serveur le plus avancé se place à la main.</li>
+      </ul>
+      <h3 class="tlv">2.0</h3>
+      <ul class="tl">
+        <li><b>Choisissez votre campus.</b> À la migration : Paris (nucléaire peu cher), Norvège (froid naturel) ou Andalousie (solaire et canicules).</li>
+        <li><b>Certifications.</b> Vos Tiers achètent des avantages permanents (onglet Campus). Non dépensés, ils rapportent toujours +5&nbsp;%.</li>
+        <li><b>Énergie et carbone.</b> PUE, part décarbonée et facture dans Infra, option sans turbines à gaz. À 80&nbsp;% décarboné : +10&nbsp;% de revenus. Certains clients l'exigent.</li>
+        <li><b>Défi familial.</b> Partagez votre score et comparez vos temps.</li>
+        <li><b>Salle vivante.</b> Les baies réagissent aux incidents, et des sons discrets (bouton ♪ pour couper).</li>
+      </ul>
+      <p class="hint small">Votre partie est conservée. Touchez le numéro de version pour relire ce message.</p>
+      <button type="button" class="act" id="newsBtn">Jouer</button>
+    </div>
+  </div>
+  <div class="ending" id="ending" hidden role="dialog" aria-modal="true" aria-labelledby="endT">
+    <div class="endcard">
+      <div class="endstar">★</div>
+      <h2 id="endT">Projet Horizon réalisé</h2>
+      <p class="endtxt">Le campus souverain est en service. Vos données, vos clients et vos équipes tournent désormais sur une infrastructure que vous avez bâtie baie après baie, depuis un seul serveur 1U.</p>
+      <div class="endstats" id="endStats"></div>
+      <button type="button" class="act ghost" id="endShare">Partager mon score</button>
+      <button type="button" class="act" id="endBtn">Continuer à jouer</button>
+    </div>
+  </div>
+  <button type="button" class="event" id="event" hidden>
+    <span class="et">Pic de demande</span>
+    <span class="es" id="evText">Revenus ×3 pendant 30 s, touchez vite</span>
+    <i class="ebar"></i>
+  </button>
+  <div class="incident" id="incident" hidden>
+    <div class="ih"><span class="iic" id="incIc"></span><div><b id="incName"></b><span id="incText"></span></div></div>
+    <div class="incbtns">
+      <button type="button" class="act" id="incBtn"><b>Réparer</b><span></span></button>
+      <button type="button" class="act ghost" id="incDeg"><b>Mode dégradé</b><span></span></button>
+      <button type="button" class="act ghost" id="incRisk"><b>Tenter</b><span></span></button>
+    </div>
+    <i class="ebar"></i>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+
+  <nav class="tabs" id="nav">
+    <button type="button" data-tab="salle" data-ic="salle" aria-selected="true"><span class="ni"></span><span>Salle</span></button>
+    <button type="button" data-tab="infra" data-ic="infra" aria-selected="false"><span class="ni"></span><span>Infra</span></button>
+    <button type="button" data-tab="rech" data-ic="rech" aria-selected="false"><span class="ni"></span><span>Recherche</span><i class="dot" id="dotRech" hidden></i></button>
+    <button type="button" data-tab="missions" data-ic="missions" aria-selected="false"><span class="ni"></span><span>Missions</span><i class="dot" id="dotMis" hidden></i></button>
+    <button type="button" data-tab="campus" data-ic="campus" aria-selected="false"><span class="ni"></span><span>Campus</span></button>
+  </nav>
+</div>
+<script src="icons.js?v=2.4.0"></script>
+<script src="engine.js?v=2.4.0"></script>
+<script src="sound.js?v=2.4.0"></script>
+<script src="ui.js?v=2.4.0"></script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}</script>
+</body>
+</html>

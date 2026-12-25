@@ -2,19 +2,22 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Salle Blanche 3 (bêta)</title>
-<meta name="theme-color" content="#14202b">
+<script>if (!(navigator.standalone || matchMedia("(display-mode: standalone)").matches)) location.replace("/");</script>
+<base href="/">
+<link rel="canonical" href="/">
 <meta name="robots" content="noindex">
-<meta name="description" content="Salle Blanche 3, bêta : un jeu de gestion de data center.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Salle Blanche</title>
+<meta name="theme-color" content="#14202b">
+<meta name="description" content="Salle Blanche, un jeu de gestion de data center.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Salle Blanche 3">
+<meta name="apple-mobile-web-app-title" content="Salle Blanche">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="/beta/manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=3.0.0-b20">
+<link rel="stylesheet" href="style.css?v=3.0.0">
 </head>
 <body>
 <div class="app" id="app">
@@ -26,10 +29,10 @@
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
 <div id="modal"></div>
-<script src="icons.js?v=3.0.0-b20"></script>
-<script src="sound.js?v=3.0.0-b20"></script>
-<script src="engine.js?v=3.0.0-b20"></script>
-<script src="ui.js?v=3.0.0-b20"></script>
-<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});</script>
+<script src="icons.js?v=3.0.0"></script>
+<script src="sound.js?v=3.0.0"></script>
+<script src="engine.js?v=3.0.0"></script>
+<script src="ui.js?v=3.0.0"></script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(function () {});</script>
 </body>
 </html>

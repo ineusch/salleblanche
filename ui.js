@@ -1,822 +1,450 @@
-/* Salle Blanche : interface. */
+/* Salle Blanche 3 : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  var E = window.Engine, I = window.Icons;
-  var KEY = 'salle-blanche-v1';
-  var S = null, buyMode = 1, tab = 'salle', lastT = 0, saveIn = 8;
-  var rows = {}, upEls = {}, cache = {}, wallSig = '', toastQ = [], toastT = 0, firstRefresh = true;
-  var hist = { net: [], dem: [], sup: [], eff: [] }, histIn = 0, chartIn = 0;
-  var cloud = { ref: null, state: 'off', ready: false, lastEA: -1, lastP: -1, writeIn: 20, busy: false };
-  var conSig = '', conRefs = null, offerRefs = {}, achEls = {}, togEls = [], siteEls = {}, perkEls = {}, destSite = null;
-  var SND = window.Sound, VERSION = '2.4.0', SEEN_KEY = 'salle-blanche-vu';
+  const E = window.Engine3, SND = window.Sound, VERSION = '3.0.0', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';   // KEY garde le nom de la bêta : les parties commencées alors continuent
+  const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
+  const wide = window.matchMedia('(min-width: 860px)');
+  let S = null, D = null, A = [], NT = 0, OTH = [], tab = 'home', sub = 'srv', qty = 1, sheet = null, site = null, arm = null, saveMsg = '', shareMsg = '', hid = null, saveOk = true, has2 = false;
 
-  function $(id) { return document.getElementById(id); }
-  function mk(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
-  function setText(e, t) { if (cache[e.id] !== t) { cache[e.id] = t; e.textContent = t; } }
-  function setT(e, t) { if (e._t !== t) { e._t = t; e.textContent = t; } }
+  /* ---------- Formats ---------- */
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const UN = ['', '\u00a0k', '\u00a0M', '\u00a0Md', '\u00a0T', '\u00a0Qa'];
+  function fmt(v) {
+    const neg = v < 0; v = Math.abs(v); if (!isFinite(v)) return '0';
+    let i = 0; while (v >= 999.5 && i < UN.length - 1) { v /= 1000; i++; }
+    const dg = i === 0 ? (v < 10 && v % 1 ? 1 : 0) : v < 10 ? 2 : v < 100 ? 1 : 0;
+    return (neg ? '\u2212' : '') + v.toFixed(dg).replace('.', ',') + UN[i];
+  }
+  const cap = v => fmt(v) + '\u00a0u/s', eur = v => fmt(v) + (Math.abs(v) >= 999.5 ? '' : '\u00a0') + '€', pct = v => Math.round(v * 100) + '\u00a0%', pctf = v => Math.floor(v * 100 + 1e-6) + '\u00a0%';
+  const kw = v => v >= 1e6 ? fmtn(v / 1e6) + '\u00a0GW' : v >= 1000 ? fmtn(v / 1000) + '\u00a0MW' : fmtn(v) + '\u00a0kW';
+  const fmtn = v => (v < 10 ? v.toFixed(1) : v.toFixed(0)).replace('.', ',').replace(',0', '');
+  const dur = t => { t = Math.max(0, Math.ceil(t)); if (t < 60) return t + '\u00a0s'; const m = Math.floor(t / 60); if (m < 60) return m + '\u00a0min' + (t % 60 && m < 10 ? '\u00a0' + String(t % 60).padStart(2, '0') : ''); return Math.floor(m / 60) + '\u00a0h\u00a0' + String(m % 60).padStart(2, '0'); };
+  const btn = (a, i, html, cls, dis, extra) => `<button type="button" class="${cls == null ? 'b' : cls}" data-a="${a}" data-i="${esc(i == null ? '' : i)}"${dis ? ' disabled' : ''}${extra || ''}>${html}</button>`;
+  const trk = (r, cls) => `<div class="trk"><i class="${cls || ''}" style="width:${Math.max(0, Math.min(100, r * 100)).toFixed(1)}%"></i></div>`;
+  const fi = f => `<span class="fi f-${f}">${svg(f, 15)}</span>`;
 
-  var SUF = ['', 'k', 'M', 'Md', 'Bn', 'Bd', 'Tn', 'Td'];
-  function fr(v, d) { return v.toLocaleString('fr-FR', { maximumFractionDigits: d }); }
-  function fmt(n) {
-    if (!isFinite(n)) return '∞';
-    var neg = n < 0 ? '−' : ''; n = Math.abs(n);
-    if (n < 1000) return neg + fr(n, n < 10 ? 2 : n < 100 ? 1 : 0);
-    var i = Math.min(7, Math.floor(Math.log10(n) / 3));
-    var v = n / Math.pow(1000, i);
-    return neg + fr(v, v < 10 ? 2 : v < 100 ? 1 : 0) + '\u202f' + SUF[i];
+  /* ---------- Mise à jour minimale du DOM ---------- */
+  function morph(el, html) { html = html.replace(/ ([?:!])(?=[\s<]|$)/g, '\u00a0$1').replace(/ rép\./g, '\u00a0rép.'); if (el._h === html) return; el._h = html; const t = document.createElement('template'); t.innerHTML = html; kids(el, t.content); }
+  function kids(a, b) {
+    let x = a.firstChild, y = b.firstChild;
+    while (y) { const yn = y.nextSibling; if (!x) a.appendChild(y); else { const xn = x.nextSibling; node(x, y); x = xn; } y = yn; }
+    while (x) { const xn = x.nextSibling; if (!(x.classList && x.classList.contains('fl'))) a.removeChild(x); x = xn; }
   }
-  function fmtKw(kw) {
-    if (kw < 1000) return fmt(kw) + ' kW';
-    if (kw < 1e6) return fmt(kw / 1e3) + ' MW';
-    return fmt(kw / 1e6) + ' GW';
-  }
-  function fmtTime(s) {
-    s = Math.floor(s); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
-    return h ? h + ' h ' + (m < 10 ? '0' : '') + m : m + ' min';
-  }
-  function fmtSec(s) { s = Math.max(0, Math.ceil(s)); return s >= 60 ? Math.floor(s / 60) + ' min ' + (s % 60 < 10 ? '0' : '') + (s % 60) + ' s' : s + ' s'; }
-
-  /* ---------- Icônes ---------- */
-  function tierOf(b) { return b.g === 'compute' ? b.id.slice(3) : ''; }
-  function iconBox(b) {
-    var d = mk('div', 'icbox', I.svg(b.id, 22));
-    if (b.g === 'compute') d.dataset.t = tierOf(b); else d.dataset.g = b.g;
-    return d;
+  function node(x, y) {
+    if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName) { x.parentNode.replaceChild(y, x); return; }
+    if (x.nodeType !== 1) { if (x.data !== y.data) x.data = y.data; return; }
+    for (const at of Array.from(x.attributes)) if (!y.hasAttribute(at.name)) x.removeAttribute(at.name);
+    for (const at of Array.from(y.attributes)) if (x.getAttribute(at.name) !== at.value) x.setAttribute(at.name, at.value);
+    if (x.nodeName === 'TEXTAREA') return;
+    kids(x, y);
   }
 
-  /* ---------- Construction ---------- */
-  function buildSeg(id) {
-    var seg = $(id), opts = [[1, '×1'], [10, '×10'], [100, '×100'], ['max', 'Max']];
-    opts.forEach(function (o) {
-      var b = mk('button', '', o[1]); b.type = 'button'; b.dataset.m = o[0];
-      b.addEventListener('click', function () { buyMode = o[0] === 'max' ? 'max' : o[0]; refreshSeg(); });
-      seg.appendChild(b);
+  /* ---------- Déblocage progressif ---------- */
+  const showInfra = () => S.ch > 1 || S.obj.o2, showRech = () => S.ch > 1 || S.obj.o3, showCli = () => S.ch > 1 || S.obj.o5;
+  const slots = () => E.conAll(S) < D.m.cslots;
+  const net = () => !!S.camps, camps = () => S.camps.map((c, i) => ({ i, on: i === S.cur, site: i === S.cur ? S.site : c.site, con: i === S.cur ? S.con : c.con, voc: i === S.cur ? S.voc : c.voc, d: A[i] })), nm = x => E.SITES[x].name;
+  const specs = () => Object.keys(S.mast).filter(k => E.mastery(S, k).choice);
+  const openRes = () => E.RES.filter(r => E.resState(S, r, D.L) === 'open');
+
+  /* ---------- En-tête ---------- */
+  function vTop() {
+    const g = (id, name, need, has, m) => { const r = need / has; return btn('sheet', id, `<span class="r sp"><span>${name}</span><span class="n">${pctf(Math.min(9.99, r))}</span></span>${trk(r, r > 1 ? 'c' : r > 0.9 ? 'w' : '')}`, 'g', false, ` aria-label="${name} : ${kw(need)} sur ${kw(has)}, voir le détail"`); };
+    return `<div class="r sp"><span class="r"><span class="brand">Salle Blanche</span>${btn('sheet', 'news', 'v' + VERSION, 'ver')}</span><span class="r"><span class="chip">${S.ch > 1 ? 'Réputation ' + D.L : 'Chapitre 1'}</span>${btn('sound', '', '♪', 'round', false, ` aria-pressed="${!SND.muted()}" aria-label="Son"`)}${btn('sheet', 'help', '?', 'round', false, ' aria-label="Aide"')}</span></div>
+      <div class="r sp"><span class="n big">${eur(S.cash)}</span>${btn('sheet', 'net', `<span class="n ${NT < 0 ? 'bad' : ''}">${NT >= 0 ? '+' : ''}${eur(NT)}/s</span>`, 'tapn', false, ' aria-label="Détail du revenu net"')}</div>
+      ${S.ch === 1 ? vGoal() : ''}${net() ? `<div class="seg camps" role="group" aria-label="Campus affiché">${camps().map(c => btn('focus', c.i, nm(c.site) + (c.d.eff < 0.999 || c.con.some(x => c.d.ratio[x.id] < 0.999) ? '<span class="dot" aria-label="problème"></span>' : ''), '', false, ` aria-pressed="${c.on}"`)).join('')}</div>` : ''}
+      <div class="gs">${g('power', 'Énergie', D.kw, D.supply)}${g('cool', 'Froid', D.kw, D.cool)}${btn('sheet', 'racks', `<span class="r sp"><span>Baies</span><span class="n">${Math.min(D.m.slots, Math.ceil(D.racks - 1e-6))}/${D.m.slots}</span></span>${trk(D.racks / D.m.slots, 'w0')}`, 'g')}</div>`;
+  }
+
+  // cap du chapitre 1, visible dans tous les onglets
+  function vGoal() {
+    const all = E.WORKS.filter(w => w.ch === 1), left = all.filter(w => !S.ups[w.id]), w = left[0], r = w ? Math.min(1, S.cash / w.cost) : 1;
+    return `<div class="goal"><div class="r sp sm"><span>Vers le campus, tranche <b>${Math.min(all.length, all.length - left.length + 1)} sur ${all.length}</b></span><span class="n">${!w ? 'tout est payé' : r >= 1 ? eur(w.cost) + ' : prêt' : eur(w.cost) + (NT > 0 ? ', dans ' + dur((w.cost - S.cash) / NT) : '')}</span></div>${trk(r)}</div>`;
+  }
+  // chantier du chapitre : des tranches, chacune avec son avantage immédiat
+  function vWorks() {
+    const all = E.WORKS.filter(w => w.ch === S.ch), show = S.ch === 1 ? S.obj.o6 : S.ch === 2 ? D.L >= 7 : D.L >= (S.ch === 3 ? E.CAMP_REP - 1 : 30); if (!show || S.done || S.ch === 2 && E.gateReady(S)) return '';
+    const n = all.filter(w => S.ups[w.id]).length, fin = S.ch === 2 ? E.FINAL.rep : S.ch === 3 ? E.FINAL3.rep : S.ch === 4 ? E.FINAL4.rep : 0, left = all.filter(w => !S.ups[w.id]), w = left[0];
+    if (!w && D.L >= fin) return '';
+    // une seule tranche à la fois : la prochaine, puis le nom de la suivante
+    const ttl = { 1: 'premier campus', 2: 'deuxième campus', 3: 'pilotage mondial', 4: 'licence mondiale' }[S.ch], op = w && E.workOpen(S, w, D.L), can = w && S.cash >= w.cost;
+    return `<section class="card ${can && op ? 'key' : ''}"><h2>Grand chantier : ${ttl}</h2><div class="r sp"><h3>${w ? w.name : 'Travaux terminés'}</h3><span class="n sm">${n} / ${all.length}</span></div>${trk(n / all.length)}
+      ${w ? `<p class="sm mut" style="margin-top:8px">${w.eff}.</p>` : ''}${op ? btn('work', w.id, `<span>Financer</span><span class="n">${eur(w.cost)}${!can && NT > 0 ? ', dans ' + dur((w.cost - S.cash) / NT) : ''}</span>`, can ? 'b k' : 'b', !can) : ''}
+      ${w && !op || !w ? `<p class="sm warnc" style="margin-top:8px">Il faut la réputation ${w ? w.rep : fin} (vous : ${D.L}).</p>` : left[1] ? `<p class="sm mut" style="margin-top:8px">Ensuite : ${left[1].name}, ${eur(left[1].cost)}.</p>` : D.L < fin ? `<p class="sm mut" style="margin-top:8px">Il faudra aussi la réputation ${fin}.</p>` : ''}</section>`;
+  }
+  // chapitre 2 : provoquer soi-même une panne pour prouver sa réserve
+  function vTest() {
+    if (S.ch !== 2 || !S.obj.c3 || S.done || S.inc && S.inc.id === 'test') return '';
+    const good = E.testOk(S), why = !S.con.length ? 'Il faut au moins un contrat en cours.' : S.inc ? 'Attendez la fin de la panne en cours.' : S.drillIn > 0 ? 'Prochain test possible dans ' + dur(S.drillIn) + '.' : S.con.some(c => c.grace > 0) ? 'Attendez la mise en service du dernier contrat.' : '';
+    return `<section class="card"><h2>Test de résilience</h2><p class="sm mut">${pct(E.TEST_SEV)} d\u2019énergie et de froid en moins pendant ${E.DRILL_T} secondes. Si vos contrats tiennent : +${E.DRILL_REP * E.REP_X} points de réputation.</p>${why ? `<p class="sm warnc" style="margin-top:8px">${why}</p>` : `<p class="sm ${good ? 'good' : 'bad'}" style="margin-top:8px">${good ? 'Votre réserve suffit.' : 'Votre réserve ne suffit pas : renforcez l\u2019énergie ou le froid.'}</p>${btn('test', '', arm === 'test' ? 'Confirmer : tester malgré le risque' : 'Lancer le test', good ? 'b c' : 'b d c')}`}</section>`;
+  }
+  // chapitre 4 : horloge locale, prix de l'énergie et batterie du campus affiché
+  const hh = h => Math.floor(h) + '\u00a0h', xp = v => '×' + v.toFixed(1).replace('.', ',');
+  const stars = c => '★'.repeat(c.star) + '☆'.repeat(3 - c.star), fxOf = c => E.ROLES[c.role].fx + (c.role === 'tech' || c.role === 'energy' ? ' ' : ' +') + pct(E.mgrFx(c, D.m));
+  const vMan = c => btn('sheet', 'man:' + c.id, `<span class="r sp"><span><b>${esc(c.name)}</b> <span class="stars">${stars(c)}</span></span><span class="sm mut">niveau ${c.lvl} ›</span></span><span class="sm mut">${E.ROLES[c.role].name}, ${fxOf(c)}</span>`, 'fam');
+  function vEnergy() {
+    if (S.ch < 4) return '';
+    const h = E.hourAt(S), p = E.priceAt(S), pk = E.inPeak(h), fit = E.batFit(D), ch = E.chief(S, 'energy'), r = D.store ? S.chg / D.store : 0, bc = S.bat < 20 ? E.batCost(S) : 0, W = 300, X = v => (v / 24 * W).toFixed(1), Y = v => (46 - v / 2.4 * 42).toFixed(1);
+    let pts = ''; for (let i = 0; i <= 48; i++) pts += X(i / 2) + ',' + Y(E.curve(i / 2)) + ' ';
+    return `<section class="card"><h2>Énergie : ${nm(S.site)}</h2><div class="r sp"><h3>Il est ${hh(h)}, prix <span class="${p > 1.4 ? 'bad' : p < 0.7 ? 'good' : ''}">${xp(p)}</span></h3><span class="sm ${pk ? 'bad' : 'mut'}">${pk ? 'pointe du soir, encore ' + dur((E.PEAK[1] - h) * E.HOUR) : 'pointe dans ' + dur(E.toPeak(S))}</span></div>
+      <svg class="day" viewBox="0 0 ${W} 60" role="img" aria-label="Prix de l\u2019électricité sur 24 heures, pointe de 18 h à 21 h"><rect x="${X(18)}" y="0" width="${X(3)}" height="47" class="pk"/><polyline points="${pts}"/><line x1="${X(h)}" x2="${X(h)}" y1="0" y2="47"/><circle cx="${X(h)}" cy="${Y(p)}" r="4"/><text x="0" y="58">0 h</text><text x="${X(12)}" y="58" text-anchor="middle">12 h</text><text x="${X(19.5)}" y="58" text-anchor="middle">pointe</text></svg>
+      ${S.bat ? `<div class="r sp sm" style="margin-top:8px"><span>Batterie <b>${pct(r)}</b>${D.dis > 0 ? ', se vide' : D.chg > 0 ? ', se charge' : ''}</span><span class="${fit >= 1 ? 'good' : 'bad'}">${fit >= 1 ? 'assez grande pour la pointe' : 'couvre ' + pctf(fit) + ' de la pointe'}</span></div>${trk(r, r < 0.2 ? 'w' : '')}
+      ${ch ? `<p class="sm mut" style="margin-top:8px">Pilotée par ${esc(ch.name)}.</p>` : `<div class="seg" role="group" aria-label="Batterie" style="margin:10px 0 0">${[['in', 'Charger'], ['idle', 'Attendre'], ['out', 'Vider']].map(x => btn('bmode', x[0] + ':' + S.cur, x[1], '', false, ` aria-pressed="${S.bmode === x[0]}"`)).join('')}</div>`}` : '<p class="sm mut" style="margin-top:8px">Une batterie se charge la nuit et couvre la pointe du soir.</p>'}
+      ${bc && (fit < 1.15 || !S.bat) ? btn('bat', S.cur, `<span>${S.bat ? 'Ajouter un module' : 'Installer une batterie'}</span><span class="n">${eur(bc)}</span>`, S.cash >= bc ? 'b' : 'b', S.cash < bc) : ''}${S.st.shed ? `<p class="sm mut" style="margin-top:8px">Effacements réussis : ${S.st.shed}, dont ${S.streak} d\u2019affilée.</p>` : ''}</section>`;
+  }
+  // réseau : un campus par ligne
+  function vNet() {
+    if (!net()) return '';
+    return `<section class="card"><h2>Votre réseau</h2>${camps().map(c => {
+      const o = OTH.find(x => x.i === c.i), cut = c.con.filter(x => c.d.ratio[x.id] < 0.999).length, inc = c.on ? S.inc : S.camps[c.i].inc;
+      const st = inc && inc.id === 'drill' ? ['warnc', 'exercice en cours'] : cut ? ['bad', cut + ' contrat' + (cut > 1 ? 's' : '') + ' en coupure'] : c.d.eff < 0.999 && !c.d.helped ? ['bad', 'service à ' + pctf(c.d.eff)] : inc ? ['warnc', c.d.helped ? 'en panne, relayé' : 'en panne'] : ['mut', c.con.length ? c.con.length + ' contrat' + (c.con.length > 1 ? 's' : '') : 'aucun contrat'];
+      return btn('sheet', 'camp:' + c.i, `<span class="r sp"><span class="r">${c.voc ? fi(c.voc) : `<span class="fi f-power">${svg('campus', 15)}</span>`}<b>${nm(c.site)}</b></span><span class="n sm">${c.d.net >= 0 ? '+' : ''}${eur(c.d.net)}/s</span></span><span class="r sp sm" style="margin-top:3px"><span class="${st[0]}">${st[1]}</span><span class="mut">${S.ch > 3 && c.voc ? hh(E.hourAt(S, c.site)) + ', énergie ' + xp(E.curve(E.hourAt(S, c.site))) : c.voc ? 'vocation ' + E.FAMILIES[c.voc].name : 'vocation à choisir'} ›</span></span>`, 'fam');
+    }).join('')}${S.ch > 3 ? btn('sheet', 'team', `<span>Équipes : ${S.team.filter(x => x.at != null).length} / ${E.posts(S) * S.camps.length} postes</span><span class="sm mut">${S.cands.length} candidat${S.cands.length > 1 ? 's' : ''} ›</span>`, 'b o') : ''}${S.camps.length < E.MAX_CAMP ? (E.campReady(S) ? btn('sheet', 'open', `<span>Ouvrir un troisième campus</span><span class="n">${eur(E.CAMP_COST)}</span>`, S.cash >= E.CAMP_COST ? 'b k' : 'b', S.cash < E.CAMP_COST) : `<p class="sm mut" style="margin-top:8px">Troisième campus : réputation ${E.CAMP_REP} et ${eur(E.CAMP_COST)}.</p>`) : ''}</section>`;
+  }
+
+  /* ---------- Pilotage ---------- */
+  function vHome() {
+    let h = ''; const adv = S._adv, o = E.current(S), gate = E.gateReady(S);
+    if (gate === 'move') h += `<section class="card key"><h2>Fin du chapitre 1</h2><h3>Votre premier campus vous attend</h3><p class="mut sm">Tout est payé. Vos équipements seront repris à moitié prix.</p>${btn('sheet', 'move', 'Choisir le site', 'b k c')}</section>`;
+    if (gate === 'final') h += `<section class="card key"><h2>Fin du chapitre 2</h2><h3>Votre deuxième campus est prêt</h3><p class="mut sm">Le premier continue de tourner. Vous pilotez désormais un réseau.</p>${btn('sheet', 'open', 'Choisir le site', 'b k c')}</section>`;
+    if (gate === 'end3') h += `<section class="card key"><h2>Fin du chapitre 3</h2><h3>Le centre de pilotage mondial est achevé</h3>${btn('final', '', 'Inaugurer', 'b k c')}</section>`;
+    if (gate === 'end4') h += `<section class="card key"><h2>Fin du chapitre 4</h2><h3>La licence mondiale est à vous</h3>${btn('final', '', 'Recevoir la licence', 'b k c')}</section>`;
+    const wk = vWorks(), same = wk && adv && (adv.k === 'work' || adv.k === 'save'); if (same) h += wk;
+    if (adv && !same && !(S.inc && adv.lvl === 'bad')) {
+      const t = adv.tip, c = t && t.cost, cls = adv.lvl === 'bad' ? 'bad' : adv.lvl === 'warn' ? 'warn' : adv.lvl === 'good' ? 'goodk' : '';
+      h += `<section class="card ${cls}"><h2>${adv.lvl === 'good' ? 'La suite' : adv.lvl === 'info' && adv.k === 'market' ? 'Conseil' : 'Ce qui vous freine'}</h2><div class="st"><h3>${esc(adv.title)}</h3></div><p class="sm mut">${esc(adv.text)}</p>${t ? btn(t.act === 'tab' ? 'go' : t.act, t.id, `<span>${esc(t.label)}</span>${c != null ? `<span class="n">${c > S.cash && NT > 0 ? 'dans ' + dur((c - S.cash) / NT) : eur(c)}</span>` : ''}`, 'b k', c != null && c > S.cash) : ''}</section>`;
+    }
+    if (o && !gate && !(o.gate && wk)) {
+      const p = o.p(S, D), r = Math.max(0, p[0] / p[1]), f = o.time ? dur : v => fmt(Math.floor(v * 10) / 10);
+      h += `<section class="card"><h2>Prochain objectif</h2><div class="r sp"><h3>${o.name}</h3><span class="n sm">${o.id === 'c8' ? pctf(r) : f(Math.min(p[0], p[1])) + ' / ' + f(p[1])}</span></div>${trk(r)}<p class="sm mut" style="margin-top:8px">${o.tip}</p></section>`;
+    }
+    h += (same ? '' : wk) + vTest() + vNet() + vEnergy();
+    const todo = [];
+    if (showCli() && S.offers.length && slots()) todo.push(btn('tab', 'clients', `<span>${S.offers.length > 1 ? S.offers.length + ' clients attendent' : 'Un client attend'} une réponse</span><span aria-hidden="true">›</span>`, 'b o'));
+    specs().forEach(k => todo.push(btn('sheet', 'spec:' + k, `<span>Choisir la spécialité : ${E.byId[k].name}</span><span aria-hidden="true">›</span>`, 'b o')));
+    const doc = openRes().find(r => r.alt); if (doc) todo.push(btn('tab', 'rech', `<span>Doctrine à trancher : ${doc.doc.toLowerCase()}</span><span aria-hidden="true">›</span>`, 'b o'));
+    if (net()) camps().forEach(c => { if (!c.voc) todo.push(btn('voc1', c.i, `<span>Choisir la vocation : ${nm(c.site)}</span><span aria-hidden="true">›</span>`, 'b o')); });
+    if (todo.length) h += `<section class="card"><h2>Décisions en attente</h2>${todo.join('')}</section>`;
+    h += btn('job', '', `<span>Lancer un job</span><span class="n">+${eur(E.clickValue(S, D))}</span>`, S.ch > 1 ? 'b job' : 'b k job');
+    if (D.nsrv) {
+      h += `<section class="card"><h2>${net() ? 'Capacité : ' + nm(S.site) : 'Votre capacité'}</h2>${E.FAM.filter(f => D.cap[f] > 0 || E.famOpen(S, f)).map(f => {
+        const x = D.spot[f], tot = Math.max(D.avail[f], 1e-9), up = S.surge && S.surge.f === f;
+        return btn('sheet', 'fam:' + f, `<span class="r sp"><span class="r">${fi(f)}<b>${E.FAMILIES[f].name}</b>${up ? `<span class="chip k">Prix +50\u00a0% · ${dur(S.surge.t)}</span>` : S.ch > 1 ? `<span class="sm mut">prix ${pct(S.mkt[f])}</span>` : ''}</span><span class="n sm">${D.cap[f] ? cap(D.avail[f]) : 'aucun serveur'}</span></span>${D.cap[f] ? `<span class="trk"><i class="s1" style="width:${(D.res[f] / tot * 100).toFixed(1)}%"></i><i class="s2" style="width:${(x.sold / tot * 100).toFixed(1)}%"></i><i class="s3" style="width:${Math.max(0, (x.rest - x.sold) / tot * 100).toFixed(1)}%"></i></span><span class="lg">${[['s1', 'Contrats', D.res[f]], ['s2', 'Marché', x.sold], ['s3', 'Invendu', Math.max(0, x.rest - x.sold)]].map(v => `<span class="${v[0] === 's3' && v[2] / tot > 0.4 ? 'warnc' : ''}"><i class="${v[0]}"></i>${v[1]} <b class="n">${pct(v[2] / tot)}</b></span>`).join('')}</span>` : ''}`, 'fam f-' + f);
+      }).join('')}</section>`;
+      if (S.con.length) h += `<section class="card"><h2>Contrats en cours${net() ? ' : ' + nm(S.site) : ''}</h2>${S.con.map(c => conLine(c)).join('')}</section>`;
+      h += `<section class="card"><h2>${E.SITES[S.site].name}</h2>${vWall()}</section>`;
+    }
+    return h;
+  }
+  function vWall() {
+    let c = '', k = 0; const rk = Math.min(D.m.slots, Math.ceil(D.racks - 1e-6)), n = D.nsrv, ratio = n ? rk / n : 0;
+    // une case par baie, regroupées par métier ; le chiffre est la génération
+    const list = []; E.SERVERS.forEach(b => { for (let i = 0; i < (S.owned[b.id] || 0); i++) list.push(b); });
+    list.sort((a, b) => E.FAM.indexOf(a.f) - E.FAM.indexOf(b.f) || b.gen - a.gen);
+    for (k = 0; k < rk; k++) { const b = list[Math.min(n - 1, Math.floor(k / ratio))]; c += `<b class="f-${b.f}${S.inc && S.inc.id === 'srv' && S.inc.f === b.f ? ' hit' : ''}">${b.gen}</b>`; }
+    for (; k < D.m.slots; k++) c += '<b></b>';
+    return `<div class="wall ${S.inc && E.incHurts(S, D) ? S.inc.id : S.inc && (S.inc.id === 'drill' || S.inc.id === 'test') ? 'power' : S.inc && S.inc.id === 'srv' ? 'srv' : ''}" role="img" aria-label="${rk} baies occupées sur ${D.m.slots}">${c}</div>`;
+  }
+  function conLine(c, d, where) {
+    const r = (d || D).ratio[c.id], left = c.max - c.down, bad = r < 0.999;
+    return `<div style="padding:7px 0"><div class="r sp"><b class="sm">${esc(c.client)}${where ? ` <span class="mut">· ${where}</span>` : ''}</b><span class="sm ${bad ? 'bad' : 'mut'}">${c.grace > 0 ? 'démarre sous ' + dur(c.grace) : bad ? 'coupure : ' + dur(left) + ' de marge' : dur(c.dur - c.t)}</span></div>${trk(c.t / c.dur, bad ? 'c' : '')}</div>`;
+  }
+
+  /* ---------- Salle ---------- */
+  function vSalle() {
+    let h = '';
+    if (showInfra()) h += `<div class="seg" role="group" aria-label="Équipements">${[['srv', 'Serveurs'], ['power', 'Énergie'], ['cool', 'Froid']].map(x => btn('sub', x[0], x[1], '', false, ` aria-pressed="${sub === x[0]}"`)).join('')}</div>`;
+    const autos = [];
+    if (sub === 'srv' && D.m.abSrv) autos.push(tog('srv', 'Autoscaling des serveurs courants'), `<p class="sm mut">${{ infra: 'Il renforce d\u2019abord l\u2019énergie ou le froid.', eff: 'En pause : énergie ou froid insuffisant.', cash: 'Il attend l\u2019argent du prochain achat utile.', done: 'Rien d\u2019utile à acheter : le marché ou les baies sont saturés.', margin: 'Bloqué par la marge de sécurité.' }[S._why] || 'Il achète ou remplace selon le meilleur gain.'}</p>`);
+    if (sub !== 'srv' && D.m.abInf) autos.push(tog('inf', 'Provisionnement automatique'), sub === 'power' ? tog('green', 'Ne jamais acheter de turbine à gaz') : '');
+    if (autos.length) h += `<section class="card">${autos.join('')}${sub !== 'srv' ? `<p class="sm mut" style="margin:8px 0 6px">Réserve visée</p><div class="seg" style="margin:0">${[0, 0.2, 0.5, 0.8].map(v => btn('margin', v, v ? pct(v) : 'Aucune', '', false, ` aria-pressed="${S.auto.margin === v}"`)).join('')}</div>` : ''}</section>`;
+    if (sub !== 'srv') h += vMargin(sub);
+    h += `<div class="seg" role="group" aria-label="Quantité">${[1, 10, 0].map(q => btn('qty', q, q ? '×' + q : 'Max', '', false, ` aria-pressed="${qty === q}"`)).join('')}</div><div class="cols">`;
+    const list = (sub === 'srv' ? E.SERVERS : E.INFRA.filter(b => b.g === sub));
+    // les modèles dépassés et non possédés disparaissent de la liste
+    const open = list.filter(b => E.unlocked(S, b, D.L)), vis = list.filter(b => S.owned[b.id] > 0 || open.includes(b) && (b.id === 'pw2' || open.filter(x => (x.f || x.g) === (b.f || b.g) && x.cost > b.cost).length < 2));
+    const next = list.filter(b => !E.unlocked(S, b, D.L) && !S.owned[b.id] && (b.g !== 'srv' || b.ch <= S.ch)).sort((a, b) => a.rep - b.rep)[0];
+    h += vis.map(vRow).join('');
+    if (next) h += `<section class="card"><h3 class="mut">${next.name}</h3><p class="sm mut">${next.rep > D.L ? 'Se débloque à la réputation ' + next.rep : 'Se débloque bientôt : continuez à gagner de l\u2019argent'}.</p></section>`;
+    return h + '</div>';
+  }
+  const tog = (k, l) => btn('auto', k, `<span>${l}</span><i></i>`, 'tog', false, ` aria-pressed="${!!S.auto[k]}"`);
+  function vMargin(g) {
+    const m = g === 'power' ? D.mp : D.mc, wh = g === 'power' ? 'd\u2019énergie' : 'de froid';
+    const worst = 0.55 * D.m.sev, need = 1 / (1 - (S.ch > 1 ? worst : 0.35)) - 1, r = Math.min(1, m / need);
+    const txt = m >= need ? ['good', 'Toute panne serait absorbée sans coupure.'] : m > 0.33 ? ['warnc', 'Une panne légère serait absorbée, pas une grave.'] : ['bad', 'La moindre panne couperait une partie du service.'];
+    return `<section class="card"><h2>Réserve ${wh}</h2><div class="r sp"><h3 class="${txt[0]}">${D.kw ? (m >= 0 ? '+' : '\u2212') + pct(Math.abs(Math.min(m, 9.99))) : 'aucune charge'}</h3><span class="sm mut">pour tout absorber : +${pct(need)}</span></div>${trk(Math.max(0, r), r >= 1 ? '' : m > 0.33 ? 'w' : 'c')}<p class="sm mut" style="margin-top:8px">${txt[1]} Entretenir la réserve coûte de l\u2019argent.</p></section>`;
+  }
+  function vRow(b) {
+    const own = S.owned[b.id] || 0, un = E.unlocked(S, b, D.L), rm = E.room(S, b, D), mx = E.maxBuy(S, b, D), n = qty === 0 ? Math.max(1, mx) : Math.min(qty, Math.max(1, rm)), c = E.cost(S, b, n, D.m), can = un && rm >= n && c <= S.cash;
+    const sw = un ? E.swapInfo(S, b.id, D) : null, isS = b.g === 'srv'; let fx, extra = '';
+    if (isS) {
+      const x = E.mastFx(S, b.id), m = E.mastery(S, b.id); fx = `+${cap(b.cap * x.cap * D.m.cap * D.m.fam[b.f])} · ${kw(b.kw * x.kw * D.m.kw)}`;
+      if (own || m.lvl) extra = btn('sheet', 'mast:' + b.id, `<span class="r sp sm"><span>Maîtrise ${m.lvl}${m.spec ? ' · ' + (m.spec === 'eco' ? 'sobre' : 'dense') : ''}</span><span class="mut">détail ›</span></span>${trk(m.lvl >= E.MAX_MAST ? 1 : m.cur / m.need)}`, 'g', false, ' style="grid-column:1/-1;margin-top:8px;width:100%"');
+      if (m.choice) extra += btn('sheet', 'spec:' + b.id, '<span>Choisir la spécialité</span><span aria-hidden="true">›</span>', 'b k', false, ' style="grid-column:1/-1"');
+    } else {
+      const k = b.kw * (b.id === 'pw2' ? E.SITES[S.site].solar : 1) * (b.g === 'cool' ? D.m.cool : 1); fx = '+' + kw(k) + (b.g === 'power' ? ' · ' + (b.carbon === null ? 'réseau local, ' + pct(1 - D.m.grid) + ' décarboné' : b.carbon > 0.5 ? 'carboné' : 'décarboné') : ' · surcoût ' + pct(b.ovh));
+    }
+    return `<section class="card"><div class="row"><span class="fi f-${b.f || b.g}" style="width:34px;height:34px">${svg(isS ? b.f : b.id, 20)}</span><div><h3>${b.name}</h3><p class="n mut" style="font-size:12px;white-space:normal">${fx}</p></div><span class="n own">${own}</span>${extra}</div>
+      ${un ? (rm > 0 ? btn('buy', b.id, `<span>Acheter${n > 1 ? ' ' + n : ''}${can && S._adv.tip && S._adv.tip.id === b.id ? ' <small>· conseillé</small>' : ''}</span><span class="n">${eur(c)}</span>`, 'b' + (can && S._adv.tip && S._adv.tip.id === b.id ? ' k' : ''), !can) : `<p class="sm mut" style="margin-top:8px">${isS ? 'Plus de baie libre.' : 'Plus d\u2019emplacement libre.'}</p>`) : ''}
+      ${sw ? btn('swap', b.id, `<span>Remplacer\u00a0: ${sw.from.name}</span><span class="n">${eur(sw.cost)} (\u2212${pct(sw.off)})</span>`, 'b o', sw.cost > S.cash) : ''}
+      ${own ? btn('sell', b.id, arm === 'sell' + b.id ? `<span>Confirmer la vente d\u2019un exemplaire</span><span class="n">+${eur(b.cost * 0.25)}</span>` : 'Revendre un exemplaire', arm === 'sell' + b.id ? 'b d' : 'lnk', false) : ''}</section>`;
+  }
+
+  /* ---------- Clients ---------- */
+  function vClients() {
+    let h = `<div class="r sp" style="margin-bottom:10px"><h3>${E.conAll(S)} / ${D.m.cslots} contrat${D.m.cslots > 1 ? 's' : ''}</h3>${btn('sheet', 'rep', `Réputation ${D.L}`, 'tapn sm')}</div>`;
+    h += '<div class="cols">'; const off = S.offers.length ? S.offers.map(vOffer).join('') : `<section class="card"><h3>Aucune demande en ce moment</h3><p class="sm mut">Un nouveau client se présente toutes les 30 secondes environ.</p></section>`;
+    if (net() && slots()) h += off;
+    S.con.forEach(c => {
+      const l = E.SLA[c.lvl], r = D.ratio[c.id], bad = r < 0.999, av = c.t > 0 ? 1 - c.down / Math.max(1, c.t) : 1;
+      h += `<section class="card ${bad && c.grace <= 0 ? 'bad' : ''}"><div class="r sp"><h3>${esc(c.client)}</h3><span class="chip">${l.name}</span></div>${need(c, true)}${trk(c.t / c.dur, bad ? 'c' : '')}
+        <div class="kv"><span>Reste</span><span class="n">${c.grace > 0 ? 'mise en service, ' + dur(c.grace) : dur(c.dur - c.t)}</span></div><div class="kv"><span>Paiement</span><span class="n">${eur(c.pay * r)}/s</span></div>
+        <div class="kv"><span>Coupure encore tolérée</span><span class="n ${c.down > c.max * 0.5 ? 'bad' : ''}">${dur(c.max - c.down)} sur ${dur(c.max)}</span></div><div class="kv"><span>Si vous échouez</span><span class="n">\u2212${eur(c.pen)}, \u2212${fmtn(c.loss)} rép.</span></div>
+        ${btn('quit', c.id, arm === 'quit' + c.id ? `Confirmer : \u2212${eur(c.pen / 2)} et \u2212${fmtn(c.loss / 2)} réputation` : 'Rompre le contrat', arm === 'quit' + c.id ? 'b d c' : 'lnk')}${net() && !(c.grace > 0) ? btn('sheet', 'mv:' + c.id, 'Déplacer vers un autre campus', 'lnk') : ''}</section>`;
+    });
+    if (net()) { const l = camps().filter(c => !c.on && c.con.length); if (l.length) h += `<section class="card"><h2>Sur vos autres campus</h2>${l.map(c => c.con.map(x => conLine(x, c.d, nm(c.site))).join('')).join('')}</section>`; } if (!net() || !slots()) h += off;
+    return h + '</div>';
+  }
+  function need(o, act) {
+    return `<div class="need">${Object.keys(o.need).map(f => { const free = act ? 1 : (D.avail[f] - D.res[f]) / o.need[f], ok = act ? D.ratio[o.id] >= 0.999 : free >= 1; return `<span>${fi(f)}<span class="n sm">${cap(o.need[f])}</span>${act ? '' : `<span class="sm ${ok ? 'good' : 'bad'}">${ok ? 'disponible' : 'il manque ' + fmt(o.need[f] - Math.max(0, D.avail[f] - D.res[f]))}</span>`}</span>`; }).join('')}${o.eco ? `<span class="sm ${D.green >= E.ECO_MIN ? 'good' : 'bad'}">Exige 70\u00a0% décarboné (vous : ${pctf(D.green)})</span>` : ''}</div>`;
+  }
+  // Que ferait une panne d'énergie ou de froid sur ce contrat ? Donne un avis lisible par niveau.
+  function riskOf(o, lvl) {
+    const bk = net() && D.m.relay ? E.backup(S, o.need, A) : 0, cov = E.cover(S, o, D), mm = Math.min(D.mp, D.mc), sev = (S.ch > 1 ? 0.45 : 0.3) * D.m.sev, eff = Math.min(1, (1 + mm) * (1 - sev));
+    let r = 9; for (const f in o.need) r = Math.min(r, (D.cap[f] * eff - D.res[f]) / o.need[f]);
+    if (cov < 1) return ['bad', net() ? 'Capacité insuffisante sur ce campus' : 'Capacité insuffisante aujourd\u2019hui'];
+    if (bk >= 1) return ['good', 'Vos autres campus prendraient le relais'];
+    if (lvl === 'geo') return ['bad', 'Vos autres campus n\u2019ont pas la capacité de secours'];
+    if (r >= 1) return ['good', 'Une panne courante serait absorbée'];
+    return lvl === 'std' ? ['warnc', 'Une panne serait rattrapable'] : lvl === 'pre' ? ['warnc', 'Une panne non absorbée serait serrée'] : ['bad', 'Une seule panne romprait le contrat'];
+  }
+  function vOffer(o) {
+    const ls = S.ch > 1 ? ['std', 'pre', 'cri'].concat(D.m.relay && net() ? ['geo'] : []) : ['std'], ok = slots(), mul = E.siteMul(S, o, D.m);
+    const place = net() ? `<p class="sm mut" style="margin:8px 0 6px">Où le placer ?${o.pref ? ` <b class="good">Préfère ${nm(o.pref)} : +${pct(E.PREF + D.m.pref)}</b>` : ''}</p><div class="seg place" role="group" aria-label="Campus">${camps().map(c => { const k = E.cover(S, o, c.d) >= 1 && !(o.eco && c.d.green < E.ECO_MIN); return btn('focus', c.i, `${nm(c.site)}<small class="${c.on ? '' : k ? 'good' : 'bad'}">${k ? 'possible' : 'insuffisant'}</small>`, '', false, ` aria-pressed="${c.on}"`); }).join('')}</div>` : '';
+    if (!ok) return `<section class="card"><div class="r sp"><h3 class="mut">${esc(o.client)}</h3><span class="sm mut">expire dans ${dur(o.exp)}</span></div>${need(o)}<p class="sm mut">${eur(o.pay * mul)}/s en Standard. Tous vos créneaux sont pris.</p></section>`;
+    return `<section class="card"><div class="r sp"><h3>${esc(o.client)}</h3><span class="sm mut">expire dans ${dur(o.exp)}</span></div>${place}${need(o)}<p class="sm mut">Pendant ${dur(o.dur)}. ${S.ch > 1 ? 'Quel niveau de service promettez-vous ?' : ''}</p>
+      <div class="lv">${ls.map(l => { const t = E.terms(o, l, D.L, mul), k = riskOf(o, l); return btn('sign', o.id + ':' + l, `<b>${S.ch > 1 ? E.SLA[l].name : 'Signer'}</b><span class="n">${eur(t.pay)}/s</span><span class="sm mut">${t.down < 5 ? 'Presque aucune coupure tolérée' : dur(t.down) + ' de coupure tolérées'} · échec : \u2212${eur(t.pen)}, \u2212${fmtn(t.loss)} rép.</span><span class="sm mut">Réussi : +${fmtn(t.rep * E.REP_X)} réputation</span><span class="sm ${k[0]}">${k[1]}</span>`, 'lvb', !ok); }).join('')}</div>
+      ${btn('decline', o.id, 'Refuser', 'lnk')}</section>`;
+  }
+
+  /* ---------- Recherche ---------- */
+  function vRech() {
+    const st = r => E.resState(S, r, D.L), open = E.RES.filter(r => st(r) === 'open').sort((a, b) => a.cost - b.cost), docs = open.filter(r => r.alt), rest = open.filter(r => !r.alt);
+    const next = E.RES.filter(r => st(r) === 'locked').sort((a, b) => a.rep - b.rep).slice(0, 4), have = E.RES.filter(r => st(r) === 'have'); let h = '<div class="cols">';
+    const seen = {};
+    docs.forEach(r => { if (seen[r.doc]) return; seen[r.doc] = 1; const p = [r, E.resById[r.alt]]; h += `<section class="card key"><h2>Doctrine : ${r.doc.toLowerCase()}</h2><p class="sm">Un choix définitif. L\u2019autre option se ferme.</p>${p.map(x => btn('res', x.id, arm === 'res' + x.id ? `<span>Confirmer : ${x.name}</span><span class="n">${eur(x.cost)}</span>` : `<span>${x.name}<br><span class="sm" style="font-weight:400">${x.eff}</span></span><span class="n">${eur(x.cost)}</span>`, arm === 'res' + x.id ? 'b d' : 'b o', S.cash < x.cost)).join('')}</section>`; });
+    rest.forEach(r => { h += `<section class="card"><h3>${r.name}</h3><p class="sm mut">${r.eff}</p>${btn('res', r.id, `<span>Lancer</span><span class="n">${S.cash < r.cost && NT > 0 ? eur(r.cost) + ', dans ' + dur((r.cost - S.cash) / NT) : eur(r.cost)}</span>`, S.cash >= r.cost ? 'b k' : 'b', S.cash < r.cost)}</section>`; });
+    if (!open.length) h += '<section class="card"><h3>Tout est recherché pour l\u2019instant</h3></section>';
+    if (next.length) h += `<section class="card"><h2>À venir</h2>${next.map(r => `<div class="kv"><span>${r.alt ? 'Doctrine : ' + r.name : r.name}</span><span class="mut">réputation ${r.rep}</span></div>`).join('')}</section>`;
+    if (have.length) h += `<section class="card"><h2>Acquis (${have.length})</h2>${have.map(r => `<div class="kv"><span>${r.name}</span><span class="mut sm">${r.eff}</span></div>`).join('')}</section>`;
+    return h + '</div>';
+  }
+
+  /* ---------- Parcours ---------- */
+  function spark() {
+    const a = S.hist; if (a.length < 3) return ''; const mx = Math.max(...a, 1), mn = Math.min(0, ...a), w = 300, y = v => 41 - (v - mn) / (mx - mn) * 38;
+    return `<section class="card"><h2>Revenu net, ${a.length * 10 >= 120 ? Math.round(a.length / 6) + ' dernières minutes' : 'dernière minute'}</h2><svg class="sp" viewBox="0 0 ${w} 44" preserveAspectRatio="none" role="img" aria-label="Maximum ${eur(mx)} par seconde"><polyline fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" points="${a.map((v, i) => (i / (a.length - 1) * w).toFixed(1) + ',' + y(v).toFixed(1)).join(' ')}"/></svg><div class="r sp sm mut"><span>maximum <span class="n">${eur(mx)}/s</span></span><span>maintenant <span class="n">${eur(NT)}/s</span></span></div></section>`;
+  }
+  const LEG = ['', 'Bronze', 'Argent', 'Or'];
+  function vPath() {
+    const cur = E.current(S); let h = `<div class="cols"><section class="card"><h2>Les cinq chapitres</h2><ul class="steps">${E.CHAPTERS.map(c => `<li class="${c.n < S.ch || S.done && c.n === S.ch ? 'dn' : c.n === S.ch ? 'cu' : ''}"><div><b>${c.n}. ${c.name}</b><br><span class="sm mut">${c.desc}${c.n > 4 ? ' Dans une prochaine version.' : ''}</span></div></li>`).join('')}</ul></section>
+      <section class="card"><h2>Objectifs du chapitre ${S.ch}</h2><ul class="steps">${E.OBJ.filter(o => o.ch === S.ch).map(o => `<li class="${S.obj[o.id] ? 'dn' : cur && cur.id === o.id ? 'cu' : ''}">${o.name}</li>`).join('')}</ul></section>`;
+    h += spark();
+    const ms = E.SERVERS.filter(b => S.mast[b.id]); if (ms.length) h += `<section class="card"><h2>Maîtrise</h2>${ms.map(b => { const m = E.mastery(S, b.id); return btn('sheet', 'mast:' + b.id, `<span class="r sp"><span class="r">${fi(b.f)}<span>${b.name}</span></span><span class="n sm">${m.lvl} / ${E.MAX_MAST}</span></span>${trk(m.lvl / E.MAX_MAST)}`, 'fam'); }).join('')}</section>`;
+    h += `<section class="card"><h2>Succès (${Object.keys(S.ach).length} / ${E.ACH.length}), +1\u00a0% de prix chacun</h2><div class="ach">${E.ACH.map(a => `<div class="${S.ach[a.id] ? 'got' : ''}"><b>${a.name}</b>${a.desc}</div>`).join('')}</div></section>
+      <section class="card"><h2>Défi familial</h2><p class="sm mut">${S.done ? 'Chapitres terminés en ' + dur(S.done.play) + '.' : 'Terminez les quatre chapitres dans le moins de temps de jeu possible. Temps actuel : ' + dur(S.play) + '.'}</p>${btn('share', '', 'Partager mon score', 'b o c')}<p class="sm mut">${esc(shareMsg)}</p></section>
+      <section class="card"><h2>Héritage de la 2.x</h2><p class="sm">${S.legacy ? `Trophée ${LEG[S.legacy]} : +${S.legacy * 2}\u00a0% sur tous vos prix.` : 'Aucune partie 2.x trouvée ici. Collez sa sauvegarde dans le cadre ci-dessous pour récupérer votre trophée.'}</p><p class="sm" style="margin-top:8px"><a href="/v2/">Jouer à la version 2.4</a></p></section>
+      <section class="card"><h2>Sauvegarde</h2><p class="sm mut">${saveOk ? 'Partie enregistrée sur cet appareil.' : '<b class="bad">Cet appareil refuse l\u2019enregistrement. Exportez votre partie avant de fermer.</b>'} L\u2019icône de l\u2019écran d\u2019accueil et Safari ont chacun leur sauvegarde.</p><textarea id="box" rows="3" spellcheck="false" aria-label="Texte de sauvegarde"></textarea><div class="bs">${btn('export', '', 'Exporter', 'b o c')}${btn('import', '', 'Importer', 'b o c')}</div><p class="sm" style="margin-top:8px">${esc(saveMsg)}</p>${btn('reset', '', arm === 'reset' ? 'Confirmer : tout effacer' : 'Recommencer à zéro', arm === 'reset' ? 'b d c' : 'lnk')}</section>`;
+    return h + '</div>';
+  }
+
+  /* ---------- Alerte d'incident ---------- */
+  function vAlert() {
+    return OTH.map(o => btn('focus', o.i, `<span>${svg(E.INC[o.id].icon, 16)}${nm(o.site)} : ${E.INC[o.id].name.toLowerCase()}, ${o.cut ? o.cut + ' contrat' + (o.cut > 1 ? 's' : '') + ' en coupure' : o.hurt ? 'service réduit' : o.id !== 'drill' && o.rel ? 'relayée' : 'sans impact'}</span><span class="n">${dur(o.t)} ›</span>`, 'incm' + (o.hurt ? '' : ' ok'))).join('') + vInc();
+  }
+  function vInc() {
+    const c = S.inc; if (!c) return '';
+    if (c.id === 'drill' || c.id === 'test') { const ts = c.id === 'test', cut = S.con.filter(x => D.ratio[x.id] < 0.999).length; return `<div class="inc ${cut ? '' : 'ok'}"><div class="r">${svg('grid', 24)}<div class="gr"><h3>${ts ? 'Test de résilience' : 'Exercice de bascule : ' + nm(S.site)}</h3><p class="sm mut">${cut ? `${ts ? 'La réserve' : 'Le réseau'} ne suffit pas : ${cut} contrat${cut > 1 ? 's' : ''} en coupure.` : ts ? 'Votre réserve tient tous vos contrats.' : 'Campus coupé. Les autres tiennent tous ses contrats.'}</p></div><span class="n sm">${dur(c.t)}</span></div><div class="bs">${btn('stopdrill', '', '<span>Interrompre</span>', 'b o')}</div><i class="eb" style="transform:scaleX(${Math.max(0, Math.min(1, c.t / c.dur)).toFixed(3)})"></i></div>`; } const def = E.INC[c.id], hurt = E.incHurts(S, D);
+    // masquée : il reste une ligne discrète, et le message complet revient si la panne s\u2019aggrave
+    if (hid && hid.c === c && !(hurt && !hid.hurt) && c.casc === hid.casc) return btn('show', '', `<span>${svg(def.icon, 16)}${def.name} en cours, ${hurt ? (c.mode === 'fix' ? 'réparation en cours' : 'effet limité') : 'sans impact'}</span><span class="n">${dur(c.t)}</span>`, 'incm' + (hurt ? '' : ' ok'), false, ' aria-label="Panne en cours, afficher le détail"');
+    const rc = E.riskCost(S);
+    const what = c.id === 'cyber' ? 'Les ventes au marché libre s\u2019effondrent.' : c.id === 'srv' ? `Les serveurs ${E.FAMILIES[c.f].long} perdent ${pct(c.sev)} de capacité.` : `Capacité ${c.id === 'power' ? 'électrique' : 'de froid'} : \u2212${pct(c.sev)}. Service rendu à ${pctf(D.eff)}.`;
+    const danger = S.con.filter(x => D.ratio[x.id] < 0.999).length;
+    const fixing = c.mode === 'fix';
+    return `<div class="inc ${hurt ? '' : 'ok'}"><div class="r">${svg(def.icon, 24)}<div class="gr"><h3>${def.name}${c.casc ? ' en cascade' : ''}${!hurt ? (D.helped ? ' : relayée' : ' : absorbée') : ''}</h3><p class="sm mut">${hurt ? what + (danger ? ` ${danger} contrat${danger > 1 ? 's' : ''} en coupure.` : '') : D.helped ? 'Vos autres campus prennent le relais. Aucun client ne s\u2019en aperçoit.' : 'Votre réserve tient. Aucun client ne s\u2019en aperçoit.'}</p></div><span class="n sm">${dur(c.t)}</span>${!hurt || c.mode ? btn('hide', '', '×', 'round', false, ' aria-label="Masquer ce message"') : ''}</div>
+      ${fixing ? '<p class="sm" style="margin-top:6px">Réparation en cours.</p>' : hurt ? `<div class="bs">${btn('repair', '', `<span>Réparer</span><span class="n">${eur(c.cost)}</span>`, 'b', S.cash < c.cost)}${c.mode ? '' : btn('soften', '', '<span>Limiter</span><small>moitié moins grave, plus long</small>', 'b o')}${c.mode || c.tried ? '' : btn('risk', '', `<span>Tenter</span><span class="n">${eur(rc)} · ${pct(E.RISK_ODDS)}</span>`, 'b o', S.cash < rc)}</div>` : ''}<i class="eb" style="transform:scaleX(${Math.max(0, Math.min(1, c.t / c.dur)).toFixed(3)})"></i></div>`;
+  }
+
+  /* ---------- Navigation ---------- */
+  function vTabs() {
+    const t = [['home', 'Pilotage', 'home'], ['salle', 'Salle', 'salle']]; if (showRech()) t.push(['rech', 'Recherche', 'rech']); if (showCli()) t.push(['clients', 'Clients', 'missions']); t.push(['path', 'Parcours', 'path']);
+    const dot = { rech: openRes().some(r => r.cost <= S.cash), clients: S.offers.length > 0 && slots(), home: !!E.gateReady(S) || specs().length > 0 }, cur = wide.matches && tab === 'home' ? 'salle' : tab;
+    return t.map(x => btn('tab', x[0], `${svg(x[2], 22)}<span>${x[1]}</span>${dot[x[0]] ? '<span class="dot" aria-label="à voir"></span>' : ''}`, '', false, cur === x[0] ? ' aria-current="page"' : '')).join('');
+  }
+
+  /* ---------- Fenêtres : explications et choix ---------- */
+  const kv = (a, b, c) => `<div class="kv ${c || ''}"><span>${a}</span><span class="n">${b}</span></div>`;
+  function vSheet() {
+    if (!sheet) return ''; const [k, id] = sheet.split(':'); let t = '', b = '', close = 'Fermer';
+    if (k === 'net') {
+      t = 'D\u2019où vient votre revenu ?';
+      b = net() ? camps().map(c => kv(nm(c.site), (c.d.net >= 0 ? '+' : '') + eur(c.d.net))).join('') + kv('Net par seconde', eur(NT), 'tot') + `<h3 style="margin:16px 0 4px">Détail : ${nm(S.site)}</h3>` : '';
+      b += S.con.map(c => kv('Contrat ' + esc(c.client), '+' + eur(c.pay * D.ratio[c.id]))).join('') + E.FAM.filter(f => D.spot[f].rev > 0).map(f => kv('Marché libre, ' + E.FAMILIES[f].long, '+' + eur(D.spot[f].rev))).join('') + kv('Électricité', '\u2212' + eur(D.bill)) + kv('Entretien énergie et froid', '\u2212' + eur(D.upkeep)) + (D.wages ? kv('Salaires des responsables', '\u2212' + eur(D.wages)) : '') + kv(net() ? 'Net de ce campus' : 'Net par seconde', eur(D.net), 'tot') + `<p class="sm mut">Bonus déjà compris dans les prix du marché : +${pct(D.bonus - 1)} (succès, héritage, label bas carbone).</p>`;
+    } else if (k === 'power' || k === 'cool') {
+      const p = k === 'power', L = E.INFRA.filter(x => x.g === k && S.owned[x.id]); t = p ? 'Énergie' : 'Froid';
+      b = kv('Consommé par les serveurs', kw(D.kw)) + kv('Installation de base', kw(8 * (p ? 1 : D.m.cool))) + L.map(x => kv(S.owned[x.id] + ' × ' + x.name, kw(S.owned[x.id] * x.kw * (p ? (x.id === 'pw2' ? E.SITES[S.site].solar : 1) : D.m.cool)))).join('') + (S.inc && (S.inc.id === k || S.inc.casc) ? kv('Panne en cours', '\u2212' + kw((p ? D.rawSupply : D.rawCool) - (p ? D.supply : D.cool))) : '') + kv('Disponible', kw(p ? D.supply : D.cool), 'tot') + (p ? kv('Part décarbonée', pctf(D.green)) + `<p class="sm mut">${D.label ? 'Label bas carbone obtenu : prix du marché +8\u00a0%.' : 'Label bas carbone à partir de 80\u00a0% : prix du marché +8\u00a0%.'}</p>` : kv('PUE', D.pue.toFixed(2).replace('.', ',')) + '<p class="sm mut">Le PUE compare l\u2019énergie totale à celle des serveurs. 1,0 serait parfait : tout le reste est dépensé pour refroidir.</p>');
+    } else if (k === 'racks') { t = 'Baies'; b = E.SERVERS.filter(x => S.owned[x.id]).map(x => kv(S.owned[x.id] + ' × ' + x.name, fmtn(S.owned[x.id] * E.mastFx(S, x.id).rack))).join('') + kv('Total', fmtn(D.racks) + ' / ' + D.m.slots, 'tot') + '<p class="sm mut">Salle pleine, un petit serveur se remplace par un plus gros avec 40\u00a0% de remise. Des recherches ajoutent des baies.</p>'; } else if (k === 'fam') {
+      const x = D.spot[id], F = E.FAMILIES[id]; t = F.long;
+      b = `<p class="sm mut">${F.desc} La capacité se compte en unités par seconde (u/s). Un contrat passe avant le marché : la part vendue au marché reste disponible pour un contrat.</p>` + kv('Capacité disponible', cap(D.avail[id])) + kv('Réservé aux contrats', cap(D.res[id])) + kv('Vendu au marché libre', cap(x.sold)) + kv('Invendu', cap(x.rest - x.sold)) + kv('Prix unitaire actuel', x.price.toFixed(2).replace('.', ',') + '\u00a0€') + kv('Revenu du marché libre', eur(x.rev) + '/s', 'tot') + `<p class="sm mut">Ce marché absorbe facilement jusqu\u2019à ${cap(x.D)}. Au-delà, chaque unité se vend de moins en moins bien. La réputation l\u2019agrandit.${net() ? ' Demande locale : ' + pct(E.SITES[S.site].dem[id]) + '.' : ''}</p>`;
+    } else if (k === 'rep') { const r = E.repProgress(S); t = 'Réputation ' + r.level; b = trk(r.cur / r.need) + kv('Vers le niveau ' + (r.level + 1), fmtn(r.cur) + ' / ' + fmtn(r.need)) + kv('Contrats honorés', S.st.honored) + kv('Contrats perdus', S.st.lost) + kv('Pannes absorbées', S.st.absorbed) + '<p class="sm mut">Chaque niveau agrandit tous les marchés de 45\u00a0% et débloque des équipements. Un contrat perdu la fait baisser, d\u2019autant plus que vous êtes connu.</p>'; } else if (k === 'mast' || k === 'spec') {
+      const m = E.mastery(S, id), x = E.byId[id], n = [[10, 'Capacité +10\u00a0%'], [20, 'Choix d\u2019une spécialité'], [35, 'Prix d\u2019achat \u221215\u00a0%'], [50, 'Capacité +25\u00a0%']]; t = x.name;
+      b = kv('Maîtrise', m.lvl + ' / ' + E.MAX_MAST) + trk(m.lvl >= E.MAX_MAST ? 1 : m.cur / m.need) + `<p class="sm mut" style="margin:8px 0">Chaque niveau ajoute 1\u00a0% de capacité à ce modèle. Il progresse tant que vos serveurs tournent.</p>` + n.map(v => `<div class="kv"><span class="${m.lvl >= v[0] ? 'good' : ''}">Niveau ${v[0]}</span><span>${v[1]}</span></div>`).join('');
+      if (m.choice) b += `<h3 style="margin-top:12px">Quelle spécialité ? Le choix est définitif.</h3>` + btn('spec', id + ':dense', '<span>Dense<br><span class="sm" style="font-weight:400">Occupe 20\u00a0% de baies en moins</span></span>', 'b o') + btn('spec', id + ':eco', '<span>Sobre<br><span class="sm" style="font-weight:400">Consomme 20\u00a0% d\u2019énergie en moins</span></span>', 'b o');
+      else if (m.spec) b += kv('Spécialité', m.spec === 'eco' ? 'Sobre' : 'Dense');
+    } else if (k === 'move' || k === 'open') {
+      const f = k === 'move', first = f || !net(), L = Object.keys(E.SITES).filter(x => x !== 'home' && (f ? !E.SITES[x].ch : !E.taken(S).includes(x)));
+      t = f ? 'Où construire ?' : first ? 'Où ouvrir le deuxième campus ?' : 'Où ouvrir le troisième campus ?'; close = 'Pas encore';
+      b = `<p class="sm mut">${f ? 'Ce campus vous suivra jusqu\u2019à la fin du jeu. Vos recherches et votre réputation aussi.' : 'Chaque campus vend à son propre marché. Cherchez un site qui complète les vôtres.'}</p>` + L.map(x => { const q = E.SITES[x]; return btn('site', x, `<b>${q.name}</b><p class="sm good">${q.plus}</p><p class="sm bad">${q.minus}</p>${f ? '' : `<span class="need">${E.FAM.map(y => `<span>${fi(y)}<span class="n sm ${q.dem[y] >= 1.4 ? 'good' : q.dem[y] < 1 ? 'bad' : ''}">${pct(q.dem[y])}</span></span>`).join('')}</span>`}`, 'site', false, ` aria-pressed="${site === x}"`); }).join('') + (f ? '' : '<p class="sm mut" style="margin-top:8px">Les pourcentages indiquent la demande locale par métier.</p>') + btn(f ? 'move' : 'expand', '', site ? 'Construire : ' + nm(site) : 'Choisissez un site', 'b k c', !site);
+    } else if (k === 'voc') {
+      t = 'Vocation : ' + nm(S.site); close = 'Plus tard';
+      b = `<p class="sm mut">Un métier gagne ${pct(E.VOC + D.m.voc)} de capacité sur ce campus. Le choix est définitif.</p>` + E.FAM.map(f => btn('voc', f, arm === 'voc' + f ? `<span>Confirmer : ${E.FAMILIES[f].long}</span>` : `<span class="r">${fi(f)}<span>${E.FAMILIES[f].long}</span></span><span class="sm mut">demande locale ${pct(E.SITES[S.site].dem[f])}</span>`, arm === 'voc' + f ? 'b d' : 'b o')).join('');
+    } else if (k === 'camp') {
+      const q = E.SITES[S.site], x = E.drillTest(S, A), gr = S.con.some(c => c.grace > 0); t = q.name;
+      const why = !D.m.relay ? 'Il faut d\u2019abord la recherche « Interconnexion des campus ».' : !S.con.length ? 'Il faut au moins un contrat sur ce campus.' : S.inc || OTH.length ? 'Attendez la fin de la panne en cours.' : gr ? 'Attendez la mise en service du dernier contrat.' : S.drillIn > 0 ? 'Prochain exercice possible dans ' + dur(S.drillIn) + '.' : '';
+      b = `<p class="sm good">${q.plus}</p><p class="sm bad">${q.minus}</p>` + kv('Vocation', S.voc ? E.FAMILIES[S.voc].long : 'à choisir') + kv('Contrats honorés ici', S.chon) + E.FAM.map(f => `<div class="kv"><span>Demande locale, ${E.FAMILIES[f].name}</span><span class="n ${q.dem[f] >= 1.4 ? 'good' : q.dem[f] < 1 ? 'bad' : ''}">${pct(q.dem[f])}</span></div>`).join('') + (S.voc ? '' : btn('voc1', S.cur, 'Choisir la vocation', 'b k c')) +
+        `<h3 style="margin-top:16px">Exercice de bascule</h3><p class="sm mut">Vous coupez ce campus pendant ${E.DRILL_T} secondes. Si les autres tiennent tous ses contrats, vous gagnez ${E.DRILL_REP * E.REP_X} points de réputation. Sinon, les contrats subissent la coupure.</p>` + (x && D.m.relay ? Object.keys(x.need).map(f => { const r = E.backup(S, { [f]: x.need[f] }, A); return `<div class="kv"><span>Secours en ${E.FAMILIES[f].name}</span><span class="n ${r >= 1 ? 'good' : 'bad'}">${r >= 1 ? 'suffisant' : 'il manque ' + cap(x.need[f] * (1 - r))}</span></div>`; }).join('') : '') + (why ? `<p class="sm warnc" style="margin-top:8px">${why}</p>` : btn('drill', '', arm === 'drill' ? 'Confirmer : couper malgré le risque' : 'Couper le campus', x && x.ok ? 'b k c' : 'b d c'));
+    } else if (k === 'mv') {
+      const c = S.con.find(v => v.id === +id); t = 'Déplacer un contrat';
+      b = c ? `<p class="sm mut">${esc(c.client)} : ${Object.keys(c.need).map(f => cap(c.need[f]) + ' en ' + E.FAMILIES[f].name).join(', ')}. Le transfert coûte ${eur(E.moveFee(c))} et 20 secondes de remise en service.</p>` + camps().filter(q => !q.on).map(q => { const k2 = E.cover(S, c, q.d) >= 1 && !(c.eco && q.d.green < E.ECO_MIN); return btn('mvto', c.id + ':' + q.i, `<span>${nm(q.site)}</span><span class="sm ${k2 ? 'good' : 'bad'}">${k2 ? 'capacité disponible' : 'capacité insuffisante'}</span>`, 'b o', !k2 || S.cash < E.moveFee(c)); }).join('') : '<p class="sm mut">Ce contrat est terminé.</p>';
+    } else if (k === 'intro') {
+      t = 'Salle Blanche 3'; close = 'Commencer';
+      b = `<p>Vous reprenez une salle de serveurs presque vide. À vous d\u2019en faire un opérateur reconnu.</p><ul><li><b>Premier cap : ouvrir un campus.</b> Il se paie en trois tranches, et chacune vous donne tout de suite un avantage.</li><li><b>Suivez le pilotage.</b> Il dit ce qui vous freine et propose un geste.</li><li><b>Touchez un chiffre</b> de l\u2019en-tête pour savoir d\u2019où il vient.</li><li><b>Quand vous fermez le jeu,</b> contrats et ventes avancent encore une heure au maximum (argent à 50\u00a0%), sans panne ni perte.</li></ul>${S.legacy ? `<p class="good">Trophée ${LEG[S.legacy]} pour votre partie 2.x : +${S.legacy * 2}\u00a0% sur tous vos prix.</p>` : ''}<p class="sm mut">Sur iPhone et iPad, ajoutez la page à l\u2019écran d\u2019accueil avant de commencer : cette icône a sa propre sauvegarde.</p>${has2 ? '<p class="sm"><b>Vous aviez une partie 2.x ?</b> <a href="/v2/">Elle vous attend ici</a>, intacte.</p>' : ''}`;
+    } else if (k === 'team') {
+      const P = E.posts(S); t = 'Vos équipes';
+      b = camps().map(c => { const l = S.team.filter(x => x.at === c.i); return `<h3 style="margin-top:14px">${nm(c.site)} <span class="sm mut">${l.length} / ${P} postes</span></h3>${l.map(vMan).join('') || '<p class="sm mut">Personne en poste.</p>'}`; }).join('');
+      const bench = S.team.filter(x => x.at == null); if (bench.length) b += `<h3 style="margin-top:14px">En réserve</h3>${bench.map(vMan).join('')}`;
+      b += `<h3 style="margin-top:18px">Candidats <span class="sm mut">renouvelés dans ${dur(S.candIn)}</span></h3>` + (S.cands.length ? S.cands.map(c => `<div class="wk"><div class="r sp"><b>${esc(c.name)}</b><span class="stars">${stars(c)}</span></div><p class="sm">${E.ROLES[c.role].name}, ${fxOf(c)}</p><p class="sm mut">${E.ROLES[c.role].auto}. Salaire : ${c.star}\u00a0% du revenu de son campus.</p>${btn('hire', c.id, `<span>Recruter</span><span class="n">${eur(c.cost)}</span>`, S.cash >= c.cost ? 'b k' : 'b', S.cash < c.cost || S.team.length >= 12)}</div>`).join('') : '<p class="sm mut">Tous recrutés. D\u2019autres arrivent bientôt.</p>');
+    } else if (k === 'man') {
+      const c = S.team.find(x => x.id === +id), P = E.posts(S); t = c ? esc(c.name) : 'Responsable';
+      b = c ? `<p class="sm mut">${E.ROLES[c.role].name} <span class="stars">${stars(c)}</span></p>` + `<p class="sm" style="margin:8px 0">${E.ROLES[c.role].auto}. Effet actuel : <b>${fxOf(c)}</b>.</p>` + kv('Niveau', c.lvl + ' / ' + E.MAX_LVL) + trk(c.lvl >= E.MAX_LVL ? 1 : c.xp / E.lvlNeed(c.lvl)) + `<p class="sm mut" style="margin:6px 0">Il progresse tant qu\u2019il est en poste. Salaire : ${c.star}\u00a0% du revenu de son campus.</p>` + camps().filter(q => q.i !== c.at).map(q => { const l = S.team.filter(x => x.at === q.i), dup = l.some(x => x.role === c.role), full = l.length >= P; return btn('assign', c.id + ':' + q.i, `<span>Affecter à ${nm(q.site)}</span><span class="sm ${dup || full ? 'bad' : 'good'}">${dup ? 'métier déjà pris' : full ? 'complet' : 'poste libre'}</span>`, 'b o', dup || full); }).join('') + (c.at != null ? btn('assign', c.id + ':', 'Mettre en réserve', 'b o') : '') + btn('fire', c.id, arm === 'fire' + c.id ? 'Confirmer le départ' : 'Se séparer de cette personne', arm === 'fire' + c.id ? 'b d c' : 'lnk') : '<p class="sm mut">Cette personne est partie.</p>';
+    } else if (k === 'ch4') {
+      t = 'Chapitre 4 : l\u2019opérateur';
+      b = `<ul><li><b>L\u2019énergie a un prix qui bouge.</b> Vous achetez désormais au prix de gros : bon marché la nuit, très cher de 18 h à 21 h, à l\u2019heure de chaque campus. Une journée dure 8 minutes.</li><li><b>Les batteries.</b> Chargez la nuit, videz le soir. Tenir toute la pointe, c\u2019est un effacement : argent et réputation.</li><li><b>Les responsables.</b> Recrutez des gens qui réparent, signent ou gèrent l\u2019énergie à votre place.</li></ul><p class="sm mut">Votre revenu va baisser un peu au début : c\u2019est la nouvelle facture d\u2019électricité. Une prime de départ vous permet de recruter tout de suite.</p>`;
+    } else if (k === 'ch3') {
+      t = 'Chapitre 3 : le réseau';
+      b = `<ul><li><b>Tous vos campus tournent en même temps.</b> Changez de campus avec les boutons en haut de l\u2019écran. L\u2019argent, la réputation et la recherche sont communs.</li><li><b>Chaque site a sa demande.</b> Un même serveur rapporte plus là où son métier est recherché.</li><li><b>Placez chaque contrat</b> là où la capacité existe, ou là où le client le préfère pour être mieux payé.</li><li><b>Reliez les campus</b> par la recherche : la capacité libre de l\u2019un secourt les contrats de l\u2019autre.</li></ul><p class="sm mut">Votre nouveau campus démarre avec 12 serveurs. Première décision : sa vocation.</p>`;
+    } else if (k === 'ch2') {
+      t = 'Chapitre 2 : les clients';
+      b = `<ul><li><b>Quatre types de charge.</b> Web, stockage, IA et calcul scientifique ont chacun leurs serveurs et leur marché.</li><li><b>Un niveau de service à promettre.</b> Critique paie bien plus, mais une seule panne non absorbée suffit à tout perdre.</li><li><b>La redondance.</b> Une réserve d\u2019énergie et de froid absorbe les pannes. Réparer prend 12 secondes : trop long pour un contrat critique.</li><li><b>La réputation</b> agrandit vos marchés et débloque la suite.</li></ul>`;
+    } else if (k === 'help') {
+      t = 'Comment jouer'; b = `<ul><li><b>Vendre :</b> les contrats d\u2019abord, le reste part au marché libre.</li><li><b>Alimenter et refroidir :</b> si l\u2019une des deux jauges dépasse 100\u00a0%, tout ralentit.</li><li><b>Prévoir une réserve :</b> elle absorbe les pannes et protège les contrats exigeants.</li><li><b>Diversifier :</b> un marché saturé achète de moins en moins cher.</li><li><b>Progresser :</b> contrats honorés et pannes absorbées font monter la réputation.</li></ul>`;
+    } else if (k === 'away' && awayR) {
+      t = 'Pendant votre absence'; close = 'Reprendre';
+      b = kv('Temps compté', dur(awayR.secs) + (awayR.max ? ' (maximum)' : '')) + kv('Argent gagné', '+' + eur(awayR.cash)) + kv('Contrats réussis', awayR.done) + kv('Réputation', '+' + fmtn(awayR.rep) + ' point' + (awayR.rep >= 2 ? 's' : '')) + '<p class="sm mut">Une heure au maximum, argent compté à 50\u00a0%. Aucune panne ni perte pendant ce temps.</p>';
+    } else if (k === 'news') {
+      t = 'Version 3.0'; b = `<ul><li><b>Une nouvelle partie, en chapitres.</b> D\u2019une salle presque vide à un réseau mondial. Quatre chapitres sont jouables, le cinquième arrivera dans une prochaine version.</li><li><b>Quatre métiers</b> (Web, stockage, IA, calcul scientifique) et des clients à qui promettre un niveau de service.</li><li><b>Des pannes à absorber</b> grâce à votre réserve, ou grâce à vos autres campus.</li><li><b>Jusqu\u2019à trois campus</b> en même temps, chacun avec sa demande locale et sa vocation.</li><li><b>L\u2019énergie jour et nuit</b>, des batteries, et des responsables à recruter.</li><li><b>Le jeu avance pendant votre absence :</b> une heure au maximum, sans panne ni perte.</li></ul><p class="sm mut">Une partie commencée dans la bêta continue ici. <a href="/v2/">La version 2.4 reste jouable</a>, avec sa propre sauvegarde.</p>`;
+    } else if (k === 'end') {
+      const e = S.done; t = 'Opérateur mondial'; close = 'Continuer à jouer';
+      b = `<p class="mut">Vous avez terminé les quatre premiers chapitres. Le dernier, « Horizon », arrivera dans une prochaine version.</p>` + kv('Temps de jeu', dur(e.play)) + kv('Contrats honorés', e.honored) + kv('dont Continuité', e.geo) + kv('Contrats perdus', e.lost) + kv('Pannes absorbées', e.absorbed) + kv('Exercices de bascule', e.drills) + kv('Effacements réussis', e.shed) + kv('Total gagné', eur(e.earned)) + btn('share', '', 'Partager mon score', 'b o c') + `<p class="sm mut">${esc(shareMsg)}</p>`;
+    }
+    return `<div class="ov" data-a="back"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(t)}"><h2>${t}</h2>${b}${btn('close', '', close, 'b c')}</div></div>`;
+  }
+
+  /* ---------- Messages ---------- */
+  const tq = []; let tOn = false;
+  function toast(m) { if (tq.length < 4) tq.push(m); if (!tOn) pump(); }
+  function pump() { const m = tq.shift(), el = $('toast'); if (!m) { el.hidden = true; tOn = false; return; } tOn = true; el.textContent = m; el.style.top = wide.matches ? '' : Math.round($('top').getBoundingClientRect().bottom + 6) + 'px'; el.hidden = false; setTimeout(pump, tq.length ? 1700 : 2600); }
+  function messages() {
+    E.drain(S).forEach(m => {
+      if (m.t === 'inc') SND.play('alert'); else if (['honored', 'obj', 'absorbed', 'rep', 'ach'].includes(m.t)) SND.play('good'); else if (m.t === 'lost' || m.t === 'cascade') SND.play('alert'); else if (m.t === 'surge') SND.play('ping'); else if (m.t === 'shed') SND.play(m.ok ? 'good' : 'tick'); else if (m.t === 'drill') SND.play(m.ok ? 'good' : 'alert');
+      const tx = { honored: () => 'Contrat honoré : ' + m.c.client + ', +' + fmtn(m.c.rep * E.REP_X) + ' réputation', lost: () => 'Contrat perdu : ' + m.c.client + ', \u2212' + eur(m.c.pen), absorbed: () => 'Panne absorbée sans coupure : la réputation monte', cascade: () => 'Panne en cascade : ' + (m.id === 'power' ? 'le froid lâche aussi' : 'l\u2019énergie lâche aussi'), surge: () => 'Prix +50\u00a0% : ' + E.FAMILIES[m.f].long + ' pendant 75 s', rep: () => 'Réputation ' + m.l + ' : vos marchés grandissent', obj: () => 'Objectif atteint : ' + m.o.name + (m.o.cash ? ', +' + eur(m.o.cash) : ''), ach: () => 'Succès : ' + m.a.name, drill: () => (m.id === 'test' ? 'Test ' + (m.ok ? 'réussi' : 'raté') : 'Bascule ' + (m.ok ? 'réussie' : 'ratée')) + (m.ok ? ' : +' + E.DRILL_REP * E.REP_X + ' réputation' : ' : des contrats ont été coupés'), shed: () => m.ok ? 'Effacement réussi, ' + nm(m.site) + ' : +' + eur(m.cash) + ', +' + fmtn(m.rep) + ' réputation' : 'Effacement manqué : ' + nm(m.site), lvl: () => m.m.name + ' passe au niveau ' + m.m.lvl, signed: () => m.who + ' signe ' + m.client + ' (' + E.SLA[m.lvl].name + ')', spec: () => E.byId[m.id].name + ' : choisissez une spécialité', mast: () => 'Maîtrise ' + m.l + ' : ' + E.byId[m.id].name }[m.t];
+      if (tx) toast(tx());
     });
   }
-  function refreshSeg() {
-    ['seg1', 'seg2'].forEach(function (id) {
-      Array.prototype.forEach.call($(id).children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.m === String(buyMode))); });
-    });
-  }
 
-  function buildRows() {
-    var lists = { compute: $('listCompute'), power: $('listPower'), cool: $('listCool') };
-    E.BUILDINGS.forEach(function (b) {
-      var r = mk('article', 'row');
-      r.hidden = true;
-      r.innerHTML = '<div class="info"><div class="ico"></div><div class="txt"><h3></h3><p class="d"></p><p class="fx num"></p></div></div><div class="own num">0</div>' +
-        '<button type="button" class="buy"><span class="q"></span><span class="c num"></span></button>';
-      r.querySelector('.ico').replaceWith(iconBox(b));
-      r.querySelector('h3').textContent = b.name;
-      r.querySelector('.d').textContent = b.desc;
-      var btn = r.querySelector('.buy');
-      btn.addEventListener('click', function () {
-        var n = qty(b);
-        if (n > 0 && E.buy(S, b.id, n)) { SND.play('buy'); refresh(true); }
-      });
-      var upg = null;
-      if (E.upgradeInfo && b.id !== 'srv1' && b.id !== 'pw1' && b.id !== 'cl1') {
-        upg = mk('button', 'upg'); upg.type = 'button'; upg.hidden = true;
-        upg.addEventListener('click', function () { if (E.upgrade(S, b.id)) { SND.play('buy'); refresh(true); } });
-        r.appendChild(upg);
-      }
-      rows[b.id] = { el: r, b: b, fx: r.querySelector('.fx'), own: r.querySelector('.own'), btn: btn, q: r.querySelector('.q'), c: r.querySelector('.c'), upg: upg };
-      lists[b.g].appendChild(r);
-    });
-  }
-
-  function buildUps() {
-    E.UPGRADES.slice().sort(function (a, b) { return a.cost - b.cost; }).forEach(function (u) {
-      var r = mk('article', 'row up');
-      r.hidden = true;
-      r.innerHTML = '<div class="info"><div class="txt"><h3></h3><p class="fx"></p></div></div><button type="button" class="buy"><span class="q">Étudier</span><span class="c num"></span></button>';
-      r.querySelector('h3').textContent = u.name;
-      r.querySelector('.fx').textContent = u.eff;
-      r.querySelector('.c').textContent = fmt(u.cost) + ' €';
-      var btn = r.querySelector('.buy');
-      btn.addEventListener('click', function () {
-        if (E.buyUpgrade(S, u.id)) { SND.play('good'); toast('Recherche terminée : ' + u.name); refresh(true); }
-      });
-      upEls[u.id] = { el: r, u: u, btn: btn };
-      $('listUp').appendChild(r);
-    });
-  }
-
-  var TOGS = [
-    { key: 'comp', flag: 'abComp', label: 'Autoscaling des serveurs courants', host: 'togsSalle' },
-    { key: 'infra', flag: 'abInfra', label: 'Provisionnement automatique', host: 'togsInfra' },
-    { key: 'con', flag: 'abCon', label: 'Accepter les contrats automatiquement', host: 'togsMissions' },
-    { key: 'inc', flag: 'abInc', label: 'Astreinte : mode dégradé sans réponse en 10 s', host: 'togsMissions' },
-    { key: 'green', flag: 'abInfra', label: 'Automatisation sans turbines à gaz', host: 'togsInfra' }
-  ];
-  function buildTogs() {
-    TOGS.forEach(function (t) {
-      var b = mk('button', 'tog', '<span></span><i></i>');
-      b.type = 'button'; b.hidden = true;
-      b.firstChild.textContent = t.label;
-      b.addEventListener('click', function () { S.auto[t.key] = !S.auto[t.key]; refresh(true); });
-      $(t.host).appendChild(b);
-      togEls.push({ t: t, el: b });
-      if (t.key === 'comp') { var why = mk('p', 'hint small why'); why.id = 'autoWhy'; why.hidden = true; $(t.host).appendChild(why); }
-    });
-  }
-
-  var WHY = {
-    eff: 'En pause : énergie ou froid insuffisant.',
-    none: 'En attente : un seul modèle débloqué, à placer à la main.',
-    cash: 'En attente d\u2019argent pour un achat ou un remplacement qui compte (1,5 fois son prix).',
-    margin: 'Bloqué par la marge de sécurité : ajoutez énergie ou froid, ou activez le provisionnement (Infra).',
-    infra: 'Il renforce d\u2019abord l\u2019énergie ou le froid.',
-    done: 'Salle pleine de modèles courants : à vous de placer le plus avancé.'
+  /* ---------- Actions ---------- */
+  function setTab(t) { tab = t; document.body.dataset.tab = t; $('view').scrollTop = 0; $('home').scrollTop = 0; }
+  function confirmArm(k) { if (arm === k) { arm = null; return true; } arm = k; setTimeout(() => { if (arm === k) { arm = null; render(); } }, 4000); return false; }
+  function ok(r, snd) { if (r) SND.play(snd || 'buy'); return r; }
+  const ACT = {
+    tab: i => setTab(i), sub: i => { sub = i; }, qty: i => { qty = +i; }, margin: i => { S.auto.margin = +i; }, auto: i => { S.auto[i] = !S.auto[i]; },
+    focus: i => { E.focus(S, +i); arm = null; }, work: i => ok(E.build(S, i), 'good'),
+    voc1: i => { E.focus(S, +i); openSheet('voc'); }, voc: i => { if (confirmArm('voc' + i) && ok(E.chooseVoc(S, i), 'good')) closeSheet(); },
+    mvto: i => { const p = i.split(':'); if (ok(E.transfer(S, +p[0], +p[1]), 'good')) closeSheet(); },
+    test: () => { if ((E.testOk(S) || confirmArm('test')) && E.test(S)) SND.play('ping'); },
+    drill: () => { const x = E.drillTest(S, A); if ((x && x.ok || confirmArm('drill')) && E.drill(S)) { SND.play('ping'); closeSheet(); } }, stopdrill: () => E.stopDrill(S),
+    expand: () => { if (site) { const f = !net(); if (E.expand(S, site)) { SND.play('good'); setTab('home'); sub = 'srv'; if (f) openSheet('ch3'); else openSheet('voc'); save(); } } },
+    go: i => { if (i === 'infra') { sub = 'power'; setTab('salle'); } else setTab(i); },
+    sheet: i => openSheet(i), close: () => closeSheet(), sound: () => { SND.toggle(); SND.play('good'); },
+    buy: i => { const b = E.byId[i], d = E.derive(S), n = tab === 'home' && !wide.matches ? 1 : qty === 0 ? Math.max(1, E.maxBuy(S, b, d)) : Math.min(qty, Math.max(1, E.room(S, b, d))); ok(E.buy(S, i, n)); },
+    swap: i => ok(E.swap(S, i)), sell: i => { if (confirmArm('sell' + i)) E.sell(S, i); },
+    res: i => { if (E.resById[i].alt && !confirmArm('res' + i)) return; ok(E.research(S, i), 'good'); },
+    sign: i => { const p = i.split(':'); ok(E.sign(S, +p[0], p[1]), 'good'); }, decline: i => E.decline(S, +i), quit: i => { if (confirmArm('quit' + i)) E.quit(S, +i); },
+    show: () => { hid = null; },
+    hide: () => { if (S.inc) hid = { c: S.inc, hurt: E.incHurts(S, E.derive(S)), casc: S.inc.casc }; }, repair: () => ok(E.repair(S)), soften: () => ok(E.soften(S)), risk: () => { const r = E.risk(S); if (r === 'ok') { SND.play('good'); toast('Réparation réussie'); } else if (r) { SND.play('alert'); toast('Réparation ratée : la panne repart'); } },
+    spec: i => { const p = i.split(':'); if (ok(E.chooseSpec(S, p[0], p[1]), 'good')) closeSheet(); }, site: i => { site = i; },
+    move: () => { if (site && E.move(S, site)) { SND.play('good'); setTab('home'); sub = 'srv'; openSheet('ch2'); save(); } }, hire: i => { const c = S.cands.find(x => x.id === +i); if (ok(E.hire(S, +i), 'good')) toast(c.name + (c.at != null ? ' rejoint ' + nm(camps()[c.at].site) : ' rejoint la réserve')); }, assign: i => { const p = i.split(':'); if (ok(E.assign(S, +p[0], p[1] === '' ? null : +p[1]), 'good')) openSheet('team'); }, fire: i => { if (confirmArm('fire' + i) && E.fire(S, +i)) openSheet('team'); },
+    bmode: i => { const p = i.split(':'); ok(E.setBat(S, p[0], +p[1]), 'tick'); }, bat: i => ok(E.buyBat(S, i === '' ? null : +i)),
+    final: () => { if (E.promote(S)) { SND.play('good'); setTab('home'); openSheet('ch4'); save(); } else if (E.finish(S)) { SND.play('good'); openSheet('end'); save(); } },
+    share: () => share(), export: () => { const t = E.serialize(S), el = $('box'); el.value = t; el.select(); saveMsg = 'Copiez ce texte pour conserver votre partie.'; try { navigator.clipboard.writeText(t).then(() => { saveMsg = 'Sauvegarde copiée.'; render(); }, () => {}); } catch (e) { /* copie manuelle */ } },
+    import: () => { try { const o = JSON.parse($('box').value.trim()); if (o.v === 2) { const l = E.legacyOf(o); if (l > S.legacy) { S.legacy = l; saveMsg = 'Trophée ' + LEG[l] + ' récupéré.'; } else saveMsg = l ? 'Vous avez déjà ce trophée.' : 'Cette partie est trop récente pour un trophée.'; } else { S = E.load(o); saveMsg = 'Sauvegarde importée.'; S._advT = 0; } save(); } catch (e) { saveMsg = 'Texte illisible. Vérifiez qu\u2019il est complet.'; } },
+    reset: () => { if (confirmArm('reset')) { const l = S.legacy; S = E.newState(); S.legacy = l; setTab('home'); sub = 'srv'; saveMsg = ''; save(); openSheet('intro'); } }
   };
-
-  var margEls = [], gainEl = null;
-  function buildMargin() {
-    ['togsSalle', 'togsInfra'].forEach(function (host) {
-      var w = mk('div', 'marg', '<span>Marge de sécurité en énergie et en froid</span><div class="seg"></div>');
-      w.hidden = true;
-      [0, 0.1, 0.2, 0.3, 0.4].forEach(function (v) {
-        var b = mk('button', '', Math.round(v * 100) + ' %'); b.type = 'button'; b.dataset.v = v;
-        b.addEventListener('click', function () { S.auto.margin = v; refresh(true); });
-        w.querySelector('.seg').appendChild(b);
-      });
-      $(host).appendChild(w); margEls.push(w);
-    });
-    var g = mk('div', 'marg', '<span>Autoscaling : ignorer un serveur qui ajoute moins de</span><div class="seg"></div>');
-    g.hidden = true;
-    [[0, '0 %'], [0.005, '0,5 %'], [0.01, '1 %'], [0.02, '2 %']].forEach(function (o) {
-      var b = mk('button', '', o[1]); b.type = 'button'; b.dataset.v = o[0];
-      b.addEventListener('click', function () { S.auto.minGain = o[0]; refresh(true); });
-      g.querySelector('.seg').appendChild(b);
-    });
-    $('togsSalle').appendChild(g); gainEl = g;
+  function openSheet(i) { if (i.startsWith('camp:')) E.focus(S, +i.slice(5)); sheet = i; back = document.activeElement; if (i === 'move' || i === 'open') site = null; if (i === 'end') shareMsg = ''; calc(); const m = $('modal'); morph(m, vSheet()); const b = m.querySelector('.sheet'); if (b) { b.scrollTop = 0; b.tabIndex = -1; b.focus({ preventScroll: true }); } }
+  let back = null;
+  function closeSheet() { sheet = null; morph($('modal'), ''); if (back && back.isConnected) back.focus({ preventScroll: true }); }
+  function share() {
+    const u = 'https://salleblanche.neuschwander.com/', t = S.done ? `Salle Blanche 3 : quatre chapitres terminés en ${dur(S.done.play)}, ${S.done.honored} contrats honorés, ${S.done.absorbed} pannes absorbées. Tu fais mieux ? ${u}` : `Salle Blanche 3 : réputation ${E.repLevel(S)} en ${dur(S.play)} de jeu, ${S.st.honored} contrats honorés. Tu fais mieux ? ${u}`;
+    const copy = () => { const ko = () => { shareMsg = t; render(); }; try { navigator.clipboard.writeText(t).then(() => { shareMsg = 'Score copié : collez-le dans un message.'; render(); }, ko); } catch (e) { ko(); } };
+    if (navigator.share) navigator.share({ text: t }).catch(e => { if (!e || e.name !== 'AbortError') copy(); }); else copy();
   }
+  document.addEventListener('click', ev => {
+    const el = ev.target.closest('[data-a]'); if (!el || el.disabled) return;
+    const a = el.dataset.a;
+    if (a === 'back') { if (ev.target === el && sheet !== 'intro') closeSheet(); render(); return; }
+    if (a === 'job') { const v = E.click(S); SND.play('tick'); const r = el.getBoundingClientRect(), f = document.createElement('span'); f.className = 'fl'; f.textContent = '+' + eur(v); f.style.left = Math.min(r.width - 80, Math.max(10, (ev.clientX || r.left + r.width / 2) - r.left - 20)) + 'px'; f.style.top = '14px'; el.appendChild(f); setTimeout(() => f.remove(), 800); render(); return; }
+    if (ACT[a]) { ACT[a](el.dataset.i); S._advT = 0; render(); }
+  });
+  document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && sheet) { closeSheet(); render(); }
+    if (ev.key === 'Tab' && sheet) { const f = Array.from($('modal').querySelectorAll('button:not(:disabled)')); if (!f.length) return; const i = f.indexOf(document.activeElement); if (ev.shiftKey && i <= 0) { f[f.length - 1].focus(); ev.preventDefault(); } else if (!ev.shiftKey && i === f.length - 1) { f[0].focus(); ev.preventDefault(); } }
+  });
 
-  function buildAch() {
-    E.ACHIEVEMENTS.forEach(function (a) {
-      var c = mk('div', 'achc', '<div class="icbox"></div><div><b></b><span></span></div>');
-      c.querySelector('.icbox').innerHTML = I.svg(a.icon, 18);
-      c.querySelector('b').textContent = a.name;
-      c.querySelector('span').textContent = a.desc;
-      $('achList').appendChild(c);
-      achEls[a.id] = c;
-    });
+  /* ---------- Rendu et boucle ---------- */
+  function calc() {
+    A = E.network(S); D = A[S.camps ? S.cur : 0]; NT = E.sum(A, 'net'); OTH = [];
+    if (S.camps) { const k = S.cur; E.each(S, i => { if (i !== k && S.inc) OTH.push({ i, site: S.site, id: S.inc.id, t: S.inc.t, hurt: E.incHurts(S, A[i]), rel: A[i].helped, cut: S.con.filter(c => A[i].ratio[c.id] < 0.999).length }); }); }
   }
-
-  function buildCon() {
-    var el = mk('div', 'conactive');
-    el.hidden = true;
-    el.innerHTML = '<h3></h3><div class="cmeta"><span>Débit requis <b class="num rq"></b></span><span>Gain <b class="num rw"></b></span></div>' +
-      '<div class="prog"><i></i></div><div class="cstat"></div><div class="cmeta" style="margin:6px 0 0"><span class="cl"></span><span class="cc"></span></div>';
-    $('conActive').appendChild(el);
-    var none = mk('p', 'empty', 'Aucun contrat en cours. Acceptez une offre ci-dessous.');
-    $('conActive').appendChild(none);
-    conRefs = { el: el, none: none, h: el.querySelector('h3'), rq: el.querySelector('.rq'), rw: el.querySelector('.rw'), bar: el.querySelector('.prog'), fill: el.querySelector('.prog i'), st: el.querySelector('.cstat'), cl: el.querySelector('.cl'), cc: el.querySelector('.cc') };
+  function render() {
+    calc();
+    if (!S._adv || !(S._advT > S.play)) { S._adv = E.advice(S, D); S._advT = S.play + 1.5; }
+    const t = wide.matches && tab === 'home' ? 'salle' : tab;
+    morph($('top'), vTop()); if (wide.matches || t === 'home') morph($('home'), vHome());
+    if (t !== 'home') morph($('view'), { salle: vSalle, clients: vClients, rech: vRech, path: vPath }[t]());
+    morph($('alert'), vAlert()); morph($('tabs'), vTabs()); if (sheet) morph($('modal'), vSheet());
   }
-
-  function buildCampus() {
-    ['paris', 'norway', 'andalusia'].forEach(function (id) {
-      var st = E.SITES[id], b = mk('button', 'site', '<b></b><span></span>');
-      b.type = 'button'; b.setAttribute('role', 'radio');
-      b.querySelector('b').textContent = st.name; b.querySelector('span').textContent = st.desc;
-      b.addEventListener('click', function () { destSite = id; refresh(true); });
-      $('sites').appendChild(b); siteEls[id] = b;
-    });
-    E.PERKS.forEach(function (p) {
-      var r = mk('div', 'perk', '<div><b></b><span></span></div><button type="button" class="buy num"></button>');
-      r.querySelector('b').textContent = p.name; r.querySelector('span').textContent = p.desc;
-      var btn = r.querySelector('button');
-      btn.addEventListener('click', function () { if (E.buyPerk(S, p.id)) { SND.play('good'); toast('Certification obtenue : ' + p.name); wallSig = ''; saveNow(); cloudWrite(true); refresh(true); } });
-      $('perks').appendChild(r); perkEls[p.id] = { p: p, btn: btn, name: r.querySelector('b') };
-    });
+  function save() { try { localStorage.setItem(KEY, E.serialize(S)); saveOk = true; } catch (e) { saveOk = false; } }
+  let last = 0, saveT = 0, awayR = null;
+  // heure du dernier instant joué, pour calculer l'absence au retour
+  const STAMP = KEY + '-t';
+  function stamp() { try { localStorage.setItem(STAMP, Date.now()); } catch (e) { /* stockage indisponible */ } }
+  function welcome() {
+    let t = 0; try { t = +localStorage.getItem(STAMP) || 0; } catch (e) { return; }
+    const r = t ? E.away(S, (Date.now() - t) / 1000) : null; stamp(); if (!r) return;
+    awayR = r; S._advT = 0; save(); if (!sheet || !['intro', 'ch2', 'ch3', 'ch4', 'move', 'open'].includes(sheet)) openSheet('away');
   }
-
-  function scoreText() {
-    var url = 'https://salleblanche.neuschwander.com';
-    if (S.end) return 'Salle Blanche : Projet Horizon réalisé en ' + fmtTime(S.end.playTime) + ' de jeu, avec ' + fmt(S.end.prestiges) + ' migration(s). Tu fais mieux ? ' + url;
-    return 'Salle Blanche : ' + fmt(S.earnedAll) + ' € gagnés en ' + fmtTime(S.playTime) + ' de jeu, Tier ' + S.tier + '. Tu fais mieux ? ' + url;
-  }
-  function share(msgEl) {
-    var t = scoreText();
-    var copy = function () {
-      var ko = function () { msgEl.textContent = t; };
-      try { navigator.clipboard.writeText(t).then(function () { msgEl.textContent = 'Score copié : collez-le dans un message.'; }, ko); } catch (e) { ko(); }
-    };
-    if (navigator.share) navigator.share({ text: t }).catch(function (e) { if (!e || e.name !== 'AbortError') copy(); });
-    else copy();
-  }
-  function showNews() { $('news').hidden = false; $('newsBtn').focus({ preventScroll: true }); $('news').querySelector('.endcard').scrollTop = 0; }
-  function hideNews() { $('news').hidden = true; try { localStorage.setItem(SEEN_KEY, VERSION); } catch (e) { /* stockage indisponible */ } }
-
-  /* ---------- Logique d'affichage ---------- */
-  function qty(b) {
-    var n = buyMode === 'max' ? Math.max(1, E.maxAfford(S, b)) : buyMode;
-    var mm = E.mults(S);
-    n = Math.min(n, Math.max(0, (b.g === 'compute' ? mm.slots : mm.infraSlots) - E.totalOwned(S, b.g)));
-    return n;
-  }
-
-  function showTab(t) {
-    tab = t;
-    ['salle', 'infra', 'rech', 'missions', 'campus'].forEach(function (k) { $('tab-' + k).hidden = k !== t; });
-    Array.prototype.forEach.call($('nav').children, function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === t)); });
-    $('main').scrollTop = 0;
-    refresh(true);
-    if (t === 'campus') drawCharts();
-  }
-
-  function toast(msg) { toastQ.push(msg); }
-  function pumpToast(dt) {
-    var t = $('toast');
-    if (toastT > 0) { toastT -= dt; if (toastT <= 0) t.hidden = true; return; }
-    if (toastQ.length) { t.textContent = toastQ.shift(); t.hidden = false; toastT = 3; }
-  }
-
-  function buildWall(owned, slots) {
-    var counts = [], total = 0, i;
-    E.BUILDINGS.filter(function (b) { return b.g === 'compute'; }).forEach(function (b) { var n = owned[b.id] || 0; counts.push(n); total += n; });
-    var sig = counts.join(',') + '|' + slots;
-    if (sig === wallSig) return total;
-    wallSig = sig;
-    var cells = [];
-    counts.forEach(function (n, k) { for (i = 0; i < n; i++) cells.push(k + 1); });
-    var w = $('wall'); w.textContent = '';
-    for (i = 0; i < slots; i++) {
-      var c = document.createElement('b');
-      if (cells[i]) { c.dataset.t = cells[i]; c.style.setProperty('--d', (Math.random() * 2.4).toFixed(2) + 's'); }
-      w.appendChild(c);
-    }
-    return total;
-  }
-
-  function sampleHistory(d) {
-    var cap = Math.min(d.supply, d.cool);
-    [['net', d.net], ['dem', d.demand], ['sup', d.supply], ['eff', d.eff * 100]].forEach(function (p) {
-      var a = hist[p[0]]; a.push(p[1]); if (a.length > 150) a.shift();
-    });
-  }
-
-  function refresh(force) {
-    var d = E.derive(S), m = d.m;
-    // En-tête
-    setText($('cash'), fmt(S.cash));
-    var net = d.net + m.auto * d.clickValue;
-    setText($('net'), (net >= 0 ? '+' : '') + fmt(net));
-    setText($('comp'), fmt(d.compute * d.eff));
-    var tb = $('tierBadge');
-    if (S.tier > 0) { tb.hidden = false; setText(tb, 'Tier ' + S.tier); } else tb.hidden = true;
-    var md = $('medal'); if (md.hidden === !!S.end) md.hidden = !S.end;
-    var bc = $('boostChip');
-    if (S.boostT > 0) { bc.hidden = false; setText(bc, '×' + E.BOOST_MULT + ' · ' + Math.ceil(S.boostT) + ' s'); } else bc.hidden = true;
-
-    function gauge(id, tid, used, cap) {
-      var g = $(id), ratio = cap > 0 ? used / cap : 0;
-      g.className = 'gauge' + (ratio > 1.0005 ? ' hi' : ratio > 0.85 ? ' mid' : '');
-      var bar = g.querySelector('i'), w = Math.min(100, ratio * 100).toFixed(1) + '%';
-      if (bar._w !== w) { bar._w = w; bar.style.width = w; }
-      setText($(tid), fmtKw(used) + ' / ' + fmtKw(cap));
-    }
-    gauge('gPow', 'gPowT', d.demand, d.supply);
-    gauge('gCool', 'gCoolT', d.demand, d.cool);
-    var ef = $('eff'), pct = Math.floor(d.eff * 100 + 1e-6);
-    ef.className = 'eff' + (d.eff < 0.6 ? ' crit' : d.eff < 0.9995 ? ' low' : '');
-    setText($('effV'), pct + ' %');
-
-    // Bascules d'automatisation
-    togEls.forEach(function (o) {
-      var on = !!m[o.t.flag];
-      if (o.el.hidden === on) o.el.hidden = !on;
-      if (on) o.el.setAttribute('aria-pressed', String(!!S.auto[o.t.key]));
-    });
-
-    var aw = $('autoWhy'), on = !!(m.abComp && S.auto.comp);
-    if (aw.hidden === on) aw.hidden = !on;
-    if (on) setT(aw, WHY[S._why] || (E.totalOwned(S, 'compute') >= m.slots ? 'Salle pleine : il remplace les plus petits.' : 'Il achète ou remplace, selon ce qui rapporte le plus par euro.'));
-
-    if (gainEl.hidden === on) gainEl.hidden = !on;
-    if (on) Array.prototype.forEach.call(gainEl.querySelector('.seg').children, function (b) { b.setAttribute('aria-pressed', String(Math.abs(S.auto.minGain - +b.dataset.v) < 1e-6)); });
-
-    var showM = !!(m.abInfra || m.abComp);
-    margEls.forEach(function (w) {
-      if (w.hidden === showM) w.hidden = !showM;
-      if (showM) Array.prototype.forEach.call(w.querySelector('.seg').children, function (b) { b.setAttribute('aria-pressed', String(Math.abs(S.auto.margin - +b.dataset.v) < 1e-6)); });
-    });
-
-    // Incident et pic de demande
-    var inc = $('incident');
-    if (S.inc && S.inc.t > 0) {
-      var def = E.INCIDENTS[S.inc.id];
-      if (inc.hidden || inc.dataset.id !== S.inc.id) { inc.hidden = false; inc.dataset.id = S.inc.id; $('incIc').innerHTML = I.svg(S.inc.id, 28); }
-      var deg = S.inc.mode === 'deg';
-      setText($('incName'), def.name + (deg ? ' · mode dégradé' : S.inc.tried ? ' · réparation ratée' : ''));
-      setText($('incText'), (deg ? def.deg : def.text) + ' · ' + Math.ceil(S.inc.t) + ' s');
-      var incB = function (id, sub, dis, hide) {
-        var b = $(id); setT(b.querySelector('span'), sub);
-        if (b.disabled !== dis) b.disabled = dis;
-        if (b.hidden !== hide) b.hidden = hide;
-      };
-      incB('incBtn', fmt(S.inc.cost) + ' €', S.cash < S.inc.cost, false);
-      incB('incDeg', 'gratuit, plus long', false, deg);
-      incB('incRisk', fmt(E.riskCost(S)) + ' € · ' + Math.round(E.RISK_ODDS * 100) + ' %', S.cash < E.riskCost(S), deg || !!S.inc.tried);
-      inc.querySelector('.ebar').style.transform = 'scaleX(' + Math.max(0, S.inc.t / (S.inc.dur || E.INC_DURATION)).toFixed(3) + ')';
-    } else if (!inc.hidden) { inc.hidden = true; inc.dataset.id = ''; }
-    var ev = $('event');
-    if (S._offer > 0) { ev.hidden = false; setText($('evText'), 'Revenus ×' + E.BOOST_MULT + ' pendant ' + E.boostDuration(S) + ' s, touchez vite'); ev.querySelector('.ebar').style.transform = 'scaleX(' + Math.max(0, S._offer / 15).toFixed(3) + ')'; } else if (!ev.hidden) ev.hidden = true;
-
-    // Onglets
-    if (tab === 'salle' || tab === 'infra') {
-      E.BUILDINGS.forEach(function (b) {
-        var r = rows[b.id], owned = S.owned[b.id] || 0;
-        var vis = owned > 0 || S.earnedRun >= b.base * 0.35;
-        if (r.el.hidden === vis) r.el.hidden = !vis;
-        if (!vis) return;
-        var n = qty(b), full = n < 1;
-        var c = E.cost(S, b, Math.max(1, n), m);
-        setT(r.own, fmt(owned));
-        var fx;
-        if (b.g === 'compute') fx = '+' + fmt(b.calc * (m.bld[b.id] || 1) * m.compute) + ' calcul/s · ' + fmtKw(b.kw * m.demand) + (m.abComp && S.auto.comp && +b.id.slice(3) - 1 === E.topTier(S) ? ' · à placer à la main' : '');
-        else if (b.g === 'power') fx = '+' + fmtKw(b.kw) + ' d\u2019énergie';
-        else fx = '+' + fmtKw(b.kw * m.cool) + ' de froid';
-        setT(r.fx, fx);
-        setT(r.q, full ? (b.g === 'compute' ? 'Salle pleine' : 'Local plein') : 'Acheter ×' + fmt(n));
-        setT(r.c, full ? (b.g === 'compute' ? 'plus de baie libre' : 'plus d\u2019emplacement') : fmt(c) + ' €');
-        var ok = !full && S.cash >= c;
-        if (r.btn.disabled === ok) r.btn.disabled = !ok;
-        r.el.classList.toggle('afford', ok);
-        if (r.upg) {
-          var info = E.upgradeInfo(S, b.id, m), has = !!info;   // dès qu'il y a un modèle plus petit à reprendre
-          if (r.upg.hidden === has) r.upg.hidden = !has;
-          r.el.classList.toggle('canupg', has);
-          if (has) {
-            setT(r.upg, 'Remplacer un ' + info.from.name + ' · ' + fmt(info.cost) + '\u00a0€ (\u2212' + info.off + '\u00a0%)');
-            var aff = S.cash >= info.cost;
-            if (r.upg.disabled === aff) r.upg.disabled = !aff;
-            r.upg.classList.toggle('hot', full && aff);
-          }
-        }
-      });
-    }
-    if (tab === 'infra') {
-      setText($('siteNameI'), E.SITES[S.site].name);
-      setText($('ePue'), d.pue.toFixed(2).replace('.', ','));
-      setText($('eGreen'), Math.floor((1 - d.carbon) * 100 + 1e-6) + ' %');
-      setText($('eBill'), fmt(d.energyCost) + ' €/s' + (d.revenue > 0 ? ' · ' + Math.round(d.energyCost / d.revenue * 100) + ' % des revenus' : ''));
-      setText($('eLabel'), d.label ? '✓ Label bas carbone : +10 % de revenus.' : 'À partir de ' + Math.round(E.GREEN_MIN * 100) + ' % décarboné : label bas carbone, +10 % de revenus. Solaire et SMR aident, le gaz pénalise.');
-      $('eLabel').classList.toggle('ok', d.label);
-      setText($('slotsPw'), E.totalOwned(S, 'power') + ' / ' + m.infraSlots + ' emplacements');
-      setText($('slotsCl'), E.totalOwned(S, 'cool') + ' / ' + m.infraSlots + ' emplacements');
-    }
-    if (tab === 'salle') {
-      var total = buildWall(S.owned, m.slots);
-      $('wall').className = 'wall' + (d.eff < 0.6 ? ' crit' : d.eff < 0.9995 ? ' warn' : '') + (d.incident ? ' ' + d.incident : '');
-      setText($('wallN'), total + ' / ' + m.slots + ' baies');
-      setText($('wallAuto'), m.auto ? m.auto + (m.auto > 1 ? ' jobs' : ' job') + ' auto/s' : '');
-      setText($('jobV'), '+' + fmt(d.clickValue) + ' €');
-      var wr = $('warn');
-      if (d.bottleneck) {
-        var what = d.bottleneck === 'power' ? 'Énergie insuffisante' : d.bottleneck === 'cool' ? 'Refroidissement insuffisant' : 'Énergie et refroidissement insuffisants';
-        wr.hidden = false; wr.className = 'warn' + (d.eff < 0.6 ? ' crit' : '');
-        setText($('warnT'), what + ' : rendement limité à ' + pct + ' %.');
-      } else wr.hidden = true;
-    }
-    if (tab === 'rech' || force || firstRefresh) updateUps();
-    var any = false;
-    E.UPGRADES.forEach(function (u) { if (!S.ups[u.id] && E.reqMet(S, u.req) && S.cash >= u.cost) any = true; });
-    $('dotRech').hidden = !any;
-    var hzi = E.horizonInfo(S);
-    $('dotMis').hidden = !((S.con.offers.length && !S.con.active) || (hzi.affordable && !hzi.done));
-    if (tab === 'missions') { updateMissions(d); updateHorizon(); }
-    if (tab === 'campus') updateCampus(d);
-    firstRefresh = false;
-  }
-
-  function updateUps() {
-    var visible = 0, done = 0;
-    E.UPGRADES.forEach(function (u) {
-      var o = upEls[u.id];
-      if (S.ups[u.id]) {
-        done++;
-        if (o.el.parentNode !== $('listDone')) { o.el.classList.add('have'); o.btn.hidden = true; $('listDone').appendChild(o.el); }
-        o.el.hidden = false;
-        return;
-      }
-      if (o.el.parentNode === $('listDone')) { o.el.classList.remove('have'); o.btn.hidden = false; $('listUp').appendChild(o.el); }
-      var vis = E.reqMet(S, u.req);
-      o.el.hidden = !vis;
-      if (!vis) return;
-      visible++;
-      var ok = S.cash >= u.cost;
-      if (o.btn.disabled === ok) o.btn.disabled = !ok;
-      o.el.classList.toggle('afford', ok);
-    });
-    $('upEmpty').hidden = visible > 0;
-    $('doneBox').hidden = done === 0;
-    setText($('doneN'), '(' + done + ')');
-  }
-
-  function updateMissions(d) {
-    var c = S.con, a = c.active, rate = d.compute * d.eff;
-    // Contrat actif
-    if (a) {
-      conRefs.el.hidden = false; conRefs.none.hidden = true;
-      setT(conRefs.h, a.client);
-      setT(conRefs.rq, fmt(a.minRate) + ' calcul/s');
-      setT(conRefs.rw, fmt(a.reward) + ' €');
-      var dirty = a.eco && d.carbon > E.ECO_CARBON_MAX;
-      var okNow = rate >= a.minRate && !dirty;
-      conRefs.fill.style.width = Math.min(100, a.ok / a.dur * 100).toFixed(1) + '%';
-      conRefs.bar.classList.toggle('bad', !okNow);
-      conRefs.st.className = 'cstat ' + (okNow ? 'ok' : 'bad');
-      setT(conRefs.st, okNow ? 'Débit tenu : ' + fmt(rate) + ' calcul/s' : dirty ? 'Électricité trop carbonée pour ce client (70 % décarboné requis)' : 'Débit insuffisant : ' + fmt(rate) + ' calcul/s, il en faut ' + fmt(a.minRate));
-      setT(conRefs.cl, 'Reste à tenir ' + fmtSec(a.dur - a.ok));
-      setT(conRefs.cc, 'Échéance ' + fmtSec(a.left));
-    } else { conRefs.el.hidden = true; conRefs.none.hidden = false; }
-    // Offres
-    var sig = c.offers.map(function (o) { return o.id; }).join(',');
-    if (sig !== conSig) {
-      conSig = sig; offerRefs = {};
-      var host = $('conOffers'); host.textContent = '';
-      c.offers.forEach(function (o) {
-        var el = mk('article', 'conoffer', '<h3></h3><div class="cmeta"><span class="req"></span><span class="ex"></span></div><div class="cmeta"><span class="ok2"></span><span>Gain <b class="num rw"></b></span></div><button type="button" class="act">Accepter le contrat</button>');
-        el.querySelector('h3').textContent = o.client;
-        el.querySelector('.req').textContent = '≥ ' + fmt(o.minRate) + ' calcul/s pendant ' + fmtSec(o.dur);
-        if (o.eco) el.querySelector('h3').textContent = o.client + ' · éco-responsable';
-        el.querySelector('.rw').textContent = fmt(o.reward) + ' €';
-        var btn = el.querySelector('.act');
-        btn.addEventListener('click', function () { if (E.acceptContract(S, o.id)) { toast('Contrat accepté : ' + o.client); refresh(true); } });
-        host.appendChild(el);
-        offerRefs[o.id] = { ex: el.querySelector('.ex'), ok2: el.querySelector('.ok2'), btn: btn, o: o };
-      });
-    }
-    c.offers.forEach(function (o) {
-      var r = offerRefs[o.id]; if (!r) return;
-      setT(r.ex, 'Expire dans ' + fmtSec(o.exp));
-      var dirty = o.eco && d.carbon > E.ECO_CARBON_MAX;
-      setT(r.ok2, dirty ? 'Exige 70 % d\u2019électricité décarbonée' : rate >= o.minRate ? 'Débit actuel suffisant' : 'Demande de développer la salle');
-      var dis = !!a || dirty; if (r.btn.disabled !== dis) r.btn.disabled = dis;
-    });
-    var em = $('conEmpty');
-    em.hidden = c.offers.length > 0;
-    setText(em, rate < 5 ? 'Les clients cherchent une salle d\u2019au moins 5 calcul/s.' : 'Une nouvelle offre arrive dans quelques instants.');
-    // Succès
-    var n = Object.keys(S.ach).length;
-    setText($('achN'), n + ' / ' + E.ACHIEVEMENTS.length);
-    setText($('achHint'), 'Chaque succès ajoute +' + Math.round(E.ACH_BONUS * 100) + ' % de revenus, de façon permanente. Bonus actuel : +' + Math.round(n * E.ACH_BONUS * 100) + ' %.');
-    E.ACHIEVEMENTS.forEach(function (x) { var e = achEls[x.id], got = !!S.ach[x.id]; if (e.classList.contains('got') !== got) e.classList.toggle('got', got); });
-  }
-
-  function updateHorizon() {
-    var hz = E.horizonInfo(S), hb = $('hzBtn');
-    setText($('hzCost'), fmt(hz.cost) + ' €');
-    $('hzBar').style.width = Math.min(100, S.cash / hz.cost * 100).toFixed(1) + '%';
-    if (hz.done) {
-      setText($('hzNeed'), 'Projet réalisé. Vous pouvez continuer à jouer librement.');
-      if (!hb.classList.contains('confirm')) setText(hb, 'Revoir l\u2019écran de fin');
-      hb.disabled = false;
-    } else if (!hz.unlocked) {
-      setText($('hzNeed'), 'Se débloque après ' + fmt(hz.req) + ' € gagnés au total (' + fmt(S.earnedAll) + ' € à ce stade).');
-      if (!hb.classList.contains('confirm')) setText(hb, 'Lancer le projet');
-      hb.disabled = true;
-    } else {
-      setText($('hzNeed'), hz.affordable ? 'Les fonds sont réunis.' : 'Il manque ' + fmt(hz.cost - S.cash) + ' € de trésorerie. Les migrations de campus ne sont pas nécessaires.');
-      if (!hb.classList.contains('confirm')) setText(hb, 'Lancer le projet');
-      hb.disabled = !hz.affordable;
-    }
-  }
-
-  function updateCampus() {
-    var g = E.prestigeGain(S), free = E.points(S);
-    setText($('siteNameC'), 'Actuel : ' + E.SITES[S.site].name);
-    setText($('pTier'), String(S.tier));
-    setText($('pFree'), String(free));
-    setText($('pBonus'), '+' + fr(Math.round(free * E.TIER_BONUS * 100), 0) + ' %');
-    Object.keys(siteEls).forEach(function (id) { siteEls[id].setAttribute('aria-checked', String(destSite === id)); });
-    E.PERKS.forEach(function (p) {
-      var o = perkEls[p.id], l = E.perk(S, p.id), full = l >= p.max;
-      setT(o.name, p.name + (p.max > 1 ? ' (' + l + '/' + p.max + ')' : ''));
-      var c = full ? 0 : p.cost(l);
-      setT(o.btn, full ? 'Acquis' : c + (c > 1 ? ' Tiers' : ' Tier'));
-      var dis = full || free < c; if (o.btn.disabled !== dis) o.btn.disabled = dis;
-    });
-    setText($('shareTxt'), S.end ? 'Projet Horizon réalisé en ' + fmtTime(S.end.playTime) + '. Qui fera plus vite ?' : 'Le but : réaliser le Projet Horizon dans le moins de temps de jeu possible. Temps actuel : ' + fmtTime(S.playTime) + '.');
-    setText($('pGain'), '+' + g + ' Tier');
-    setText($('pNeed'), g > 0 ? '' : 'Il faut avoir gagné 2 M € sur ce campus pour obtenir un premier Tier (' + fmt(S.earnedRun) + ' € à ce stade).');
-    var b = $('pBtn'), can = g > 0 && !!destSite; if (b.disabled === can) b.disabled = !can;
-    if (!b.classList.contains('confirm')) setT(b, destSite ? 'Migrer vers ' + (destSite === 'norway' ? 'la Norvège' : destSite === 'andalusia' ? 'l\u2019Andalousie' : 'Paris') : 'Choisissez une destination');
-    setText($('sRun'), fmt(S.earnedRun) + ' €');
-    setText($('sAll'), fmt(S.earnedAll) + ' €');
-    setText($('sClicks'), fmt(S.clicks));
-    setText($('sEv'), fmt(S.stats.events));
-    setText($('sCon'), fmt(S.stats.contracts));
-    setText($('sTime'), fmtTime(S.playTime));
-    setText($('sMig'), String(S.prestiges));
-  }
-
-  /* ---------- Graphiques ---------- */
-  function cssv(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
-  function niceMax(v) {
-    if (!(v > 0)) return 1;
-    var k = Math.pow(10, Math.floor(Math.log10(v))), f = v / k;
-    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * k;
-  }
-  function drawChart(cv, series, o) {
-    if (!cv.dataset.h) cv.dataset.h = cv.getAttribute('height');
-    var dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = +cv.dataset.h;
-    if (!w) return;
-    cv.style.height = h + 'px';
-    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-    var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-    var ink = cssv('--ink'), muted = cssv('--muted'), line = cssv('--line'), surf = cssv('--surface2');
-    var padL = 8, padR = o.right || 64, padT = 14, padB = 16, pw = w - padL - padR, ph = h - padT - padB;
-    var mx = o.fixedMax || 0;
-    if (!mx) series.forEach(function (s) { s.data.forEach(function (v) { if (v > mx) mx = v; }); });
-    mx = o.fixedMax || niceMax(mx * 1.08);
-    g.font = '10px ' + cssv('--mono'); g.textBaseline = 'middle';
-    // grille discrète
-    g.strokeStyle = line; g.lineWidth = 1;
-    [0, 0.5, 1].forEach(function (f) { var y = Math.round(padT + ph * (1 - f)) + 0.5; g.beginPath(); g.moveTo(padL, y); g.lineTo(padL + pw, y); g.stroke(); });
-    g.fillStyle = muted; g.textAlign = 'left'; g.fillText(o.fmt(mx), padL + 2, padT - 6);
-    g.textAlign = 'left'; g.fillText('−10 min', padL + 2, h - 5); g.textAlign = 'right'; g.fillText('maintenant', padL + pw, h - 5);
-    var step = pw / 149;
-    var labels = [];
-    series.forEach(function (s) {
-      var n = s.data.length; if (!n) return;
-      var col = cssv(s.color);
-      var pts = s.data.map(function (v, i) { return [padL + pw - (n - 1 - i) * step, padT + ph * (1 - Math.min(1, v / mx))]; });
-      if (s.fill && n > 1) {
-        g.beginPath(); g.moveTo(pts[0][0], padT + ph);
-        pts.forEach(function (p) { g.lineTo(p[0], p[1]); });
-        g.lineTo(pts[n - 1][0], padT + ph); g.closePath();
-        g.globalAlpha = 0.14; g.fillStyle = col; g.fill(); g.globalAlpha = 1;
-      }
-      g.beginPath(); pts.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); });
-      g.strokeStyle = col; g.lineWidth = 2; g.lineJoin = 'round'; g.setLineDash(s.dash || []); g.stroke(); g.setLineDash([]);
-      var last = pts[n - 1];
-      g.beginPath(); g.arc(last[0], last[1], 3.5, 0, 6.2832); g.fillStyle = surf; g.fill();
-      g.beginPath(); g.arc(last[0], last[1], 2.2, 0, 6.2832); g.fillStyle = col; g.fill();
-      labels.push({ y: last[1], s: s, col: col });
-    });
-    // étiquettes directes, écartées si elles se touchent
-    labels.sort(function (a, b) { return a.y - b.y; });
-    for (var i = 1; i < labels.length; i++) if (labels[i].y - labels[i - 1].y < 12) labels[i].y = labels[i - 1].y + 12;
-    labels.forEach(function (l) {
-      var x = padL + pw + 8;
-      g.strokeStyle = l.col; g.lineWidth = 2; g.setLineDash(l.s.dash || []);
-      g.beginPath(); g.moveTo(x, l.y); g.lineTo(x + 10, l.y); g.stroke(); g.setLineDash([]);
-      g.fillStyle = ink; g.textAlign = 'left'; g.fillText(l.s.label, x + 14, l.y);
-    });
-  }
-  function drawCharts() {
-    var last = function (a) { return a.length ? a[a.length - 1] : 0; };
-    drawChart($('cvNet'), [{ data: hist.net, color: '--accent', fill: true, label: 'net' }], { fmt: function (v) { return fmt(v) + ' €/s'; }, right: 40 });
-    drawChart($('cvPow'), [{ data: hist.dem, color: '--accent', label: 'charge' }, { data: hist.sup, color: '--ink', dash: [4, 3], label: 'capacité' }], { fmt: fmtKw, right: 78 });
-    drawChart($('cvEff'), [{ data: hist.eff, color: '--t3', label: 'rend.' }], { fmt: function (v) { return v + ' %'; }, fixedMax: 100, right: 52 });
-    setText($('cvNetV'), (last(hist.net) >= 0 ? '+' : '') + fmt(last(hist.net)) + ' €/s');
-    setText($('cvPowV'), fmtKw(last(hist.dem)) + ' / ' + fmtKw(last(hist.sup)));
-    setText($('cvEffV'), Math.floor(last(hist.eff)) + ' %');
-  }
-
-  /* ---------- Sauvegarde locale et cloud ---------- */
-  function saveNow() {
-    try { localStorage.setItem(KEY, E.serialize(S)); } catch (e) { /* stockage indisponible */ }
-  }
-  function loadLocal() {
-    try { return E.load(localStorage.getItem(KEY)); } catch (e) { return E.newState(); }
-  }
-
-  function setCloud(state) {
-    cloud.state = state;
-    var c = $('cloud');
-    c.className = 'cloud' + (state === 'ok' ? ' ok' : state === 'err' ? ' err' : '');
-    c.hidden = state === 'off';
-    c.textContent = state === 'ok' ? 'Cloud' : state === 'err' ? 'Cloud hors ligne' : state === 'wait' ? 'Cloud…' : 'Local';
-    var info = state === 'off'
-      ? 'La partie est enregistrée sur cet appareil. Pour la transférer vers un autre appareil, exportez-la ici puis importez-la là-bas. Attention : la version installée sur l\u2019écran d\u2019accueil a sa propre sauvegarde, distincte de celle de Safari.'
-      : 'La partie est enregistrée automatiquement dans le cloud, liée à votre compte : elle suit vos appareils. Une copie reste aussi dans ce navigateur.';
-    setText($('cloudInfo'), info);
-  }
-
-  function adopt(c, msg) {
-    S = c; wallSig = ''; conSig = ''; saveNow();
-    toast(msg);
-    refresh(true);
-  }
-
-  function cloudWrite(force) {
-    if (!cloud.ref || cloud.busy || (!cloud.ready && !force)) return Promise.resolve();
-    if (!force && cloud.lastEA === S.earnedAll && cloud.lastP === S.prestiges) return Promise.resolve();
-    cloud.busy = true;
-    var ea = S.earnedAll, p = S.prestiges;
-    return cloud.ref.set({ save: E.serialize(S), at: Date.now() }).then(function () {
-      cloud.lastEA = ea; cloud.lastP = p; cloud.busy = false; setCloud('ok');
-    }, function () { cloud.busy = false; setCloud('err'); });
-  }
-
-  function onCloudSnap(snap) {
-    var pending = snap.metadata && snap.metadata.hasPendingWrites;
-    if (pending) return;
-    var fromCache = !!(snap.metadata && snap.metadata.fromCache);
-    if (snap.exists) {
-      var data = snap.data() || {};
-      var c = E.load(data.save);
-      if (E.isAhead(c, S)) { adopt(c, 'Progression synchronisée depuis le cloud'); cloud.lastEA = c.earnedAll; cloud.lastP = c.prestiges; }
-      if (!fromCache) { cloud.ready = true; setCloud('ok'); }
-    } else if (!fromCache) {
-      cloud.ready = true; setCloud('ok');
-      cloudWrite(true);
-    }
-  }
-
-  function cloudInit() {
-    var use = window.claude && window.claude.use;
-    if (!use) { setCloud('off'); return; }
-    setCloud('wait');
-    Promise.all([use.call(window.claude, 'user'), use.call(window.claude, 'db')]).then(function (r) {
-      var user = r[0], db = r[1];
-      if (!user || !db) { setCloud('off'); return; }
-      return user.id().then(function (id) {
-        if (!id) { setCloud('off'); return; }
-        cloud.ref = db.doc('data/users/' + id + '/save');
-        cloud.ref.onSnapshot(onCloudSnap, function () { setCloud('err'); });
-      });
-    }).catch(function () { setCloud('off'); });
-  }
-
-  /* ---------- Événements ---------- */
-  function twoStep(btn, label, confirmLabel, action) {
-    var timer = 0;
-    btn.addEventListener('click', function () {
-      if (btn.classList.contains('confirm')) {
-        clearTimeout(timer); btn.classList.remove('confirm'); btn.textContent = label; action();
-      } else {
-        btn.classList.add('confirm'); btn.textContent = confirmLabel;
-        timer = setTimeout(function () { btn.classList.remove('confirm'); btn.textContent = label; }, 4000);
-      }
-    });
-  }
-
-  function showEnding() {
-    var en = S.end; if (!en) return;
-    var rows = [['Temps de jeu', fmtTime(en.playTime)], ['Migrations de campus', fmt(en.prestiges)], ['Gagné au total', fmt(en.earnedAll) + ' €'],
-      ['Succès obtenus', en.ach + ' / ' + E.ACHIEVEMENTS.length], ['Contrats remplis', fmt(en.contracts)], ['Incidents réglés', fmt(en.events)], ['Jobs lancés à la main', fmt(en.clicks)]];
-    var box = $('endStats'); box.innerHTML = '';
-    rows.forEach(function (r) { var d = mk('div', 'kv'); d.appendChild(mk('span', '', r[0])); d.appendChild(mk('b', 'num', r[1])); box.appendChild(d); });
-    $('endShare').textContent = 'Partager mon score'; $('ending').hidden = false; $('endBtn').focus();
-  }
-  function hideEnding() { $('ending').hidden = true; }
-  var TUTO_KEY = 'salle-blanche-tuto';
-  function showTuto() { $('tuto').hidden = false; $('tutoBtn').focus({ preventScroll: true }); $('tuto').querySelector('.endcard').scrollTop = 0; }
-  function hideTuto() { $('tuto').hidden = true; try { localStorage.setItem(TUTO_KEY, '1'); } catch (e) { /* stockage indisponible */ } }
-
-  function wire() {
-    var hzTimer = 0, hzb = $('hzBtn');
-    hzb.addEventListener('click', function () {
-      if (S.end) { showEnding(); return; }
-      if (hzb.classList.contains('confirm')) {
-        clearTimeout(hzTimer); hzb.classList.remove('confirm');
-        if (E.buyHorizon(S)) { saveNow(); cloudWrite(true); refresh(true); showEnding(); }
-      } else {
-        hzb.classList.add('confirm'); hzb.textContent = 'Confirmer : ' + fmt(E.HORIZON.cost) + ' €';
-        hzTimer = setTimeout(function () { hzb.classList.remove('confirm'); refresh(true); }, 4000);
-      }
-    });
-    $('endBtn').addEventListener('click', hideEnding);
-    $('tutoBtn').addEventListener('click', hideTuto);
-    $('helpBtn').addEventListener('click', showTuto);
-    $('tuto').addEventListener('click', function (ev) { if (ev.target === $('tuto')) hideTuto(); });
-    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { hideEnding(); hideTuto(); if (!$('news').hidden) hideNews(); } });
-    Array.prototype.forEach.call(document.querySelectorAll('.gi[data-ic]'), function (e) { e.innerHTML = I.svg(e.dataset.ic, 13); });
-    Array.prototype.forEach.call($('nav').children, function (b) {
-      b.querySelector('.ni').innerHTML = I.svg(b.dataset.ic, 22);
-      b.addEventListener('click', function () { showTab(b.dataset.tab); });
-    });
-    buildSeg('seg1'); buildSeg('seg2'); refreshSeg();
-    buildRows(); buildUps(); buildTogs(); buildMargin(); buildAch(); buildCon(); buildCampus();
-    var sb = $('sndBtn');
-    var sndUi = function () { sb.setAttribute('aria-pressed', String(!SND.muted())); sb.setAttribute('aria-label', SND.muted() ? 'Activer le son' : 'Couper le son'); };
-    sb.addEventListener('click', function () { SND.toggle(); sndUi(); SND.play('good'); });
-    sndUi();
-    $('shareBtn').addEventListener('click', function () { share($('shareMsg')); });
-    $('endShare').addEventListener('click', function () { share(this); });
-    $('ver').addEventListener('click', showNews);
-    $('newsBtn').addEventListener('click', hideNews);
-    $('news').addEventListener('click', function (ev) { if (ev.target === $('news')) hideNews(); });
-    $('warnGo').addEventListener('click', function () { showTab('infra'); });
-
-    $('job').addEventListener('click', function (e) {
-      var v = E.click(S);
-      SND.play('tick');
-      var f = mk('span', 'float num', '+' + fmt(v));
-      var r = this.getBoundingClientRect();
-      var x = e.clientX ? e.clientX - r.left : r.width / 2, y = e.clientY ? e.clientY - r.top : r.height / 2;
-      f.style.left = Math.max(8, Math.min(r.width - 60, x - 14)) + 'px'; f.style.top = (y - 10) + 'px';
-      this.appendChild(f); setTimeout(function () { f.remove(); }, 800);
-      refresh(false);
-    });
-    $('event').addEventListener('click', function () {
-      if (E.takeBoost(S)) { SND.play('good'); toast('Pic de demande : revenus ×' + E.BOOST_MULT + ' pendant ' + E.boostDuration(S) + ' s'); }
-      refresh(false);
-    });
-    $('incBtn').addEventListener('click', function () {
-      if (E.resolveIncident(S)) { SND.play('good'); toast('Incident réglé'); }
-      refresh(true);
-    });
-    $('incDeg').addEventListener('click', function () { if (E.degradeIncident(S)) toast('Mode dégradé activé'); refresh(true); });
-    $('incRisk').addEventListener('click', function () {
-      var r = E.riskIncident(S);
-      if (r === 'ok') { SND.play('good'); toast('Réparation réussie'); }
-      else if (r === 'fail') { SND.play('alert'); toast('Réparation ratée : l\u2019incident repart'); }
-      saveNow(); refresh(true);
-    });
-
-    var pb = $('pBtn'), pTimer = 0;
-    pb.addEventListener('click', function () {
-      if (!destSite) return;
-      if (!pb.classList.contains('confirm')) {
-        pb.classList.add('confirm'); setT(pb, 'Confirmer : la salle repart de zéro');
-        pTimer = setTimeout(function () { pb.classList.remove('confirm'); refresh(true); }, 4000);
-        return;
-      }
-      clearTimeout(pTimer); pb.classList.remove('confirm');
-      var g = E.prestige(S, destSite);
-      if (g) { destSite = null; wallSig = ''; conSig = ''; SND.play('good'); toast('Campus ' + E.SITES[S.site].name + ' : +' + g + ' Tier'); saveNow(); cloudWrite(true); showTab('salle'); }
-    });
-    $('bExport').addEventListener('click', function () {
-      var raw = E.serialize(S), box = $('saveBox');
-      box.value = raw; box.focus(); box.select();
-      var done = function (ok) { $('saveMsg').textContent = ok ? 'Sauvegarde copiée dans le presse-papiers.' : 'Copiez le texte ci-dessus pour conserver votre partie.'; };
-      try { navigator.clipboard.writeText(raw).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
-    });
-    $('bImport').addEventListener('click', function () {
-      var v = $('saveBox').value.trim();
-      if (!v) { $('saveMsg').textContent = 'Collez d\u2019abord une sauvegarde.'; return; }
-      try {
-        var o = JSON.parse(v);
-        if (!o || typeof o !== 'object' || typeof o.cash !== 'number') throw new Error('x');
-        S = E.load(v); wallSig = ''; conSig = ''; saveNow(); cloudWrite(true);
-        $('saveMsg').textContent = 'Sauvegarde importée.'; refresh(true);
-      } catch (e) { $('saveMsg').textContent = 'Sauvegarde illisible. Vérifiez que le texte est complet.'; }
-    });
-    twoStep($('bReset'), 'Tout effacer', 'Confirmer', function () {
-      S = E.newState(); wallSig = ''; conSig = ''; saveNow(); cloudWrite(true);
-      $('saveBox').value = ''; $('saveMsg').textContent = 'Partie réinitialisée.'; refresh(true);
-    });
-
-    document.addEventListener('visibilitychange', function () { if (document.hidden) { saveNow(); cloudWrite(false); } else lastT = Date.now(); });
-    window.addEventListener('pagehide', function () { saveNow(); cloudWrite(false); });
-  }
-
-  /* ---------- Boucle ---------- */
-  function handleMessages() {
-    E.drain(S).forEach(function (m) {
-      if (m.t === 'incident') SND.play('alert'); else if (m.t === 'offer') SND.play('ping'); else if (m.t === 'ach' || m.t === 'contract-done') SND.play('good');
-      if (m.t === 'ach') { var a = E.achById[m.id]; toast('Succès : ' + a.name + ' (+' + Math.round(E.ACH_BONUS * 100) + ' % de revenus)'); }
-      else if (m.t === 'incident') toast('Incident : ' + E.INCIDENTS[m.id].name);
-      else if (m.t === 'offer') toast('Pic de demande : touchez le bandeau');
-      else if (m.t === 'contract-done') toast('Contrat rempli : ' + m.client + ', +' + fmt(m.reward) + ' €');
-      else if (m.t === 'contract-fail') toast('Contrat perdu : ' + m.client);
-      else if (m.t === 'contract-offer') toast('Nouvelle offre dans Missions');
-    });
-  }
-
   function loop() {
-    var now = Date.now(), dt = (now - lastT) / 1000;
-    lastT = now;
-    if (document.hidden) return;   // onglet masqué ou écran verrouillé : le jeu est en pause
-    if (dt < 0) dt = 0;
-    if (dt > 10) {
-      // l'application était en pause (écran verrouillé, onglet masqué) : le temps ne compte pas
-    } else {
-      var d = E.tick(S, dt);
-      histIn -= dt;
-      if (histIn <= 0) { histIn = 4; sampleHistory(d); }
-    }
-    handleMessages();
-    pumpToast(dt);
-    saveIn -= dt; if (saveIn <= 0) { saveIn = 8; saveNow(); }
-    cloud.writeIn -= dt; if (cloud.writeIn <= 0) { cloud.writeIn = 30; cloudWrite(false); }
-    refresh(false);
-    chartIn -= dt;
-    if (tab === 'campus' && chartIn <= 0) { chartIn = 1; drawCharts(); }
+    const now = performance.now(), dt = Math.min(1, (now - last) / 1000); last = now;
+    if (document.hidden || sheet === 'intro' || sheet === 'ch2' || sheet === 'ch3' || sheet === 'ch4' || sheet === 'move' || sheet === 'open') return;   // le jeu s'arrête en arrière-plan et pendant les grands choix
+    E.tick(S, dt); messages(); render();
+    saveT += dt; if (saveT > 10) { saveT = 0; save(); stamp(); }
   }
+  document.addEventListener('visibilitychange', () => { last = performance.now(); if (document.hidden) { save(); stamp(); } else welcome(); }); window.addEventListener('pagehide', save); wide.addEventListener('change', () => { S && render(); });
 
-  function start(data) {
-    var h = window.claude && window.claude.hot;
-    S = data && data.save ? E.load(data.save) : loadLocal();
-    wire();
-    if (h && h.snapshot) h.snapshot(function () { return { save: E.serialize(S) }; });
-    lastT = Date.now();
-    try {
-      if (!localStorage.getItem(TUTO_KEY) && !(S.earnedAll > 0)) { showTuto(); localStorage.setItem(SEEN_KEY, VERSION); }
-      else if (localStorage.getItem(SEEN_KEY) !== VERSION) showNews();
-    } catch (e) { /* ignoré */ }
-    setCloud('off');
-    showTab('salle');
-    cloudInit();
-    setInterval(loop, 100);
-  }
-
-  var hot = window.claude && window.claude.hot;
-  if (hot && hot.ready) hot.ready(function (d) { start(d || {}); });
-  else start({});
+  let raw = null, o2 = null, old = 0, broken = false; try { raw = localStorage.getItem(KEY); o2 = localStorage.getItem(OLD); has2 = !!o2; old = E.legacyOf(JSON.parse(o2 || 'null')); } catch (e) { /* stockage indisponible */ }
+  if (raw) { try { S = E.load(raw); } catch (e) { broken = true; try { localStorage.setItem(KEY + '-illisible', raw); } catch (e2) { /* ignoré */ } } }
+  const fresh = !S; if (fresh) S = E.newState(); if (old > S.legacy) S.legacy = old;
+  setTab('home'); last = performance.now(); render(); if (fresh) openSheet('intro'); if (broken) toast('Sauvegarde illisible, mise de côté. Nouvelle partie.');
+  if (fresh) stamp(); else welcome();
+  setInterval(loop, 200);
 })();
