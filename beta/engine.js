@@ -63,7 +63,7 @@
     { id: 'rack2', ch: 2, rep: 3, name: 'Deuxième salle', eff: '+20 baies', cost: 30000, fx: { slots: 20 } },
     { id: 'isl1', ch: 2, rep: 4, name: 'Locaux techniques agrandis', eff: '+15 emplacements d\u2019énergie et de froid', cost: 40000, fx: { islots: 15 } },
     { id: 'virt', ch: 2, rep: 5, name: 'Virtualisation', eff: 'Capacité de tous les serveurs +25 %', cost: 80000, fx: { cap: 1.25 } },
-    { id: 'abren', ch: 2, rep: 5, name: 'Gestion de portefeuille', eff: 'Renouvelle deux fois les contrats standards honorés', cost: 60000, fx: { abCon: 1 } },
+    { id: 'abren', ch: 2, rep: 5, name: 'Renouvellement automatique', eff: 'Un contrat Standard réussi se re-signe tout seul, deux fois au maximum (réputation un peu réduite)', cost: 60000, fx: { abCon: 1 } },
     { id: 'ppa', ch: 2, rep: 6, name: 'Contrat énergie verte', eff: 'Facture \u221225 %, réseau 70 % moins carboné', cost: 150000, fx: { bill: 0.75, green: 0.3 } },
     { id: 'bulk', ch: 2, rep: 7, name: 'Achats groupés', eff: 'Équipements \u221212 %', cost: 220000, fx: { build: 0.88 } },
     { id: 'absrv', ch: 2, rep: 7, name: 'Autoscaling', eff: 'Achète et remplace les serveurs courants. La dernière génération reste à la main', cost: 250000, fx: { abSrv: 1 } },
