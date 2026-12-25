@@ -522,6 +522,15 @@
     }
     const opts = options(s, d), o = opts[0];
     const useful = o && o.gain > 0 && o.all / o.gain < 900;
+    // chapitre 1, dernière ligne droite : un achat n'aide que s'il se rembourse avant d'avoir réuni la somme
+    const cur = current(s);
+    if (cur && cur.id === 'o8' && s.cash < MOVE_COST && d.net > 0) {
+      const left = (MOVE_COST - s.cash) / d.net;
+      if (!(o && o.gain > 0 && o.all / o.gain < left)) {
+        const sign = s.offers.length && s.con.length < d.m.cslots;
+        return { k: 'save', lvl: 'good', title: 'Économisez pour le campus', text: 'Un serveur de plus retarderait le campus au lieu de l\u2019avancer.' + (sign ? ' Un contrat, en revanche, vous rapporterait davantage.' : ''), wait: left, tip: sign ? { act: 'tab', id: 'clients', label: 'Voir les clients' } : null };
+      }
+    }
     if (!useful && d.nsrv > 4) {
       const freeSlot = s.con.length < d.m.cslots && (s.ch > 1 || s.obj.o5);
       return { k: 'market', lvl: 'warn', title: 'Marché saturé', text: freeSlot ? 'Un serveur de plus se vendrait mal. Un contrat absorberait votre capacité et ferait monter la réputation.' : 'La réputation agrandit le marché : tenez vos contrats en cours, visez un niveau de service plus élevé.', tip: { act: 'tab', id: 'clients', label: 'Voir les clients' } };

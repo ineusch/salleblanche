@@ -1,7 +1,7 @@
 /* Salle Blanche 3 : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const E = window.Engine3, SND = window.Sound, VERSION = '3.0.0-b3', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';
+  const E = window.Engine3, SND = window.Sound, VERSION = '3.0.0-b4', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
   const wide = window.matchMedia('(min-width: 860px)');
   let S = null, D = null, tab = 'home', sub = 'srv', qty = 1, sheet = null, site = null, arm = null, saveMsg = '', shareMsg = '', hid = null, saveOk = true, box = '';
@@ -50,7 +50,14 @@
     const g = (id, name, need, has, m) => { const r = need / has; return btn('sheet', id, `<span class="r sp"><span>${name}</span><span class="n">${pctf(Math.min(9.99, r))}</span></span>${trk(r, r > 1 ? 'c' : r > 0.9 ? 'w' : '')}`, 'g', false, ` aria-label="${name} : ${kw(need)} sur ${kw(has)}, voir le détail"`); };
     return `<div class="r sp"><span class="r"><span class="brand">Salle Blanche</span>${btn('sheet', 'news', 'v' + VERSION, 'ver')}</span><span class="r"><span class="chip">${S.ch > 1 ? 'Réputation ' + D.L : 'Chapitre 1'}</span>${btn('sound', '', '♪', 'round', false, ` aria-pressed="${!SND.muted()}" aria-label="Son"`)}${btn('sheet', 'help', '?', 'round', false, ' aria-label="Aide"')}</span></div>
       <div class="r sp"><span class="n big">${eur(S.cash)}</span>${btn('sheet', 'net', `<span class="n ${D.net < 0 ? 'bad' : ''}">${D.net >= 0 ? '+' : ''}${eur(D.net)}/s</span>`, 'tapn', false, ' aria-label="Détail du revenu net"')}</div>
+      ${S.ch === 1 ? vGoal() : ''}
       <div class="gs">${g('power', 'Énergie', D.kw, D.supply)}${g('cool', 'Froid', D.kw, D.cool)}${btn('sheet', 'racks', `<span class="r sp"><span>Baies</span><span class="n">${Math.min(D.m.slots, Math.ceil(D.racks - 1e-6))}/${D.m.slots}</span></span>${trk(D.racks / D.m.slots, 'w0')}`, 'g')}</div>`;
+  }
+
+  // cap du chapitre 1, visible dans tous les onglets
+  function vGoal() {
+    const r = Math.min(1, S.cash / E.MOVE_COST);
+    return `<div class="goal"><div class="r sp sm"><span>Objectif : <b>${eur(E.MOVE_COST)}</b> pour le campus</span><span class="n">${r >= 1 ? 'atteint' : D.net > 0 ? 'dans ' + dur((E.MOVE_COST - S.cash) / D.net) : pct(r)}</span></div>${trk(r)}</div>`;
   }
 
   /* ---------- Pilotage ---------- */
@@ -62,7 +69,7 @@
       const t = adv.tip, c = t && t.cost, cls = adv.lvl === 'bad' ? 'bad' : adv.lvl === 'warn' ? 'warn' : adv.lvl === 'good' ? 'goodk' : '';
       h += `<section class="card ${cls}"><h2>${adv.lvl === 'good' ? 'La suite' : 'Ce qui vous freine'}</h2><div class="st"><h3>${esc(adv.title)}</h3></div><p class="sm mut">${esc(adv.text)}</p>${t ? btn(t.act === 'tab' ? 'go' : t.act, t.id, `<span>${esc(t.label)}</span>${c != null ? `<span class="n">${c > S.cash && D.net > 0 ? 'dans ' + dur((c - S.cash) / D.net) : eur(c)}</span>` : ''}`, 'b k', c != null && c > S.cash) : ''}</section>`;
     }
-    if (o && !gate) {
+    if (o && !gate && o.id !== 'o8') {   // o8 est déjà affiché dans l'en-tête
       const p = o.p(S, D), r = Math.max(0, p[0] / p[1]), f = o.time ? dur : (o.gate ? eur : v => fmt(Math.floor(v * 10) / 10));
       h += `<section class="card"><h2>Prochain objectif</h2><div class="r sp"><h3>${o.name}</h3><span class="n sm">${o.id === 'c8' ? pctf(r) : f(Math.min(p[0], p[1])) + (o.gate ? '' : ' / ' + f(p[1]))}</span></div>${trk(r)}<p class="sm mut" style="margin-top:8px">${o.tip}</p></section>`;
     }
@@ -244,14 +251,14 @@
       b = '<p class="sm mut">Ce choix vaut pour tout le chapitre 2. Vos recherches et votre réputation vous suivent.</p>' + ['paris', 'norway', 'andalusia'].map(x => btn('site', x, `<b>${E.SITES[x].name}</b><p class="sm good">${E.SITES[x].plus}</p><p class="sm bad">${E.SITES[x].minus}</p>`, 'site', false, ` aria-pressed="${site === x}"`)).join('') + btn('move', '', site ? 'Construire : ' + E.SITES[site].name : 'Choisissez un site', 'b k c', !site);
     } else if (k === 'intro') {
       t = 'Salle Blanche 3'; close = 'Commencer';
-      b = `<p>Vous reprenez une salle de serveurs presque vide. À vous d\u2019en faire un opérateur reconnu.</p><ul><li><b>Suivez le pilotage.</b> Il dit ce qui vous freine et propose un geste.</li><li><b>Touchez un chiffre</b> de l\u2019en-tête pour savoir d\u2019où il vient.</li><li><b>Le jeu s\u2019arrête quand vous le fermez.</b> Rien ne se gagne ni ne se perd pendant votre absence.</li></ul>${S.legacy ? `<p class="good">Trophée ${LEG[S.legacy]} pour votre partie 2.x : +${S.legacy * 2}\u00a0% sur tous vos prix.</p>` : ''}<p class="sm mut">Bêta : chapitres 1 et 2. Sur iPhone et iPad, ajoutez la page à l\u2019écran d\u2019accueil avant de commencer : cette icône a sa propre sauvegarde.</p>`;
+      b = `<p>Vous reprenez une salle de serveurs presque vide. À vous d\u2019en faire un opérateur reconnu.</p><ul><li><b>Premier cap : réunir 20\u00a0000\u00a0€</b> pour ouvrir un campus. Sans limite de temps, mais chaque achat se paie sur cette somme.</li><li><b>Suivez le pilotage.</b> Il dit ce qui vous freine et propose un geste.</li><li><b>Touchez un chiffre</b> de l\u2019en-tête pour savoir d\u2019où il vient.</li><li><b>Le jeu s\u2019arrête quand vous le fermez.</b> Rien ne se gagne ni ne se perd pendant votre absence.</li></ul>${S.legacy ? `<p class="good">Trophée ${LEG[S.legacy]} pour votre partie 2.x : +${S.legacy * 2}\u00a0% sur tous vos prix.</p>` : ''}<p class="sm mut">Bêta : chapitres 1 et 2. Sur iPhone et iPad, ajoutez la page à l\u2019écran d\u2019accueil avant de commencer : cette icône a sa propre sauvegarde.</p>`;
     } else if (k === 'ch2') {
       t = 'Chapitre 2 : les clients';
       b = `<ul><li><b>Quatre types de charge.</b> Web, stockage, IA et calcul scientifique ont chacun leurs serveurs et leur marché.</li><li><b>Un niveau de service à promettre.</b> Critique paie bien plus, mais une seule panne non absorbée suffit à tout perdre.</li><li><b>La redondance.</b> Une réserve d\u2019énergie et de froid absorbe les pannes. Réparer prend 12 secondes : trop long pour un contrat critique.</li><li><b>La réputation</b> agrandit vos marchés et débloque la suite.</li></ul>`;
     } else if (k === 'help') {
       t = 'Comment jouer'; b = `<ul><li><b>Vendre :</b> les contrats d\u2019abord, le reste part au marché libre.</li><li><b>Alimenter et refroidir :</b> si l\u2019une des deux jauges dépasse 100\u00a0%, tout ralentit.</li><li><b>Prévoir une réserve :</b> elle absorbe les pannes et protège les contrats exigeants.</li><li><b>Diversifier :</b> un marché saturé achète de moins en moins cher.</li><li><b>Progresser :</b> contrats honorés et pannes absorbées font monter la réputation.</li></ul>`;
     } else if (k === 'news') {
-      t = 'Version 3.0, bêta 3'; b = `<h3>Bêta 3</h3><ul><li>Le message d\u2019une panne absorbée ou déjà traitée peut être masqué. Il revient si la panne s\u2019aggrave.</li></ul><h3>Bêta 2</h3><ul><li>La répartition de votre capacité est chiffrée sous chaque barre.</li></ul><h3>Bêta 1</h3><ul><li>Chapitres 1 et 2, écran de pilotage, quatre types de charge.</li><li>Contrats à niveau de service, redondance, réputation, maîtrise, doctrines.</li><li>Mise en page iPad et Mac.</li></ul><p class="sm mut">La version 2.4 reste disponible à l\u2019adresse habituelle, avec sa propre sauvegarde.</p>`;
+      t = 'Version 3.0, bêta 4'; b = `<h3>Bêta 4</h3><ul><li>Chapitre 1 : l\u2019objectif des 20\u00a0000\u00a0€ reste affiché en haut de l\u2019écran.</li><li>Quand un achat vous éloignerait du campus, le pilotage conseille d\u2019économiser.</li></ul><h3>Bêta 3</h3><ul><li>Le message d\u2019une panne absorbée ou déjà traitée peut être masqué. Il revient si la panne s\u2019aggrave.</li></ul><h3>Bêta 2</h3><ul><li>La répartition de votre capacité est chiffrée sous chaque barre.</li></ul><h3>Bêta 1</h3><ul><li>Chapitres 1 et 2, écran de pilotage, quatre types de charge.</li><li>Contrats à niveau de service, redondance, réputation, maîtrise, doctrines.</li><li>Mise en page iPad et Mac.</li></ul><p class="sm mut">La version 2.4 reste disponible à l\u2019adresse habituelle, avec sa propre sauvegarde.</p>`;
     } else if (k === 'end') {
       const e = S.done; t = 'Le deuxième campus est financé'; close = 'Continuer à jouer';
       b = `<p class="mut">Vous avez terminé la bêta. Le réseau de campus arrive au chapitre 3.</p>` + kv('Temps de jeu', dur(e.play)) + kv('Contrats honorés', e.honored) + kv('Contrats perdus', e.lost) + kv('Pannes absorbées', e.absorbed) + kv('Contrats critiques', e.crit) + kv('Total gagné', eur(e.earned)) + btn('share', '', 'Partager mon score', 'b o c') + `<p class="sm mut">${esc(shareMsg)}</p>`;
