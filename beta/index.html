@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Salle Blanche 3 (bêta)</title>
+<meta name="theme-color" content="#14202b">
+<meta name="robots" content="noindex">
+<meta name="description" content="Salle Blanche 3, bêta : un jeu de gestion de data center.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Salle Blanche 3">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css?v=3.0.0-b1">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top" id="top"></header>
+  <main class="home" id="home" aria-label="Pilotage"></main>
+  <main class="view" id="view"></main>
+  <div id="alert" aria-live="polite"></div>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<div id="modal"></div>
+<script src="icons.js?v=3.0.0-b1"></script>
+<script src="sound.js?v=3.0.0-b1"></script>
+<script src="engine.js?v=3.0.0-b1"></script>
+<script src="ui.js?v=3.0.0-b1"></script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});</script>
+</body>
+</html>
