@@ -22,7 +22,11 @@
     { id: 'ia3', f: 'ia', gen: 3, name: 'Usine à modèles', cost: 2600000, cap: 8000, kw: 7000, ch: 2, rep: 16 },
     { id: 'sci1', f: 'sci', gen: 1, name: 'Nœud HPC', cost: 700, cap: 12, kw: 12, ch: 2, rep: 0 },
     { id: 'sci2', f: 'sci', gen: 2, name: 'Supercalculateur', cost: 36000, cap: 290, kw: 220, ch: 2, rep: 9 },
-    { id: 'sci3', f: 'sci', gen: 3, name: 'Baie exascale', cost: 2000000, cap: 7000, kw: 4200, ch: 2, rep: 17 }
+    { id: 'sci3', f: 'sci', gen: 3, name: 'Baie exascale', cost: 2000000, cap: 7000, kw: 4200, ch: 2, rep: 17 },
+    { id: 'web5', f: 'web', gen: 5, name: 'Maillage périphérique', cost: 90000000, cap: 80000, kw: 26000, ch: 3, rep: 18 },
+    { id: 'sto4', f: 'sto', gen: 4, name: 'Coffre holographique', cost: 100000000, cap: 160000, kw: 14000, ch: 3, rep: 20 },
+    { id: 'ia4', f: 'ia', gen: 4, name: 'Grappe neuromorphique', cost: 170000000, cap: 100000, kw: 62000, ch: 3, rep: 22 },
+    { id: 'sci4', f: 'sci', gen: 4, name: 'Module quantique', cost: 150000000, cap: 88000, kw: 38000, ch: 3, rep: 24 }
   ];
   // carbon : part carbonée (null = dépend du réseau local) ; price : prix relatif de l'électricité produite
   const INFRA = [
@@ -31,11 +35,13 @@
     { id: 'pw3', g: 'power', name: 'Poste haute tension', cost: 24000, kw: 900, carbon: null, price: 0.9, rep: 4 },
     { id: 'pw4', g: 'power', name: 'Turbine à gaz', cost: 230000, kw: 10000, carbon: 1, price: 0.5, rep: 9 },
     { id: 'pw5', g: 'power', name: 'Mini-réacteur SMR', cost: 5000000, kw: 90000, carbon: 0.03, price: 0.6, rep: 14 },
+    { id: 'pw6', g: 'power', name: 'Parc éolien en mer', cost: 60000000, kw: 1100000, carbon: 0, price: 0.45, rep: 18 },
     { id: 'cl1', g: 'cool', name: 'Ventilateurs', cost: 30, kw: 5, ovh: 0.6, rep: 0 },
     { id: 'cl2', g: 'cool', name: 'Climatisation de salle', cost: 800, kw: 60, ovh: 0.5, rep: 0, earned: 400 },
     { id: 'cl3', g: 'cool', name: 'Free cooling', cost: 21000, kw: 900, ovh: 0.2, rep: 4 },
     { id: 'cl4', g: 'cool', name: 'Refroidissement liquide', cost: 260000, kw: 10000, ovh: 0.12, rep: 9 },
-    { id: 'cl5', g: 'cool', name: 'Immersion diphasique', cost: 4500000, kw: 80000, ovh: 0.05, rep: 14 }
+    { id: 'cl5', g: 'cool', name: 'Immersion diphasique', cost: 4500000, kw: 80000, ovh: 0.05, rep: 14 },
+    { id: 'cl6', g: 'cool', name: 'Boucle géothermique', cost: 55000000, kw: 1000000, ovh: 0.04, rep: 18 }
   ];
   const GROW = 1.10, GROW_I = 1.10;
   const byId = {};
@@ -44,9 +50,11 @@
 
   const SITES = {
     home: { name: 'Salle d\u2019origine', desc: '', grid: 0.4, bill: 1, slots: 1, cool: 1, solar: 1, con: 1, heat: 1, pue: 1 },
-    paris: { name: 'Paris', plus: 'Énergie nucléaire peu chère et décarbonée. Contrats +15 %.', minus: 'Foncier cher : 15 % de baies en moins.', grid: 0.05, bill: 0.7, slots: 0.85, cool: 1, solar: 1, con: 1.15, heat: 1, pue: 1 },
-    norway: { name: 'Norvège', plus: 'Hydroélectricité propre, froid naturel +40 %, canicules rares.', minus: 'Loin des clients : contrats \u221212 %.', grid: 0.03, bill: 0.8, slots: 1, cool: 1.4, solar: 0.5, con: 0.88, heat: 0.3, pue: 0.6 },
-    andalusia: { name: 'Andalousie', plus: 'Solaire ×3 et grands terrains : +20 % de baies.', minus: 'Pannes de froid trois fois plus fréquentes.', grid: 0.35, bill: 1, slots: 1.2, cool: 1, solar: 3, con: 1, heat: 3, pue: 1.2 }
+    paris: { name: 'Paris', plus: 'Énergie nucléaire peu chère et décarbonée. Contrats +15 %.', minus: 'Foncier cher : 15 % de baies en moins.', grid: 0.05, bill: 0.7, slots: 0.85, cool: 1, solar: 1, con: 1.15, heat: 1, pue: 1, dem: { web: 1.4, sto: 1, ia: 1, sci: 1.2 } },
+    norway: { name: 'Norvège', plus: 'Hydroélectricité propre, froid naturel +40 %, canicules rares.', minus: 'Loin des clients : contrats \u221212 %.', grid: 0.03, bill: 0.8, slots: 1, cool: 1.4, solar: 0.5, con: 0.88, heat: 0.3, pue: 0.6, dem: { web: 0.8, sto: 1, ia: 1.6, sci: 1.4 } },
+    andalusia: { name: 'Andalousie', plus: 'Solaire ×3 et grands terrains : +20 % de baies.', minus: 'Pannes de froid trois fois plus fréquentes.', grid: 0.35, bill: 1, slots: 1.2, cool: 1, solar: 3, con: 1, heat: 3, pue: 1.2, dem: { web: 1.2, sto: 1.7, ia: 1, sci: 0.8 } },
+    singapore: { name: 'Singapour', ch: 3, plus: 'Marché géant : demande +50 % en Web et en IA. Contrats +10 %.', minus: 'Un quart de baies en moins, électricité chère et carbonée, canicules fréquentes.', grid: 0.6, bill: 1.5, slots: 0.75, cool: 0.85, solar: 1.2, con: 1.1, heat: 2, pue: 1.4, dem: { web: 1.9, sto: 1.2, ia: 1.9, sci: 1 } },
+    quebec: { name: 'Québec', ch: 3, plus: 'Hydroélectricité abondante, grands terrains : +15 % de baies. Science et stockage recherchés.', minus: 'Peu de demande Web et IA sur place.', grid: 0.02, bill: 0.6, slots: 1.15, cool: 1.25, solar: 0.7, con: 1, heat: 0.4, pue: 0.7, dem: { web: 0.7, sto: 1.6, ia: 0.8, sci: 1.9 } }
   };
 
   // alt : recherche concurrente. Choisir l'une ferme l'autre.
@@ -77,16 +85,39 @@
     { id: 'expert', ch: 2, rep: 13, alt: 'indus', doc: 'Modèle d\u2019équipe', name: 'Équipes expertes', eff: 'Maîtrise acquise 75 % plus vite', cost: 8000000, fx: { xp: 1.75 } },
     { id: 'indus', ch: 2, rep: 13, alt: 'expert', doc: 'Modèle d\u2019équipe', name: 'Industrialisation', eff: 'Équipements \u221220 %', cost: 8000000, fx: { build: 0.8 } },
     { id: 'rack4', ch: 2, rep: 15, name: 'Bâtiment B', eff: '+40 baies', cost: 25000000, fx: { slots: 40 } },
-    { id: 'opt', ch: 2, rep: 16, name: 'Interconnexion optique', eff: 'Capacité de tous les serveurs +40 %', cost: 50000000, fx: { cap: 1.4 } }
+    { id: 'opt', ch: 2, rep: 16, name: 'Interconnexion optique', eff: 'Capacité de tous les serveurs +40 %', cost: 50000000, fx: { cap: 1.4 } },
+    { id: 'relay', ch: 3, rep: 14, name: 'Interconnexion des campus', eff: 'Un contrat à court de capacité est secouru par la capacité libre des autres campus. Débloque le niveau Continuité et les exercices de bascule', cost: 20000000, fx: { relay: 1 } },
+    { id: 'abgen', ch: 3, rep: 14, name: 'Autoscaling complet', eff: 'L\u2019autoscaling achète aussi la dernière génération, sur tous les campus', cost: 60000000, fx: { abGen: 1 } },
+    { id: 'isl3', ch: 3, rep: 15, name: 'Énergie mutualisée', eff: '+20 emplacements d\u2019énergie et de froid par campus', cost: 90000000, fx: { islots: 20 } },
+    { id: 'deep', ch: 3, rep: 16, alt: 'wide', doc: 'Stratégie de réseau', name: 'Campus spécialisés', eff: 'Le bonus de vocation passe de 35 à 70 %', cost: 200000000, fx: { voc: 0.35 } },
+    { id: 'wide', ch: 3, rep: 16, alt: 'deep', doc: 'Stratégie de réseau', name: 'Présence mondiale', eff: 'Clients placés sur leur site préféré : +50 % au lieu de +25 %', cost: 200000000, fx: { pref: 0.25 } },
+    { id: 'con6', ch: 3, rep: 19, name: 'Bureau international', eff: '1 contrat simultané de plus', cost: 1500000000, fx: { cslots: 1 } },
+    { id: 'cool3', ch: 3, rep: 20, name: 'Chaleur revendue en ville', eff: 'Refroidissement +30 %, facture \u221220 %', cost: 3000000000, fx: { cool: 1.3, bill: 0.8 } },
+    { id: 'cap3', ch: 3, rep: 21, name: 'Ordonnanceur global', eff: 'Capacité de tous les serveurs +35 %', cost: 9000000000, fx: { cap: 1.35 } },
+    { id: 'depth3', ch: 3, rep: 23, name: 'Réseau de partenaires', eff: 'Marché libre 30 % plus profond partout', cost: 30000000000, fx: { depth: 1.3 } }
+  ];
+  /* Grands chantiers : la fin de chaque chapitre se paie par tranches, et chaque tranche rapporte tout de suite. */
+  const WORKS = [
+    { id: 'w1a', ch: 1, name: 'Étude commerciale', eff: 'Contrats payés 15 % de plus', cost: 2500, fx: { con: 1.15 } },
+    { id: 'w1b', ch: 1, name: 'Réservation du terrain', eff: 'Deux jobs automatiques de plus par seconde', cost: 4500, fx: { job: 2 } },
+    { id: 'w1c', ch: 1, name: 'Permis de construire', eff: 'Marché libre 15 % plus profond', cost: 8000, fx: { depth: 1.15 } },
+    { id: 'w2a', ch: 2, rep: 9, name: 'Terrain du deuxième campus', eff: 'Contrats payés 10 % de plus', cost: 25000000, fx: { con: 1.1 } },
+    { id: 'w2b', ch: 2, rep: 11, name: 'Raccordement électrique', eff: 'Facture d\u2019électricité \u221220 %', cost: 75000000, fx: { bill: 0.8 } },
+    { id: 'w2c', ch: 2, rep: 13, name: 'Gros \u0153uvre', eff: 'Marché libre 15 % plus profond', cost: 200000000, fx: { depth: 1.15 } },
+    { id: 'w3a', ch: 3, rep: 19, name: 'Câble sous-marin', eff: 'Marché libre 20 % plus profond partout', cost: 5000000000, fx: { depth: 1.2 } },
+    { id: 'w3b', ch: 3, rep: 22, name: 'Salle de crise', eff: 'Pannes 30 % moins graves', cost: 15000000000, fx: { sev: 0.7 } },
+    { id: 'w3c', ch: 3, rep: 25, name: 'Agences régionales', eff: '1 contrat simultané de plus', cost: 35000000000, fx: { cslots: 1 } },
+    { id: 'w3d', ch: 3, rep: 27, name: 'Centre de pilotage mondial', eff: 'Capacité de tous les serveurs +20 %', cost: 80000000000, fx: { cap: 1.2 } }
   ];
   const resById = {};
-  RES.forEach(r => { resById[r.id] = r; });
+  RES.concat(WORKS).forEach(r => { resById[r.id] = r; });
 
   /* Niveaux de service : plus c'est exigeant, mieux c'est payé, et plus une panne coûte cher. */
   const SLA = {
     std: { name: 'Standard', target: 0.88, pay: 1, pen: 60, rep: 1, loss: 1 },
     pre: { name: 'Premium', target: 0.95, pay: 1.3, pen: 180, rep: 1.5, loss: 3 },
-    cri: { name: 'Critique', target: 0.985, pay: 1.7, pen: 400, rep: 2.2, loss: 7 }
+    cri: { name: 'Critique', target: 0.985, pay: 1.7, pen: 400, rep: 2.2, loss: 7 },
+    geo: { name: 'Continuité', target: 0.997, pay: 2.2, pen: 600, rep: 2.6, loss: 10 }
   };
   const CLIENTS = {
     web: ['Billetterie Entracte', 'Boutique Mirabelle', 'Presse du Matin', 'Voyages Azimut', 'Radio Tangente'],
@@ -98,11 +129,14 @@
     power: { name: 'Panne d\u2019énergie', icon: 'grid', fix: 'Groupes électrogènes' },
     cool: { name: 'Panne de froid', icon: 'heat', fix: 'Refroidissement d\u2019urgence' },
     srv: { name: 'Panne de serveurs', icon: 'warn', fix: 'Intervention sur site' },
-    cyber: { name: 'Cyberattaque', icon: 'cyber', fix: 'Isolement et restauration' }
+    cyber: { name: 'Cyberattaque', icon: 'cyber', fix: 'Isolement et restauration' },
+    drill: { name: 'Exercice de bascule', icon: 'grid', fix: '' },
+    test: { name: 'Test de résilience', icon: 'grid', fix: '' }
   };
   const REPAIR_T = 12, RISK_PRICE = 0.35, RISK_ODDS = 0.6, GREEN_MIN = 0.8, ECO_MIN = 0.7;
   const KWP = 0.05, UPKEEP = 0.012, BASE_KW = 8, MAX_MAST = 50;
-  const FINAL = { cost: 3e8, rep: 14 };
+  const FINAL = { rep: 14 }, FINAL3 = { rep: 28 };
+  const MAX_CAMP = 3, CAMP_REP = 18, CAMP_COST = 2e9, VOC = 0.35, PREF = 0.25, DRILL_T = 25, DRILL_WAIT = 300, DRILL_REP = 2, TEST_SEV = 0.4;
   const MOVE_COST = 15000;
 
   function newState() {
@@ -111,7 +145,7 @@
       mast: {}, obj: {}, con: [], offers: [], offerIn: 20, seq: 0, inc: null, evIn: 100, surge: null,
       mkt: { web: 1, sto: 1, ia: 1, sci: 1 }, tr: { web: 0, sto: 0, ia: 0, sci: 0 }, mktIn: 20,
       auto: { inf: true, srv: true, con: true, green: false, margin: 0.2 }, autoT: 0, legacy: 0, ach: {},
-      st: { honored: 0, lost: 0, absorbed: 0, handled: 0, crit: 0, cascades: 0, green: 0 }, done: null, hist: [], histIn: 0
+      st: { honored: 0, lost: 0, absorbed: 0, handled: 0, crit: 0, cascades: 0, green: 0, geo: 0, greenNet: 0, relayed: 0, drills: 0 }, done: null, camps: null, cur: 0, voc: null, chon: 0, drillIn: 0, dr: 0, hist: [], histIn: 0
     };
   }
 
@@ -135,13 +169,13 @@
   }
 
   function mults(s) {
-    const m = { cap: 1, fam: { web: 1, sto: 1, ia: 1, sci: 1 }, kw: 1, cool: 1, bill: 1, build: 1, depth: 1, con: 1, sev: 1, xp: 1, green: 1, job: 0, cslots: s.ch > 1 ? 3 : 1, slots: s.ch > 1 ? 40 : 20, islots: s.ch > 1 ? 30 : 20, abInf: 0, abSrv: 0, sales: 0 };
+    const m = { cap: 1, fam: { web: 1, sto: 1, ia: 1, sci: 1 }, kw: 1, cool: 1, bill: 1, build: 1, depth: 1, con: 1, sev: 1, xp: 1, green: 1, job: 0, cslots: s.ch > 1 ? 3 : 1, slots: s.ch > 1 ? 40 : 20, islots: s.ch > 1 ? 30 : 20, abInf: 0, abSrv: 0, abGen: 0, sales: 0, relay: 0, voc: 0, pref: 0 };
     for (const id in s.ups) {
       const r = resById[id]; if (!r || !s.ups[id]) continue;
       for (const k in r.fx) {
         const v = r.fx[k];
         if (k === 'fam') for (const f in v) m.fam[f] *= v[f];
-        else if (k === 'job' || k === 'sales' || k === 'cslots' || k === 'slots' || k === 'islots' || k[0] === 'a') m[k] += v;
+        else if (k === 'job' || k === 'sales' || k === 'relay' || k === 'voc' || k === 'pref' || k === 'cslots' || k === 'slots' || k === 'islots' || k[0] === 'a') m[k] += v;
         else m[k] *= v;
       }
     }
@@ -149,17 +183,52 @@
     if (s.ch > 1 && s.ups.rack1) m.slots -= 12;       // l'agrandissement de l'ancienne salle ne suit pas
     m.slots = Math.round(m.slots * st.slots); m.cool *= st.cool; m.con *= st.con; m.bill *= st.bill;
     m.grid = st.grid * m.green;
+    if (s.camps) m.cslots += s.camps.length - 1;
+    if (s.voc) m.fam[s.voc] *= 1 + VOC + m.voc;
     return m;
   }
 
-  function depthOf(s, f, m) { return 60 * Math.pow(1.45, repLevel(s)) * (m || mults(s)).depth * (s.surge && s.surge.f === f ? 2 : 1); }
+  function depthOf(s, f, m) { return 60 * Math.pow(1.45, repLevel(s)) * (m || mults(s)).depth * (s.surge && s.surge.f === f ? 2 : 1) * (s.camps ? SITES[s.site].dem[f] : 1); }
   const famOpen = (s, f) => s.ch > 1 || f === 'web';
   function unlocked(s, b, L) {
     if (b.g === 'srv' && b.ch > s.ch) return false;
     return (L == null ? repLevel(s) : L) >= b.rep && (!b.earned || s.earned >= b.earned);
   }
 
-  function derive(s, m) {
+  /* ---------- Réseau : s porte le campus affiché, les autres sont rangés dans s.camps ---------- */
+  const FK = ['site', 'owned', 'inc', 'evIn', 'con', 'voc', 'chon', 'drillIn', 'dr'];
+  function sync(s) { if (s.camps) { const c = s.camps[s.cur]; FK.forEach(k => { c[k] = s[k]; }); } }
+  function focus(s, i) {
+    if (!s.camps || i === s.cur || !s.camps[i]) return false;
+    sync(s); s.cur = i; const n = s.camps[i]; FK.forEach(k => { s[k] = n[k]; }); return true;
+  }
+  function each(s, fn) {
+    if (!s.camps) { fn(0); return; }
+    const k = s.cur; for (let i = 0; i < s.camps.length; i++) { focus(s, i); fn(i); } focus(s, k);
+  }
+  function conAll(s) { if (!s.camps) return s.con.length; let n = 0; s.camps.forEach((c, i) => { n += (i === s.cur ? s.con : c.con).length; }); return n; }
+  // État de chaque campus, relais compris : la capacité libre des uns couvre le manque des autres
+  function network(s) {
+    const ms = [], ds = [], sh = []; each(s, i => { ms[i] = mults(s); ds[i] = base(s, ms[i]); });
+    if (!s.camps || !ms[0].relay) return ds;
+    const net = ds.map(() => null); let any = false;
+    each(s, i => { if (!s.con.some(c => ds[i].ratio[c.id] < 0.999)) return; const n = {}; s.con.forEach(c => { for (const f in c.need) n[f] = (n[f] || 0) + c.need[f]; }); sh[i] = n; });
+    sh.forEach((n, i) => { if (!n) return; for (const f in n) {
+      let miss = n[f] - ds[i].avail[f];
+      for (let j = 0; j < ds.length && miss > 1e-6; j++) {
+        if (j === i || sh[j]) continue;
+        const free = ds[j].avail[f] - ds[j].res[f] - (net[j] && net[j].give[f] || 0), x = Math.min(miss, free); if (!(x > 1e-6)) continue;
+        net[i] = net[i] || { help: {}, give: {} }; net[j] = net[j] || { help: {}, give: {} };
+        net[i].help[f] = (net[i].help[f] || 0) + x; net[j].give[f] = (net[j].give[f] || 0) + x; miss -= x; any = true;
+      }
+    } });
+    if (any) each(s, i => { if (net[i]) ds[i] = base(s, ms[i], net[i]); });
+    return ds;
+  }
+  function derive(s, m) { return s.camps ? network(s)[s.cur] : base(s, m); }
+  const sum = (ds, k) => ds.reduce((a, d) => a + d[k], 0);
+
+  function base(s, m, net) {
     m = m || mults(s);
     const st = SITES[s.site], raw = { web: 0, sto: 0, ia: 0, sci: 0 };
     let kw = 0, racks = 0, nsrv = 0;
@@ -178,14 +247,15 @@
     const rawSupply = supply, rawCool = cool, inc = s.inc;
     const soft = inc && inc.mode === 'deg' ? 0.5 : 1;
     if (inc) {
+      if (inc.id === 'test') { supply *= 1 - inc.sev; cool *= 1 - inc.sev; }
       if (inc.id === 'power' || inc.casc) supply *= 1 - inc.sev * soft * (inc.id === 'power' ? 1 : 0.5);
       if (inc.id === 'cool' || inc.casc) cool *= 1 - inc.sev * soft * (inc.id === 'cool' ? 1 : 0.5);
     }
     const eff = kw > 0 ? Math.min(1, supply / kw, cool / kw) : 1;
     const cap = {}, avail = {};
-    for (const f of FAM) { cap[f] = raw[f]; avail[f] = raw[f] * eff * (inc && inc.id === 'srv' && inc.f === f ? 1 - inc.sev * soft : 1); }
+    for (const f of FAM) { cap[f] = raw[f]; avail[f] = raw[f] * eff * (inc && inc.id === 'srv' && inc.f === f ? 1 - inc.sev * soft : 1) * (inc && inc.id === 'drill' ? 0 : 1); if (net) avail[f] += (net.help[f] || 0) - (net.give[f] || 0); }
     // Contrats servis en premier, les plus exigeants d'abord
-    const order = { cri: 0, pre: 1, std: 2 }, res = { web: 0, sto: 0, ia: 0, sci: 0 }, ratio = {};
+    const order = { geo: -1, cri: 0, pre: 1, std: 2 }, res = { web: 0, sto: 0, ia: 0, sci: 0 }, ratio = {};
     let conRev = 0;
     s.con.slice().sort((a, b) => order[a.lvl] - order[b.lvl] || a.id - b.id).forEach(c => {
       let r = 1;
@@ -209,7 +279,7 @@
     const bill = kw * eff * KWP * priceMix * pue / 1.5 * m.bill;
     const upkeep = (supply + cool > 2 * BASE_KW * m.cool ? (rawSupply + rawCool) * UPKEEP * 0.5 : 0);
     const revenue = conRev + spotRev;
-    return { m, L: repLevel(s), kw, racks, nsrv, np, nc, supply, cool, rawSupply, rawCool, eff, cap, avail, res, ratio, spot, conRev, spotRev, revenue, bill, upkeep, net: revenue - bill - upkeep, green, label, pue, bonus,
+    return { m, net0: net || null, helped: !!(net && Object.keys(net.help).length), L: repLevel(s), kw, racks, nsrv, np, nc, supply, cool, rawSupply, rawCool, eff, cap, avail, res, ratio, spot, conRev, spotRev, revenue, bill, upkeep, net: revenue - bill - upkeep, green, label, pue, bonus,
       mp: kw > 0 ? rawSupply / kw - 1 : 9, mc: kw > 0 ? rawCool / kw - 1 : 9 };
   }
 
@@ -265,19 +335,19 @@
   }
   function options(s, d) {
     const out = [], ip = infraPrice(s, 'power', d.m) + infraPrice(s, 'cool', d.m), sv = s.inc; s.inc = null;
-    const base = derive(s, d.m), shadow = Object.assign({}, s, { owned: Object.assign({}, s.owned, { pw5: 1e6, cl5: 1e6 }) });
-    const ref = derive(shadow, d.m), val = x => x.conRev + x.spotRev - x.kw * KWP * 0.7;
+    const now = base(s, d.m), shadow = Object.assign({}, s, { owned: Object.assign({}, s.owned, { pw5: 1e6, cl5: 1e6 }) });
+    const ref = base(shadow, d.m), val = x => x.conRev + x.spotRev - x.kw * KWP * 0.7;
     for (const b of SERVERS) {
       if (!unlocked(s, b, d.L)) continue;
       const add = (kind, c, from) => {
         shadow.owned[b.id] = (shadow.owned[b.id] || 0) + 1; if (from) shadow.owned[from.id]--;
-        const x = derive(shadow, d.m), gain = val(x) - val(ref), dk = Math.max(0, x.kw - ref.kw);
+        const x = base(shadow, d.m), gain = val(x) - val(ref), dk = Math.max(0, x.kw - ref.kw);
         shadow.owned[b.id]--; if (from) shadow.owned[from.id]++;
         const all = c + dk * ip;
         out.push({ b, kind, cost: c, all, gain, kw: x.kw - ref.kw, from, score: gain / all });
       };
-      if (room(s, b, base) > 0) add('buy', cost(s, b, 1, d.m));
-      const w = swapInfo(s, b.id, base); if (w) add('swap', w.cost, w.from);
+      if (room(s, b, now) > 0) add('buy', cost(s, b, 1, d.m));
+      const w = swapInfo(s, b.id, now); if (w) add('swap', w.cost, w.from);
     }
     s.inc = sv;
     return out.sort((a, b) => b.score - a.score);
@@ -294,23 +364,26 @@
   /* ---------- Contrats ---------- */
   const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
   function makeOffer(s) {
-    const m = mults(s), L = repLevel(s), fams = FAM.filter(f => famOpen(s, f)), f = pick(fams), need = {};
+    const m = mults(s), L = repLevel(s), net = !!s.camps, fams = FAM.filter(f => famOpen(s, f)), f = pick(fams), need = {};
     const D = x => 60 * Math.pow(1.45, L) * (s.ch === 1 ? 0.8 : 1);
     const round = v => { const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(v)) - 1)); return Math.max(5, Math.round(v / p) * p); };
     // force de vente : le contrat se cale sur la capacité libre (sans jamais être plus petit qu'un contrat ordinaire)
-    const d = m.sales ? derive(s, m) : null, size = (g, a, b) => round(Math.max(D(g) * rnd(a, b), d ? Math.max(0, d.avail[g] - d.res[g]) * rnd(a, b) : 0));
+    const d = m.sales || s.ch === 1 ? base(s, m) : null, size = (g, a, b) => round(Math.max(D(g) * rnd(a, b), d ? Math.max(0, d.avail[g] - d.res[g]) * rnd(a, b) : 0));
     need[f] = size(f, 0.25, 0.7);
     if (s.ch > 1 && Math.random() < 0.45) { const g = pick(fams.filter(x => x !== f)); need[g] = size(g, 0.15, 0.4); }
     const eco = s.ch > 1 && L >= 5 && Math.random() < 0.25;
     let pay = 0; for (const k in need) pay += need[k] * FAMILIES[k].price;
     const dur = s.ch === 1 ? 120 : Math.round(rnd(240, 540) / 30) * 30;
-    return { id: ++s.seq, client: pick(CLIENTS[f]), f, need, pay: pay * 1.15 * rnd(0.9, 1.15) * m.con * (eco ? 1.3 : 1), dur, exp: 150, eco };
+    const mine = net ? s.camps.map((c, i) => i === s.cur ? s.site : c.site) : [], pref = net && Math.random() < 0.6 ? pick(mine) : null;
+    return { id: ++s.seq, client: pick(CLIENTS[f]), f, need, pay: pay * 1.15 * rnd(0.9, 1.15) * (net ? m.con / SITES[s.site].con : m.con) * (eco ? 1.3 : 1), dur, exp: net ? 210 : 150, eco, pref };
   }
-  function terms(o, lvl, L) { const l = SLA[lvl]; return { pay: o.pay * l.pay, total: o.pay * l.pay * o.dur, pen: o.pay * l.pay * l.pen, down: o.dur * (1 - l.target), rep: l.rep * (o.dur / 360 * 0.5 + 0.5), loss: l.loss * (1 + (L || 0) / 8) }; }
+  // En réseau, le site compte : bonus local, et bonus si c'est le site que le client préfère
+  function siteMul(s, o, m) { return s.camps ? SITES[s.site].con * (o.pref && o.pref === s.site ? 1 + PREF + (m || mults(s)).pref : 1) : 1; }
+  function terms(o, lvl, L, mul) { const l = SLA[lvl], p = o.pay * l.pay * (mul || 1); return { pay: p, total: p * o.dur, pen: p * l.pen, down: o.dur * (1 - l.target), rep: l.rep * (o.dur / 360 * 0.5 + 0.5), loss: l.loss * (1 + (L || 0) / 8) }; }
   function sign(s, id, lvl) {
     const i = s.offers.findIndex(o => o.id === id); if (i < 0 || !SLA[lvl] || (s.ch === 1 && lvl !== 'std')) return false;
-    if (s.con.length >= mults(s).cslots) return false;
-    const o = s.offers.splice(i, 1)[0], t = terms(o, lvl, repLevel(s));
+    const m = mults(s); if (conAll(s) >= m.cslots || lvl === 'geo' && !(s.camps && m.relay)) return false;
+    const o = s.offers.splice(i, 1)[0], t = terms(o, lvl, repLevel(s), siteMul(s, o, m));
     s.con.push({ id: o.id, client: o.client, f: o.f, need: o.need, base: o.pay, pay: t.pay, lvl, dur: o.dur, t: 0, down: 0, max: t.down, pen: t.pen, rep: t.rep, loss: t.loss, eco: o.eco, grace: 45 });
     return true;
   }
@@ -320,6 +393,32 @@
     const i = s.con.findIndex(c => c.id === id); if (i < 0) return false;
     const c = s.con.splice(i, 1)[0]; s.cash = Math.max(0, s.cash - c.pen / 2); s.rep = Math.max(0, s.rep - c.loss / 2); s.st.lost++; return true;
   }
+  // Transférer un contrat vers un autre campus : 20 s de remise en service et 15 s de paiement
+  const moveFee = c => c.pay * 15;
+  function transfer(s, id, j) {
+    const i = s.con.findIndex(c => c.id === id), c = s.con[i]; if (!c || !s.camps || !s.camps[j] || j === s.cur || c.grace > 0 || s.cash < moveFee(c)) return false;
+    s.cash -= moveFee(c); s.con.splice(i, 1); c.grace = 20; s.camps[j].con.push(c); return true;
+  }
+  // Un autre campus pourrait-il tenir seul ce besoin ? 1 = oui, avec la capacité libre du reste du réseau
+  function backup(s, need, ds) { let r = Infinity; for (const f in need) { let x = 0; ds.forEach((d, i) => { if (i !== s.cur) x += Math.max(0, d.avail[f] - d.res[f]); }); r = Math.min(r, x / need[f]); } return r; }
+  /* Exercice de bascule : on coupe le campus exprès. Les autres doivent tenir ses contrats. */
+  function drillTest(s, ds) {
+    if (!s.camps || !mults(s).relay || !s.con.length) return null;
+    const need = {}; s.con.forEach(c => { for (const f in c.need) need[f] = (need[f] || 0) + c.need[f]; });
+    ds = ds || network(s); const lack = Object.keys(need).filter(f => backup(s, { [f]: need[f] }, ds) < 1);
+    return { need, lack, ok: !lack.length };
+  }
+  function drill(s) {
+    if (!s.camps || !mults(s).relay || !s.con.length || s.con.some(c => c.grace > 0) || s.drillIn > 0) return false;
+    let busy = false; each(s, () => { if (s.inc) busy = true; }); if (busy) return false;
+    s.inc = { id: 'drill', sev: 1, f: 'web', t: DRILL_T, dur: DRILL_T, cost: 0, mode: null, tried: false, casc: false, hurt: 0 }; s.drillIn = DRILL_WAIT; return true;
+  }
+  /* Test de résilience (chapitre 2) : 40 % d'énergie et de froid en moins, volontairement. La réserve doit tenir les contrats. */
+  const testInc = () => ({ id: 'test', sev: TEST_SEV, f: 'web', t: DRILL_T, dur: DRILL_T, cost: 0, mode: null, tried: false, casc: false, hurt: 0 });
+  function testOk(s) { if (s.ch !== 2 || !s.con.length || s.inc) return false; s.inc = testInc(); const d = base(s); s.inc = null; return s.con.every(c => d.ratio[c.id] >= 0.999); }
+  function test(s) { if (s.ch !== 2 || !s.con.length || s.inc || s.drillIn > 0 || s.con.some(c => c.grace > 0)) return false; s.inc = testInc(); s.drillIn = DRILL_WAIT; return true; }
+  function stopDrill(s) { if (!s.inc || s.inc.id !== 'drill' && s.inc.id !== 'test') return false; s.inc = null; return true; }
+
   // Capacité libre pour un contrat : 1 = tout le besoin est couvert dès maintenant
   function cover(s, o, d) { let r = Infinity; for (const f in o.need) r = Math.min(r, (d.avail[f] - d.res[f]) / o.need[f]); return r; }
 
@@ -333,10 +432,13 @@
         s.con.splice(i, 1); s.cash = Math.max(0, s.cash - c.pen); s.rep = Math.max(0, s.rep - c.loss); s.st.lost++;
         push(s, { t: 'lost', c });
       } else if (c.t >= c.dur) {
-        s.con.splice(i, 1); s.rep += c.rep * REP_X; s.st.honored++; if (c.lvl === 'cri') s.st.crit++;
+        s.con.splice(i, 1); s.rep += c.rep * REP_X; s.st.honored++; s.chon++; if (c.lvl === 'cri') s.st.crit++; if (c.lvl === 'geo') s.st.geo++;
         push(s, { t: 'honored', c });
       }
     }
+    if (s.drillIn > 0) s.drillIn -= dt;
+  }
+  function stepOffers(s, dt) {
     for (let i = s.offers.length - 1; i >= 0; i--) { s.offers[i].exp -= dt; if (s.offers[i].exp <= 0) s.offers.splice(i, 1); }
     if (s.ch > 1 || s.obj.o5) {
       s.offerIn -= dt;
@@ -355,7 +457,7 @@
     if (s.surge) { s.surge.t -= dt; if (s.surge.t <= 0) s.surge = null; }
   }
   function spawn(s, d) {
-    s.evIn = s.ch === 1 ? rnd(150, 210) : rnd(140, 230);
+    s.evIn = (s.ch === 1 ? rnd(150, 210) : rnd(140, 230)) * (s.camps ? 0.7 * s.camps.length : 1);
     if (s.ch > 1 && Math.random() < 0.35) { const f = pick(FAM); s.surge = { f, t: 75 }; push(s, { t: 'surge', f }); return; }
     if (d.kw < 10 || d.net <= 0) { s.evIn = 30; return; }
     const w = { power: 1, cool: SITES[s.site].heat, srv: s.ch > 1 ? 0.8 : 0, cyber: s.ch > 1 ? 0.6 : 0 };
@@ -366,28 +468,30 @@
     push(s, { t: 'inc', id });
   }
   function closeInc(s, how) {
-    const c = s.inc; s.inc = null; s.st.handled++;
+    const c = s.inc; s.inc = null;
+    if (c.id === 'drill' || c.id === 'test') { if (c.hurt < 1) { if (c.id === 'test') s.st.absorbed++; else { s.st.drills++; s.dr++; } s.rep += DRILL_REP * REP_X; push(s, { t: 'drill', id: c.id, ok: true }); } else push(s, { t: 'drill', id: c.id, ok: false }); return; }
+    s.st.handled++; if (c.rel && c.hurt < 1) s.st.relayed++;
     if (c.hurt < 1 && c.mode !== 'fix' && (c.id === 'power' || c.id === 'cool' || c.id === 'srv')) { s.st.absorbed++; s.rep += (s.ch > 1 ? 0.5 : 0.3) * REP_X; push(s, { t: 'absorbed', id: c.id }); }
   }
-  function repair(s) { const c = s.inc; if (!c || c.mode === 'fix' || s.cash < c.cost) return false; s.cash -= c.cost; c.mode = 'fix'; c.t = Math.min(c.t, REPAIR_T); c.dur = REPAIR_T; return true; }
-  function soften(s) { const c = s.inc; if (!c || c.mode) return false; c.mode = 'deg'; c.t *= 1.5; c.dur *= 1.5; return true; }
+  function repair(s) { const c = s.inc; if (!c || c.id === 'drill' || c.id === 'test' || c.mode === 'fix' || s.cash < c.cost) return false; s.cash -= c.cost; c.mode = 'fix'; c.t = Math.min(c.t, REPAIR_T); c.dur = REPAIR_T; return true; }
+  function soften(s) { const c = s.inc; if (!c || c.id === 'drill' || c.id === 'test' || c.mode) return false; c.mode = 'deg'; c.t *= 1.5; c.dur *= 1.5; return true; }
   const riskCost = s => s.inc ? Math.round(s.inc.cost * RISK_PRICE) : 0;
   function risk(s) {
-    const c = s.inc; if (!c || c.tried || c.mode || s.cash < riskCost(s)) return false;
+    const c = s.inc; if (!c || c.id === 'drill' || c.id === 'test' || c.tried || c.mode || s.cash < riskCost(s)) return false;
     s.cash -= riskCost(s);
     if (Math.random() < RISK_ODDS) { closeInc(s, 'fix'); return 'ok'; }
     c.tried = true; c.t = c.dur; return 'fail';
   }
   // L'incident touche-t-il vraiment le service ?
-  function incHurts(s, d) { const c = s.inc; if (!c) return false; if (c.id === 'cyber') return true; if (c.id === 'srv') return Object.keys(d.ratio).some(k => d.ratio[k] < 0.999); return d.eff < 0.999; }
-  function stepInc(s, dt, d) {
+  function incHurts(s, d) { const c = s.inc; if (!c) return false; if (c.id === 'cyber') return true; if (c.id === 'srv' || c.id === 'drill' || c.id === 'test' || d.helped) return Object.keys(d.ratio).some(k => d.ratio[k] < 0.999); return d.eff < 0.999; }
+  function stepInc(s, dt, d, busy) {
     if (s.inc) {
       const c = s.inc; c.t -= dt;
-      if (incHurts(s, d)) c.hurt += dt;
+      if (incHurts(s, d)) c.hurt += dt; else if (d.helped) c.rel = true;
       // Cascade : une panne d'énergie ou de froid ignorée finit par entraîner l'autre
       if (!c.casc && !c.mode && s.ch > 1 && (c.id === 'power' || c.id === 'cool') && c.hurt > 20 && d.eff < 0.85) { c.casc = true; c.t += 20; c.dur = Math.max(c.dur, c.t); s.st.cascades++; push(s, { t: 'cascade', id: c.id }); }
       if (c.t <= 0) closeInc(s, 'end');
-    } else if (s.ch > 1 || s.obj.o6) { s.evIn -= dt; if (s.evIn <= 0) spawn(s, d); }
+    } else if (s.ch > 1 || s.obj.o6) { s.evIn -= dt; if (s.evIn <= 0) { if (busy) s.evIn = 25; else spawn(s, d); } }
   }
 
   /* ---------- Automatisation : la routine seulement ---------- */
@@ -411,7 +515,7 @@
     }
     if (d.m.abSrv && s.auto.srv && !s.inc) {
       if (d.eff < 0.999) { s._why = 'eff'; return; }
-      const list = worthRack(options(s, d), s, d).filter(o => o.b.gen < topGen(s, o.b.f, d.L) && o.gain > d.revenue * 0.002);
+      const list = worthRack(options(s, d), s, d).filter(o => (d.m.abGen || o.b.gen < topGen(s, o.b.f, d.L)) && o.gain > d.revenue * 0.002);
       if (!list.length) { s._why = 'done'; return; }
       const o = list.find(x => x.all * 1.5 <= s.cash); if (!o) { s._why = 'cash'; return; }
       if ((d.kw + o.kw) * need > Math.min(d.rawSupply, d.rawCool) && !(d.m.abInf && s.auto.inf)) { s._why = 'margin'; return; }
@@ -422,6 +526,10 @@
   /* ---------- Objectifs : ils servent aussi de tutoriel et de fil rouge ---------- */
   const fams = d => FAM.filter(f => d.cap[f] > 0).length;
   const bestMast = s => Math.max(0, ...Object.keys(s.mast).map(k => s.mast[k].l));
+  const camps = s => s.camps ? s.camps.length : 1;
+  const camp = (s, fn) => { if (!s.camps) return fn(s); sync(s); return s.camps.reduce((a, c) => a + fn(c), 0); };
+  const works = ch => WORKS.filter(w => w.ch === ch);
+  const paid = (s, ch) => [works(ch).filter(w => s.ups[w.id]).length, works(ch).length];
   const OBJ = [
     { id: 'o1', ch: 1, name: 'Lancer 10 jobs', tip: 'Touchez « Lancer un job » : c\u2019est votre premier revenu.', p: s => [s.clicks, 10], cash: 10 },
     { id: 'o2', ch: 1, name: 'Installer 5 serveurs', tip: 'Onglet Salle : un serveur vend sa capacité en continu.', p: (s, d) => [d.nsrv, 5], cash: 40 },
@@ -430,7 +538,7 @@
     { id: 'o5', ch: 1, name: 'Atteindre 60 de capacité Web', tip: 'Au-delà, le marché libre se sature : chaque serveur de plus rapporte moins.', p: (s, d) => [d.cap.web, 60], cash: 300 },
     { id: 'o6', ch: 1, name: 'Honorer 2 contrats', tip: 'Onglet Clients : un contrat paie mieux que le marché, tant que vous tenez la capacité.', p: s => [s.st.honored, 2], cash: 800 },
     { id: 'o7', ch: 1, name: 'Traverser 2 pannes', tip: 'Une réserve d\u2019énergie et de froid absorbe les pannes. Sinon, à vous de décider.', p: s => [s.st.handled, 2], cash: 2000 },
-    { id: 'o8', ch: 1, name: 'Réunir 15 k € pour un vrai campus', tip: 'Vous choisirez le site : Paris, Norvège ou Andalousie.', p: s => [s.cash, MOVE_COST], cash: 0, gate: true },
+    { id: 'o8', ch: 1, name: 'Financer un vrai campus', tip: 'Trois tranches, 15 k € en tout. Chacune donne un avantage immédiat.', p: s => paid(s, 1), cash: 0, gate: true },
     { id: 'c1', ch: 2, name: 'Servir 2 types de charge', tip: 'Chaque serveur a sa spécialité. Diversifier évite de saturer un seul marché.', p: (s, d) => [fams(d), 2], cash: 3000 },
     { id: 'c2', ch: 2, name: 'Honorer 5 contrats sur le campus', tip: 'Chaque contrat honoré augmente la réputation, qui agrandit le marché.', p: s => [s.st.honored - (s.h0 || 0), 5], cash: 15000 },
     { id: 'c6', ch: 2, name: 'Atteindre le niveau de maîtrise 20', tip: 'Un modèle utilisé progresse. Au niveau 20, vous choisissez sa spécialité.', p: s => [bestMast(s), 20], cash: 20000 },
@@ -439,30 +547,59 @@
     { id: 'c5', ch: 2, name: 'Honorer un contrat critique', tip: 'Presque aucune interruption tolérée. Prévoyez la redondance d\u2019abord.', p: s => [s.st.crit, 1], cash: 250000 },
     { id: 'c7', ch: 2, name: 'Tenir 5 minutes à 80 % décarboné', tip: 'Le label améliore les prix et attire des clients exigeants.', p: s => [s.st.green, 300], cash: 1e6, time: true },
     { id: 'c8', ch: 2, name: 'Servir les 4 types de charge, réputation 11', tip: 'Un portefeuille complet pour devenir incontournable.', p: (s, d) => [Math.min(fams(d) / 4, repLevel(s) / 11) * 11, 11], cash: 1e7 },
-    { id: 'c9', ch: 2, name: 'Absorber 15 pannes sans coupure', tip: 'La marque des grands opérateurs : personne ne remarque vos pannes.', p: s => [s.st.absorbed, 15], cash: 4e7 },
-    { id: 'c10', ch: 2, name: 'Financer un deuxième campus', tip: 'Réputation ' + FINAL.rep + ' et 300 M €. Fin de la bêta, porte du chapitre 3.', p: s => [repLevel(s) >= FINAL.rep ? s.cash : Math.min(s.cash, FINAL.cost * 0.99 * repLevel(s) / FINAL.rep), FINAL.cost], cash: 0, gate: true }
+    { id: 'c9', ch: 2, name: 'Absorber 15 pannes sans coupure', tip: 'Un test de résilience réussi compte aussi.', p: s => [s.st.absorbed, 15], cash: 4e7 },
+    { id: 'c10', ch: 2, name: 'Financer un deuxième campus', tip: 'Trois tranches de travaux et la réputation ' + FINAL.rep + '. Le chapitre 3 commence ensuite.', p: s => [paid(s, 2)[0] + (repLevel(s) >= FINAL.rep ? 1 : 0), 4], cash: 0, gate: true },
+    { id: 'd1', ch: 3, name: 'Donner une vocation à chaque campus', tip: 'Une vocation augmente de 35 % la capacité d\u2019un métier sur ce campus. Le choix est définitif.', p: s => [camp(s, c => c.voc ? 1 : 0), camps(s)], cash: 2e7 },
+    { id: 'd2', ch: 3, name: 'Relier vos campus', tip: 'Recherche « Interconnexion des campus » : la capacité libre de l\u2019un secourt les contrats de l\u2019autre.', p: s => [s.ups.relay ? 1 : 0, 1], cash: 4e7 },
+    { id: 'd3', ch: 3, name: 'Honorer 2 contrats sur chaque campus', tip: 'Placez chaque client sur le campus qui a la capacité, ou sur celui qu\u2019il préfère.', p: s => [camp(s, c => Math.min(2, c.chon)), 2 * camps(s)], cash: 1e8 },
+    { id: 'd4', ch: 3, name: 'Réussir un exercice de bascule', tip: 'Coupez un campus exprès : les autres doivent tenir ses contrats pendant 25 secondes.', p: s => [s.st.drills, 1], cash: 2e8 },
+    { id: 'd5', ch: 3, name: 'Honorer 3 contrats Continuité', tip: 'Le niveau le mieux payé. Il exige une capacité de secours sur un autre campus.', p: s => [s.st.geo, 3], cash: 4e8 },
+    { id: 'd6', ch: 3, name: 'Ouvrir un troisième campus', tip: 'Réputation ' + CAMP_REP + ' et 2 Md €, depuis l\u2019écran Pilotage.', p: s => [camps(s), 3], cash: 3e8 },
+    { id: 'd7', ch: 3, name: 'Exercice de bascule réussi sur les 3 campus', tip: 'Chaque campus doit pouvoir s\u2019arrêter sans qu\u2019aucun client ne le remarque.', p: s => [camp(s, c => c.dr > 0 ? 1 : 0), 3], cash: 3e9 },
+    { id: 'd8', ch: 3, name: 'Honorer 20 contrats Continuité', tip: 'Équilibrez la capacité libre entre les campus, métier par métier.', p: s => [s.st.geo, 20], cash: 8e9 },
+    { id: 'd10', ch: 3, name: 'Tenir 10 minutes avec tout le réseau à 80 % décarboné', tip: 'Chaque campus doit atteindre 80 %. Le détail se lit en touchant la jauge Énergie.', p: s => [s.st.greenNet, 600], cash: 2e10, time: true },
+    { id: 'd9', ch: 3, name: 'Bâtir le centre de pilotage mondial', tip: 'Quatre tranches de travaux et la réputation ' + FINAL3.rep + '. Fin de cette bêta, porte du chapitre 4.', p: s => [paid(s, 3)[0] + (repLevel(s) >= FINAL3.rep ? 1 : 0), 5], cash: 0, gate: true }
   ];
   const CHAPTERS = [
     { n: 1, name: 'La salle', desc: 'Apprendre le métier.' }, { n: 2, name: 'Les clients', desc: 'Quatre métiers, des contrats, une réputation.' },
     { n: 3, name: 'Le réseau', desc: 'Plusieurs campus actifs en même temps.' }, { n: 4, name: 'L\u2019opérateur', desc: 'Énergie jour/nuit, usure, équipes.' }, { n: 5, name: 'Horizon', desc: 'Le grand chantier final.' }
   ];
   function current(s) { return OBJ.find(o => o.ch === s.ch && !s.obj[o.id]) || null; }
+  // Un chantier s'ouvre avec sa réputation ; au chapitre 1, dès que les contrats sont connus
+  function workOpen(s, w, L) { return w.ch === s.ch && !s.ups[w.id] && !s.done && (L == null ? repLevel(s) : L) >= (w.rep || 0) && (s.ch !== 1 || !!s.obj.o6); }
+  function build(s, id) { const w = WORKS.find(x => x.id === id); if (!w || !workOpen(s, w) || s.cash < w.cost) return false; s.cash -= w.cost; s.ups[id] = true; return true; }
   function gateReady(s) {
-    const o = current(s); if (!o || !o.gate) return null;
-    if (s.ch === 1) return s.cash >= MOVE_COST ? 'move' : null;
-    return !s.done && s.cash >= FINAL.cost && repLevel(s) >= FINAL.rep ? 'final' : null;
+    if (s.ch === 2 && s.done) return 'final';
+    const o = current(s); if (!o || !o.gate || s.done) return null;
+    const p = paid(s, s.ch); if (p[0] < p[1]) return null;
+    if (s.ch === 1) return 'move';
+    return repLevel(s) < (s.ch === 2 ? FINAL : FINAL3).rep ? null : s.ch === 2 ? 'final' : 'end3';
   }
   function move(s, site) {
-    if (gateReady(s) !== 'move' || !SITES[site] || site === 'home') return false;
+    if (gateReady(s) !== 'move' || !SITES[site] || site === 'home' || SITES[site].ch) return false;
     s.obj.o8 = true;
     let v = 0; for (const id in s.owned) v += (s.owned[id] || 0) * byId[id].cost * 0.5;
-    s.cash = s.cash - MOVE_COST + 12000 + v; s.owned = { web2: 4, pw2: 1, cl2: 1 }; s.site = site; s.ch = 2; s.chPlay = 0; s.con = []; s.offers = []; s.offerIn = 5; s.inc = null; s.evIn = 200; s.h0 = s.st.honored; s.a0 = s.st.absorbed;
+    s.cash = s.cash + 12000 + v; s.owned = { web2: 4, pw2: 1, cl2: 1 }; s.site = site; s.ch = 2; s.chPlay = 0; s.con = []; s.offers = []; s.offerIn = 5; s.inc = null; s.evIn = 200; s.h0 = s.st.honored; s.a0 = s.st.absorbed;
     return true;
   }
+  const START = () => ({ web3: 6, sto2: 6, pw4: 1, cl4: 1 });
+  const taken = s => s.camps ? s.camps.map((c, i) => i === s.cur ? s.site : c.site) : [s.site];
+  function campReady(s) { return s.ch === 3 && camps(s) < MAX_CAMP && repLevel(s) >= CAMP_REP; }
+  // Ouvre un campus : gratuit au passage du chapitre 3 (les travaux sont payés), payant ensuite
+  function expand(s, site) {
+    if (!SITES[site] || site === 'home' || taken(s).includes(site)) return false;
+    const first = gateReady(s) === 'final';
+    if (!first && !(campReady(s) && s.cash >= CAMP_COST)) return false;
+    if (first) { if (s.done) works(2).forEach(w => { s.ups[w.id] = true; }); s.obj.c10 = true; s.done = null; s.ch = 3; s.chPlay = 0; s.offers = []; s.offerIn = 8; s.chon = 0; s.camps = [{}]; s.cur = 0; sync(s); }
+    else s.cash -= CAMP_COST;
+    s.camps.push({ site, owned: START(), inc: null, evIn: 240, con: [], voc: null, chon: 0, drillIn: 0, dr: 0 });
+    focus(s, s.camps.length - 1); return true;
+  }
+  function chooseVoc(s, f) { if (!s.camps || s.voc || !FAMILIES[f]) return false; s.voc = f; return true; }
   function finish(s) {
-    if (gateReady(s) !== 'final') return false;
-    s.cash -= FINAL.cost; s.obj.c10 = true;
-    s.done = { play: s.play, honored: s.st.honored, lost: s.st.lost, absorbed: s.st.absorbed, crit: s.st.crit, earned: s.earned, rep: repLevel(s) }; return true;
+    if (gateReady(s) !== 'end3') return false;
+    s.obj.d9 = true;
+    s.done = { play: s.play, honored: s.st.honored, lost: s.st.lost, absorbed: s.st.absorbed, crit: s.st.crit, geo: s.st.geo, drills: s.st.drills, earned: s.earned, rep: repLevel(s) }; return true;
   }
 
   const ACH = [
@@ -473,32 +610,40 @@
     ['a9', 'Ceinture de réserve', 'Marge de 80 % en énergie et en froid, avec 1 MW', (s, d) => d.kw >= 1000 && d.mp >= 0.8 && d.mc >= 0.8], ['a10', 'Artisan', 'Maîtrise 20', s => bestMast(s) >= 20],
     ['a11', 'Maître d\u2019œuvre', 'Maîtrise 50', s => bestMast(s) >= 50], ['a12', 'Millionnaire', 'Gagner 1 M €', s => s.earned >= 1e6],
     ['a13', 'Milliardaire', 'Gagner 1 Md €', s => s.earned >= 1e9], ['a14', 'Dixième étage', 'Réputation 10', s => repLevel(s) >= 10],
-    ['a15', 'Doctrine complète', 'Trancher les trois choix de doctrine', s => ['vol', 'lux'].some(x => s.ups[x]) && ['eco', 'solid'].some(x => s.ups[x]) && ['expert', 'indus'].some(x => s.ups[x])], ['a16', 'Effet domino', 'Subir une panne en cascade', s => s.st.cascades >= 1]
+    ['a15', 'Doctrine complète', 'Trancher les trois choix de doctrine', s => ['vol', 'lux'].some(x => s.ups[x]) && ['eco', 'solid'].some(x => s.ups[x]) && ['expert', 'indus'].some(x => s.ups[x])], ['a16', 'Effet domino', 'Subir une panne en cascade', s => s.st.cascades >= 1],
+    ['a17', 'Deux pavillons', 'Ouvrir un deuxième campus', s => camps(s) >= 2], ['a18', 'Sans filet', 'Réussir 5 exercices de bascule', s => s.st.drills >= 5],
+    ['a19', 'Main tendue', 'Un campus en panne secouru par un autre', s => s.st.relayed >= 1], ['a20', 'Toujours ouvert', 'Honorer 10 contrats Continuité', s => s.st.geo >= 10]
   ].map(a => ({ id: a[0], name: a[1], desc: a[2], test: a[3] }));
 
   /* ---------- Boucle ---------- */
-  function clickValue(s, d) { return 1 + 0.03 * Math.max(0, d.net); }
+  const netOf = (s, d) => s.camps ? (typeof s._net === 'number' ? s._net : sum(network(s), 'net')) : d.net;
+  function clickValue(s, d) { return 1 + 0.03 * Math.max(0, netOf(s, d)); }
   function gain(s, v) { s.cash = Math.max(0, s.cash + v); if (v > 0) { s.earned += v; s.chEarned += v; } }
   function click(s) { const v = clickValue(s, derive(s)); gain(s, v); s.clicks++; return v; }
   function tick(s, dt) {
-    const m = mults(s), d = derive(s, m);
-    s.play += dt; s.chPlay += dt;
-    gain(s, d.net * dt + (m.job ? m.job * clickValue(s, d) * dt : 0));
-    for (const b of SERVERS) {
-      const n = s.owned[b.id]; if (!n) continue;
-      const o = s.mast[b.id] = s.mast[b.id] || { l: 0, x: 0, s: null }; if (o.l >= MAX_MAST) continue;
-      o.x += Math.sqrt(n) * d.eff * m.xp * dt;
-      while (o.x >= xpNeed(o.l) && o.l < MAX_MAST) { o.x -= xpNeed(o.l); o.l++; if (o.l === 20) push(s, { t: 'spec', id: b.id }); else if (o.l % 10 === 0) push(s, { t: 'mast', id: b.id, l: o.l }); }
-    }
+    const ds = network(s), d = ds[s.cur] || ds[0], m = d.m, net = sum(ds, 'net');
+    s._net = net; s.play += dt; s.chPlay += dt;
+    gain(s, net * dt + (m.job ? m.job * clickValue(s, d) * dt : 0));
+    each(s, i => {
+      for (const b of SERVERS) {
+        const n = s.owned[b.id]; if (!n) continue;
+        const o = s.mast[b.id] = s.mast[b.id] || { l: 0, x: 0, s: null }; if (o.l >= MAX_MAST) continue;
+        o.x += Math.sqrt(n) * ds[i].eff * m.xp * dt;
+        while (o.x >= xpNeed(o.l) && o.l < MAX_MAST) { o.x -= xpNeed(o.l); o.l++; if (o.l === 20) push(s, { t: 'spec', id: b.id }); else if (o.l % 10 === 0) push(s, { t: 'mast', id: b.id, l: o.l }); }
+      }
+    });
     if (s.ch > 1 && d.label) s.st.green += dt;
-    const L0 = repLevel(s);
-    stepMarket(s, dt); stepInc(s, dt, d); stepContracts(s, dt, d);
-    s.autoT += dt; if (s.autoT >= 1) { s.autoT = 0; autoStep(s, derive(s, m)); }
+    if (s.camps && ds.length >= MAX_CAMP && ds.every(x => x.label)) s.st.greenNet += dt;
+    const L0 = repLevel(s); let busy = false; each(s, () => { if (s.inc) busy = true; });
+    stepMarket(s, dt);
+    each(s, i => { const was = !!s.inc; stepInc(s, dt, ds[i], busy); if (!was && s.inc) busy = true; stepContracts(s, dt, ds[i]); });
+    stepOffers(s, dt);
+    s.autoT += dt; if (s.autoT >= 1) { s.autoT = 0; const w = {}; each(s, i => { autoStep(s, base(s)); w[i] = s._why; }); s._why = w[s.camps ? s.cur : 0]; }
     const L1 = repLevel(s); if (L1 > L0) push(s, { t: 'rep', l: L1 });
     let o = current(s);
     while (o && !o.gate) { const p = o.p(s, d); if (p[0] < p[1]) break; s.obj[o.id] = true; s.cash += o.cash; push(s, { t: 'obj', o }); o = current(s); }
     for (const a of ACH) if (!s.ach[a.id] && a.test(s, d)) { s.ach[a.id] = true; push(s, { t: 'ach', a }); }
-    s.histIn -= dt; if (s.histIn <= 0) { s.histIn = 10; s.hist.push(Math.round(d.net * 100) / 100); if (s.hist.length > 120) s.hist.shift(); }
+    s.histIn -= dt; if (s.histIn <= 0) { s.histIn = 10; s.hist.push(Math.round(net * 100) / 100); if (s.hist.length > 120) s.hist.shift(); }
     return d;
   }
 
@@ -506,18 +651,21 @@
   const AWAY_MAX = 3600, AWAY_CASH = 0.5;
   function away(s, secs) {
     const t = Math.min(AWAY_MAX, secs); if (!(t >= 60)) return null;
-    const inc = s.inc, surge = s.surge, r0 = s.rep; s.inc = null; s.surge = null;   // panne et pic restent en attente
+    const incs = [], surge = s.surge, r0 = s.rep; each(s, i => { incs[i] = s.inc; s.inc = null; }); s.surge = null;   // pannes et pic restent en attente
     let cash = 0, done = 0;
     for (let left = t; left > 0; left -= 1) {
-      const dt = Math.min(1, left), d = derive(s), v = Math.max(0, d.net) * dt * AWAY_CASH; gain(s, v); cash += v;
-      for (let i = s.con.length - 1; i >= 0; i--) {
-        const c = s.con[i]; if (d.ratio[c.id] < 0.999) continue;                   // capacité insuffisante : le contrat attend
-        if (c.grace > 0) { c.grace = 0; continue; }
-        c.t += dt;
-        if (c.t >= c.dur) { s.con.splice(i, 1); s.rep += c.rep * REP_X; s.st.honored++; if (c.lvl === 'cri') s.st.crit++; done++; }
-      }
+      const dt = Math.min(1, left), ds = network(s), v = Math.max(0, sum(ds, 'net')) * dt * AWAY_CASH; gain(s, v); cash += v;
+      each(s, k => {
+        for (let i = s.con.length - 1; i >= 0; i--) {
+          const c = s.con[i]; if (ds[k].ratio[c.id] < 0.999) continue;             // capacité insuffisante : le contrat attend
+          if (c.grace > 0) { c.grace = 0; continue; }
+          c.t += dt;
+          if (c.t >= c.dur) { s.con.splice(i, 1); s.rep += c.rep * REP_X; s.st.honored++; s.chon++; if (c.lvl === 'cri') s.st.crit++; if (c.lvl === 'geo') s.st.geo++; done++; }
+        }
+        s.drillIn = Math.max(0, s.drillIn - dt);
+      });
     }
-    s.inc = inc; s.surge = surge;
+    each(s, i => { s.inc = incs[i]; }); s.surge = surge;
     return { secs: t, max: secs > AWAY_MAX, cash, done, rep: s.rep - r0 };
   }
 
@@ -549,46 +697,61 @@
     }
     const opts = worthRack(options(s, d), s, d), o = opts[0];
     const useful = o && o.gain > 0 && o.all / o.gain < 900;
-    // chapitre 1, dernière ligne droite : un achat n'aide que s'il se rembourse avant d'avoir réuni la somme
-    const cur = current(s);
-    if (cur && cur.id === 'o8' && s.cash < MOVE_COST && d.net > 0) {
-      const left = (MOVE_COST - s.cash) / d.net;
-      if (!(o && o.gain > 0 && o.all / o.gain < left)) {
-        const sign = s.offers.length && s.con.length < d.m.cslots;
-        return { k: 'save', lvl: 'good', title: 'Économisez pour le campus', text: 'Un serveur de plus retarderait le campus au lieu de l\u2019avancer.' + (sign ? ' Un contrat, en revanche, vous rapporterait davantage.' : ''), wait: left, tip: sign ? { act: 'tab', id: 'clients', label: 'Voir les clients' } : null };
+    // réseau : signaler d'abord ce qui presse ailleurs, puis les choix en attente
+    if (s.camps) {
+      const ds = network(s); let far = null;
+      each(s, i => { if (!far && !s.inc && (ds[i].eff < 0.999 || s.con.some(c => ds[i].ratio[c.id] < 0.999))) far = { i, n: SITES[s.site].name, e: ds[i].eff }; });
+      if (far && far.i !== s.cur) return { k: 'far', lvl: 'bad', title: far.n + ' a besoin de vous', text: far.e < 0.999 ? 'Énergie ou froid insuffisant sur ce campus.' : 'Un contrat y manque de capacité.', tip: { act: 'focus', id: far.i, label: 'Aller à ' + far.n } };
+      if (!s.voc) return { k: 'voc', lvl: 'warn', title: 'Choisissez la vocation de ' + SITES[s.site].name, text: 'Un métier y gagnera ' + Math.round((VOC + d.m.voc) * 100) + ' % de capacité.', tip: { act: 'sheet', id: 'voc', label: 'Choisir la vocation' } };
+    }
+    // chantier finançable : c'est la meilleure dépense, elle fait avancer le chapitre et rapporte tout de suite
+    const wk = WORKS.filter(w => workOpen(s, w, d.L)).sort((a, b) => a.cost - b.cost)[0], nt = netOf(s, d);
+    if (wk && s.cash >= wk.cost) return { k: 'work', lvl: 'good', title: 'Lancez les travaux : ' + wk.name, text: wk.eff + '.', tip: { act: 'work', id: wk.id, label: 'Financer', cost: wk.cost } };
+    if (wk && s.cash < wk.cost && nt > 0) {
+      const left = (wk.cost - s.cash) / nt;
+      if (left < 600 && !(o && o.gain > 0 && o.all / o.gain < left)) {
+        const sign = s.offers.length && conAll(s) < d.m.cslots;
+        return { k: 'save', lvl: 'good', title: 'Prochaine tranche : ' + wk.name, text: wk.eff + '. Un serveur de plus la retarderait.' + (sign ? ' Un contrat, lui, l\u2019avancerait.' : ''), wait: left, tip: sign ? { act: 'tab', id: 'clients', label: 'Voir les clients' } : { act: 'work', id: wk.id, label: 'Financer', cost: wk.cost } };
       }
     }
     if (!useful && d.nsrv > 4) {
       const why = 'Un serveur de plus ne se rembourserait pas : le marché libre n\u2019achète presque plus. ';
       // créneau libre : le contrat est la réponse (au chapitre 1, seulement une fois l'objectif « contrats » ouvert)
-      if (s.con.length < d.m.cslots && (s.ch > 1 || s.obj.o5)) {
+      if (conAll(s) < d.m.cslots && (s.ch > 1 || s.obj.o5)) {
         return s.offers.length ? { k: 'market', lvl: 'warn', title: 'Signez un contrat', text: why + 'Un client attend et paiera votre capacité invendue.', tip: { act: 'tab', id: 'clients', label: 'Voir la demande' } }
           : { k: 'market', lvl: 'info', title: 'Attendez un client', text: why + 'La prochaine demande de contrat arrive d\u2019ici 30 secondes.', tip: null };
       }
+      if (s.ch === 2 && !(s.drillIn > 0) && !s.con.some(c => c.grace > 0) && testOk(s)) return { k: 'drill', lvl: 'good', title: 'Tentez un test de résilience', text: 'Votre réserve peut tenir vos contrats. Réussi, il rapporte ' + DRILL_REP * REP_X + ' points de réputation et compte comme une panne absorbée.', tip: { act: 'test', id: '', label: 'Lancer le test' } };
+      // rien à acheter, créneaux pleins : l'exercice de bascule est l'action utile
+      if (s.camps && d.m.relay) {
+        const ds = network(s); let ok = null, name = ''; each(s, i => { if (ok == null && !s.inc && !(s.drillIn > 0) && !s.con.some(c => c.grace > 0)) { const t = drillTest(s, ds); if (t && t.ok) { ok = i; name = SITES[s.site].name; } } });
+        if (ok != null) return { k: 'drill', lvl: 'good', title: 'Tentez un exercice de bascule', text: 'Le reste du réseau peut tenir les contrats de ' + name + '. Réussi, il rapporte ' + DRILL_REP * REP_X + ' points de réputation.', tip: { act: 'sheet', id: 'camp:' + ok, label: 'Préparer l\u2019exercice' } };
+      }
       const left = s.con.length ? Math.min(...s.con.map(c => c.dur - c.t + Math.max(0, c.grace || 0))) : 0;
       const slot = RES.find(r => r.fx && r.fx.cslots && resState(s, r, d.L) === 'open');
-      const full = s.con.length >= d.m.cslots;
+      const full = conAll(s) >= d.m.cslots;
       return { k: 'market', lvl: 'info', title: 'Rien à acheter pour l\u2019instant',
-        text: why + (full ? 'Vos ' + (s.con.length > 1 ? s.con.length + ' contrats occupent tous les créneaux' : 'contrat occupe le seul créneau') + '. Le prochain se termine dans ' + (left < 60 ? 'moins d\u2019une minute' : 'environ ' + Math.round(left / 60) + ' min') + ' : la réputation montera et le marché grandira.' : 'Terminez vos recherches et attendez que la réputation agrandisse le marché.'),
+        text: why + (full && s.con.length ? 'Vos ' + (s.camps ? conAll(s) + ' contrats occupent tous les créneaux' : s.con.length > 1 ? s.con.length + ' contrats occupent tous les créneaux' : 'contrat occupe le seul créneau') + '. Le prochain se termine dans ' + (left < 60 ? 'moins d\u2019une minute' : 'environ ' + Math.round(left / 60) + ' min') + ' : la réputation montera et le marché grandira.' : 'Terminez vos recherches et attendez que la réputation agrandisse le marché.'),
         tip: slot ? { act: 'tab', id: 'rech', label: 'Ajouter un créneau : ' + slot.name } : null };
     }
     if (!o) return { k: 'racks', lvl: 'warn', title: 'Salle pleine', text: 'Cherchez une extension ou de nouvelles générations.', tip: { act: 'tab', id: 'rech', label: 'Voir la recherche' } };
     const need = o.kw > 0 && (d.kw + o.kw) > Math.min(d.rawSupply, d.rawCool);
     if (need) { const g = d.rawSupply <= d.rawCool ? 'power' : 'cool'; return { k: g, lvl: 'warn', title: g === 'power' ? 'Énergie à la limite' : 'Froid à la limite', text: 'Plus de réserve pour un nouveau serveur, ni pour une panne.', tip: infraTip(g) }; }
     const wait = o.cost > s.cash;
-    return { k: 'grow', lvl: wait ? 'info' : 'good', title: wait ? 'Rien ne bloque, il faut du cash' : 'Vous pouvez grandir', text: 'Meilleur investissement : ' + o.b.name + ', remboursé en ' + Math.max(1, Math.round(o.all / Math.max(1e-9, o.gain) / 60)) + ' min.', wait: wait && d.net > 0 ? (o.cost - s.cash) / d.net : 0,
+    return { k: 'grow', lvl: wait ? 'info' : 'good', title: wait ? 'Rien ne bloque, il faut du cash' : 'Vous pouvez grandir', text: 'Meilleur investissement : ' + o.b.name + ', remboursé en ' + Math.max(1, Math.round(o.all / Math.max(1e-9, o.gain) / 60)) + ' min.', wait: wait && nt > 0 ? (o.cost - s.cash) / nt : 0,
       tip: { act: o.kind, id: o.b.id, label: (o.kind === 'buy' ? 'Acheter ' : 'Remplacer par ') + o.b.name, cost: o.cost } };
   }
 
   /* ---------- Sauvegarde ---------- */
-  function serialize(s) { const o = {}; for (const k in s) if (k[0] !== '_') o[k] = s[k]; return JSON.stringify(o); }
+  function serialize(s) { sync(s); const o = {}; for (const k in s) if (k[0] !== '_') o[k] = s[k]; return JSON.stringify(o); }
   const N = (v, d) => typeof v === 'number' && isFinite(v) ? v : d;
   function load(txt) {
     const o = typeof txt === 'string' ? JSON.parse(txt) : txt; if (!o || o.v !== 3) throw new Error('format');
     const s = newState();
-    ['cash', 'earned', 'chEarned', 'clicks', 'play', 'chPlay', 'rep', 'seq', 'offerIn', 'evIn', 'mktIn', 'h0', 'a0'].forEach(k => { if (k in o) s[k] = Math.max(0, N(o[k], s[k] || 0)); });
-    s.ch = o.ch === 2 ? 2 : 1; s.site = SITES[o.site] ? o.site : 'home'; s.legacy = Math.min(3, Math.max(0, Math.floor(N(o.legacy, 0))));
-    for (const k in o.owned || {}) if (byId[k] && o.owned[k] > 0) s.owned[k] = Math.floor(o.owned[k]);
+    ['cash', 'earned', 'chEarned', 'clicks', 'play', 'chPlay', 'rep', 'seq', 'offerIn', 'evIn', 'mktIn', 'h0', 'a0', 'chon', 'drillIn', 'dr'].forEach(k => { if (k in o) s[k] = Math.max(0, N(o[k], s[k] || 0)); });
+    s.ch = o.ch === 3 && Array.isArray(o.camps) && o.camps.length ? 3 : o.ch >= 2 ? 2 : 1; s.site = SITES[o.site] ? o.site : 'home'; s.legacy = Math.min(3, Math.max(0, Math.floor(N(o.legacy, 0))));
+    const own = src => { const r = {}; for (const k in src || {}) if (byId[k] && src[k] > 0) r[k] = Math.floor(src[k]); return r; };
+    s.owned = own(o.owned); if (FAMILIES[o.voc]) s.voc = o.voc;
     for (const k in o.ups || {}) if (resById[k] && o.ups[k]) s.ups[k] = true;
     if (o.ups && o.ups.abren) s.cash += 60000;   // recherche retirée en bêta 12 : remboursée (elle n'est plus dans s.ups ensuite)
     for (const k in o.mast || {}) if (byId[k] && o.mast[k]) s.mast[k] = { l: Math.min(MAX_MAST, Math.max(0, Math.floor(N(o.mast[k].l, 0)))), x: Math.max(0, N(o.mast[k].x, 0)), s: ['eco', 'dense'].includes(o.mast[k].s) ? o.mast[k].s : null };
@@ -598,18 +761,25 @@
     const needOk = n => n && Object.keys(n).length && Object.keys(n).every(f => FAMILIES[f] && n[f] > 0);
     const txtOk = v => String(v || '').replace(/[<>&"]/g, '').slice(0, 60);
     const num = (c, ks) => ks.every(k => typeof c[k] === 'number' && isFinite(c[k]));
-    s.con = (o.con || []).filter(c => needOk(c.need) && SLA[c.lvl] && num(c, ['id', 'pay', 'dur', 't', 'down', 'max', 'pen', 'rep', 'loss'])).slice(0, 8).map(c => ({ id: c.id, client: txtOk(c.client), f: FAMILIES[c.f] ? c.f : 'web', need: c.need, base: N(c.base, c.pay), pay: c.pay, lvl: c.lvl, dur: c.dur, t: c.t, down: c.down, max: c.max, pen: c.pen, rep: c.rep, loss: c.loss, eco: !!c.eco, grace: N(c.grace, 0), n: N(c.n, 0) }));
-    s.offers = (o.offers || []).filter(c => needOk(c.need) && num(c, ['id', 'pay', 'dur', 'exp'])).slice(0, 6).map(c => ({ id: c.id, client: txtOk(c.client), f: FAMILIES[c.f] ? c.f : 'web', need: c.need, pay: c.pay, dur: c.dur, exp: c.exp, eco: !!c.eco }));
-    if (o.inc && INC[o.inc.id] && o.inc.t > 0) s.inc = { id: o.inc.id, sev: N(o.inc.sev, 0.3), f: FAMILIES[o.inc.f] ? o.inc.f : 'web', t: o.inc.t, dur: N(o.inc.dur, 45), cost: N(o.inc.cost, 20), mode: ['deg', 'fix'].includes(o.inc.mode) ? o.inc.mode : null, tried: !!o.inc.tried, casc: !!o.inc.casc, hurt: N(o.inc.hurt, 0) };
+    const cons = l => (Array.isArray(l) ? l : []).filter(c => needOk(c.need) && SLA[c.lvl] && num(c, ['id', 'pay', 'dur', 't', 'down', 'max', 'pen', 'rep', 'loss'])).slice(0, 8).map(c => ({ id: c.id, client: txtOk(c.client), f: FAMILIES[c.f] ? c.f : 'web', need: c.need, base: N(c.base, c.pay), pay: c.pay, lvl: c.lvl, dur: c.dur, t: c.t, down: c.down, max: c.max, pen: c.pen, rep: c.rep, loss: c.loss, eco: !!c.eco, grace: N(c.grace, 0) }));
+    s.con = cons(o.con);
+    s.offers = (o.offers || []).filter(c => needOk(c.need) && num(c, ['id', 'pay', 'dur', 'exp'])).slice(0, 6).map(c => ({ id: c.id, client: txtOk(c.client), f: FAMILIES[c.f] ? c.f : 'web', need: c.need, pay: c.pay, dur: c.dur, exp: c.exp, eco: !!c.eco, pref: SITES[c.pref] ? c.pref : null }));
+    const incOf = q => q && INC[q.id] && q.t > 0 ? { id: q.id, sev: N(q.sev, 0.3), f: FAMILIES[q.f] ? q.f : 'web', t: q.t, dur: N(q.dur, 45), cost: N(q.cost, 20), mode: ['deg', 'fix'].includes(q.mode) ? q.mode : null, tried: !!q.tried, casc: !!q.casc, hurt: N(q.hurt, 0), rel: !!q.rel } : null;
+    s.inc = incOf(o.inc);
     if (o.surge && FAMILIES[o.surge.f] && o.surge.t > 0) s.surge = { f: o.surge.f, t: Math.min(75, o.surge.t) };
     if (o.auto) { ['inf', 'srv', 'con', 'green'].forEach(k => { if (typeof o.auto[k] === 'boolean') s.auto[k] = o.auto[k]; }); if ([0, 0.2, 0.5, 0.8].includes(o.auto.margin)) s.auto.margin = o.auto.margin; }
-    if (o.done) { s.done = {}; ['play', 'honored', 'lost', 'absorbed', 'crit', 'earned', 'rep'].forEach(k => { s.done[k] = N(o.done[k], 0); }); }
+    if (o.done) { s.done = {}; ['play', 'honored', 'lost', 'absorbed', 'crit', 'geo', 'drills', 'earned', 'rep'].forEach(k => { s.done[k] = N(o.done[k], 0); }); }
     s.hist = (o.hist || []).filter(x => typeof x === 'number' && isFinite(x)).slice(-120);
+    if (s.ch === 3) {
+      const seen = {};
+      s.camps = o.camps.slice(0, MAX_CAMP).filter(c => c && SITES[c.site] && c.site !== 'home' && !seen[c.site] && (seen[c.site] = 1)).map(c => ({ site: c.site, owned: own(c.owned), inc: incOf(c.inc), evIn: Math.max(0, N(c.evIn, 200)), con: cons(c.con), voc: FAMILIES[c.voc] ? c.voc : null, chon: Math.max(0, N(c.chon, 0)), drillIn: Math.max(0, N(c.drillIn, 0)), dr: Math.max(0, N(c.dr, 0)) }));
+      if (!s.camps.length) { s.camps = null; s.ch = 2; } else { s.cur = Math.min(s.camps.length - 1, Math.max(0, Math.floor(N(o.cur, 0)))); FK.forEach(k => { s[k] = s.camps[s.cur][k]; }); }
+    }
     return s;
   }
   // Héritage d'une partie 2.x : 1 bronze, 2 argent (5 Tiers), 3 or (Projet Horizon réalisé)
   function legacyOf(old) { if (!old || old.v !== 2 || !(old.earnedAll > 1000 || old.tier > 0)) return 0; return old.end ? 3 : old.tier >= 5 ? 2 : 1; }
 
-  root.Engine3 = { FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, MOVE_COST, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, away, AWAY_MAX, advice, serialize, load, legacyOf };
+  root.Engine3 = { FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, away, AWAY_MAX, advice, serialize, load, legacyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine3;
 })(typeof window !== 'undefined' ? window : globalThis);
