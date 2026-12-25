@@ -102,7 +102,7 @@
   };
   const REPAIR_T = 12, RISK_PRICE = 0.35, RISK_ODDS = 0.6, GREEN_MIN = 0.8, ECO_MIN = 0.7;
   const KWP = 0.05, UPKEEP = 0.012, BASE_KW = 8, MAX_MAST = 50;
-  const FINAL = { cost: 6e8, rep: 18 };
+  const FINAL = { cost: 3e8, rep: 14 };
   const MOVE_COST = 15000;
 
   function newState() {
@@ -430,9 +430,9 @@
     { id: 'c4', ch: 2, name: 'Réputation 6', tip: 'Les nouvelles générations de serveurs se débloquent avec la réputation.', p: s => [repLevel(s), 6], cash: 100000 },
     { id: 'c5', ch: 2, name: 'Honorer un contrat critique', tip: 'Presque aucune interruption tolérée. Prévoyez la redondance d\u2019abord.', p: s => [s.st.crit, 1], cash: 250000 },
     { id: 'c7', ch: 2, name: 'Tenir 5 minutes à 80 % décarboné', tip: 'Le label améliore les prix et attire des clients exigeants.', p: s => [s.st.green, 300], cash: 1e6, time: true },
-    { id: 'c8', ch: 2, name: 'Servir les 4 types de charge, réputation 14', tip: 'Un portefeuille complet pour devenir incontournable.', p: (s, d) => [Math.min(fams(d) / 4, repLevel(s) / 14) * 14, 14], cash: 1e7 },
-    { id: 'c9', ch: 2, name: 'Absorber 25 pannes sans coupure', tip: 'La marque des grands opérateurs : personne ne remarque vos pannes.', p: s => [s.st.absorbed, 25], cash: 4e7 },
-    { id: 'c10', ch: 2, name: 'Financer un deuxième campus', tip: 'Réputation ' + FINAL.rep + ' et 600 M €. Fin de la bêta, porte du chapitre 3.', p: s => [repLevel(s) >= FINAL.rep ? s.cash : Math.min(s.cash, FINAL.cost * 0.99 * repLevel(s) / FINAL.rep), FINAL.cost], cash: 0, gate: true }
+    { id: 'c8', ch: 2, name: 'Servir les 4 types de charge, réputation 11', tip: 'Un portefeuille complet pour devenir incontournable.', p: (s, d) => [Math.min(fams(d) / 4, repLevel(s) / 11) * 11, 11], cash: 1e7 },
+    { id: 'c9', ch: 2, name: 'Absorber 15 pannes sans coupure', tip: 'La marque des grands opérateurs : personne ne remarque vos pannes.', p: s => [s.st.absorbed, 15], cash: 4e7 },
+    { id: 'c10', ch: 2, name: 'Financer un deuxième campus', tip: 'Réputation ' + FINAL.rep + ' et 300 M €. Fin de la bêta, porte du chapitre 3.', p: s => [repLevel(s) >= FINAL.rep ? s.cash : Math.min(s.cash, FINAL.cost * 0.99 * repLevel(s) / FINAL.rep), FINAL.cost], cash: 0, gate: true }
   ];
   const CHAPTERS = [
     { n: 1, name: 'La salle', desc: 'Apprendre le métier.' }, { n: 2, name: 'Les clients', desc: 'Quatre métiers, des contrats, une réputation.' },
