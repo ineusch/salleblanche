@@ -1,7 +1,7 @@
 /* Salle Blanche 3 : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const E = window.Engine3, SND = window.Sound, VERSION = '3.0.0-b12', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';
+  const E = window.Engine3, SND = window.Sound, VERSION = '3.0.0-b13', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
   const wide = window.matchMedia('(min-width: 860px)');
   let S = null, D = null, tab = 'home', sub = 'srv', qty = 1, sheet = null, site = null, arm = null, saveMsg = '', shareMsg = '', hid = null, saveOk = true, box = '';
@@ -96,7 +96,7 @@
     list.sort((a, b) => E.FAM.indexOf(a.f) - E.FAM.indexOf(b.f) || b.gen - a.gen);
     for (k = 0; k < rk; k++) { const b = list[Math.min(n - 1, Math.floor(k / ratio))]; c += `<b class="f-${b.f}${S.inc && S.inc.id === 'srv' && S.inc.f === b.f ? ' hit' : ''}">${b.gen}</b>`; }
     for (; k < D.m.slots; k++) c += '<b></b>';
-    return `<div class="wall ${S.inc ? S.inc.id : ''}" role="img" aria-label="${rk} baies occupées sur ${D.m.slots}">${c}</div>`;
+    return `<div class="wall ${S.inc && E.incHurts(S, D) ? S.inc.id : S.inc && S.inc.id === 'srv' ? 'srv' : ''}" role="img" aria-label="${rk} baies occupées sur ${D.m.slots}">${c}</div>`;
   }
   function conLine(c) {
     const r = D.ratio[c.id], left = c.max - c.down, bad = r < 0.999;
@@ -211,7 +211,8 @@
   function vAlert() {
     const c = S.inc; if (!c) { hid = null; return ''; } const def = E.INC[c.id], hurt = E.incHurts(S, D);
     // masquée : elle ne revient que si la panne s'aggrave
-    if (hid && hid.c === c && !(hurt && !hid.hurt) && c.casc === hid.casc) return '';
+    // masquée : il reste une ligne discrète, et le message complet revient si la panne s\u2019aggrave
+    if (hid && hid.c === c && !(hurt && !hid.hurt) && c.casc === hid.casc) return btn('show', '', `<span>${svg(def.icon, 16)}${def.name} en cours, ${hurt ? (c.mode === 'fix' ? 'réparation en cours' : 'effet limité') : 'sans impact'}</span><span class="n">${dur(c.t)}</span>`, 'incm' + (hurt ? '' : ' ok'), false, ' aria-label="Panne en cours, afficher le détail"');
     const rc = E.riskCost(S);
     const what = c.id === 'cyber' ? 'Les ventes au marché libre s\u2019effondrent.' : c.id === 'srv' ? `Les serveurs ${E.FAMILIES[c.f].long} perdent ${pct(c.sev)} de capacité.` : `Capacité ${c.id === 'power' ? 'électrique' : 'de froid'} : \u2212${pct(c.sev)}. Service rendu à ${pctf(D.eff)}.`;
     const danger = S.con.filter(x => D.ratio[x.id] < 0.999).length;
@@ -257,7 +258,7 @@
     } else if (k === 'help') {
       t = 'Comment jouer'; b = `<ul><li><b>Vendre :</b> les contrats d\u2019abord, le reste part au marché libre.</li><li><b>Alimenter et refroidir :</b> si l\u2019une des deux jauges dépasse 100\u00a0%, tout ralentit.</li><li><b>Prévoir une réserve :</b> elle absorbe les pannes et protège les contrats exigeants.</li><li><b>Diversifier :</b> un marché saturé achète de moins en moins cher.</li><li><b>Progresser :</b> contrats honorés et pannes absorbées font monter la réputation.</li></ul>`;
     } else if (k === 'news') {
-      t = 'Version 3.0, bêta 12'; b = `<h3>Bêta 12</h3><ul><li>Le renouvellement automatique est retiré. Si vous l\u2019aviez acheté, les 60\u00a0000\u00a0€ sont remboursés.</li></ul><h3>Bêta 11</h3><ul><li>Nouvelle recherche « Force de vente » : deux fois plus de demandes clients, et des contrats à la taille de votre capacité libre (réputation 4, 100\u00a0000\u00a0€).</li></ul><h3>Bêta 10</h3><ul><li>La recherche « Gestion de portefeuille » devient « Renouvellement automatique », avec une description plus claire.</li></ul><h3>Bêta 9</h3><ul><li>La réputation monte deux fois plus vite (contrats réussis et pannes absorbées).</li><li>L\u2019objectif « Réputation 8 » devient « Réputation 6 ».</li></ul><h3>Bêta 8</h3><ul><li>« Pic » devient « Prix +50\u00a0% », avec le temps restant.</li></ul><h3>Bêta 7</h3><ul><li>Quand le marché est saturé, le conseil dit quoi faire selon vos créneaux de contrats.</li></ul><h3>Bêta 6</h3><ul><li>Les icônes des contrats sont de nouveau centrées.</li></ul><h3>Bêta 5</h3><ul><li>Le campus du chapitre 2 coûte désormais 15\u00a0000\u00a0€ au lieu de 20\u00a0000.</li></ul><h3>Bêta 4</h3><ul><li>Chapitre 1 : l\u2019objectif des 20\u00a0000\u00a0€ reste affiché en haut de l\u2019écran.</li><li>Quand un achat vous éloignerait du campus, le pilotage conseille d\u2019économiser.</li></ul><h3>Bêta 3</h3><ul><li>Le message d\u2019une panne absorbée ou déjà traitée peut être masqué. Il revient si la panne s\u2019aggrave.</li></ul><h3>Bêta 2</h3><ul><li>La répartition de votre capacité est chiffrée sous chaque barre.</li></ul><h3>Bêta 1</h3><ul><li>Chapitres 1 et 2, écran de pilotage, quatre types de charge.</li><li>Contrats à niveau de service, redondance, réputation, maîtrise, doctrines.</li><li>Mise en page iPad et Mac.</li></ul><p class="sm mut">La version 2.4 reste disponible à l\u2019adresse habituelle, avec sa propre sauvegarde.</p>`;
+      t = 'Version 3.0, bêta 13'; b = `<h3>Bêta 13</h3><ul><li>Une panne masquée reste signalée par une ligne discrète : touchez-la pour revoir le détail.</li><li>La salle ne clignote plus quand la panne est sans impact.</li></ul><h3>Bêta 12</h3><ul><li>Le renouvellement automatique est retiré. Si vous l\u2019aviez acheté, les 60\u00a0000\u00a0€ sont remboursés.</li></ul><h3>Bêta 11</h3><ul><li>Nouvelle recherche « Force de vente » : deux fois plus de demandes clients, et des contrats à la taille de votre capacité libre (réputation 4, 100\u00a0000\u00a0€).</li></ul><h3>Bêta 10</h3><ul><li>La recherche « Gestion de portefeuille » devient « Renouvellement automatique », avec une description plus claire.</li></ul><h3>Bêta 9</h3><ul><li>La réputation monte deux fois plus vite (contrats réussis et pannes absorbées).</li><li>L\u2019objectif « Réputation 8 » devient « Réputation 6 ».</li></ul><h3>Bêta 8</h3><ul><li>« Pic » devient « Prix +50\u00a0% », avec le temps restant.</li></ul><h3>Bêta 7</h3><ul><li>Quand le marché est saturé, le conseil dit quoi faire selon vos créneaux de contrats.</li></ul><h3>Bêta 6</h3><ul><li>Les icônes des contrats sont de nouveau centrées.</li></ul><h3>Bêta 5</h3><ul><li>Le campus du chapitre 2 coûte désormais 15\u00a0000\u00a0€ au lieu de 20\u00a0000.</li></ul><h3>Bêta 4</h3><ul><li>Chapitre 1 : l\u2019objectif des 20\u00a0000\u00a0€ reste affiché en haut de l\u2019écran.</li><li>Quand un achat vous éloignerait du campus, le pilotage conseille d\u2019économiser.</li></ul><h3>Bêta 3</h3><ul><li>Le message d\u2019une panne absorbée ou déjà traitée peut être masqué. Il revient si la panne s\u2019aggrave.</li></ul><h3>Bêta 2</h3><ul><li>La répartition de votre capacité est chiffrée sous chaque barre.</li></ul><h3>Bêta 1</h3><ul><li>Chapitres 1 et 2, écran de pilotage, quatre types de charge.</li><li>Contrats à niveau de service, redondance, réputation, maîtrise, doctrines.</li><li>Mise en page iPad et Mac.</li></ul><p class="sm mut">La version 2.4 reste disponible à l\u2019adresse habituelle, avec sa propre sauvegarde.</p>`;
     } else if (k === 'end') {
       const e = S.done; t = 'Le deuxième campus est financé'; close = 'Continuer à jouer';
       b = `<p class="mut">Vous avez terminé la bêta. Le réseau de campus arrive au chapitre 3.</p>` + kv('Temps de jeu', dur(e.play)) + kv('Contrats honorés', e.honored) + kv('Contrats perdus', e.lost) + kv('Pannes absorbées', e.absorbed) + kv('Contrats critiques', e.crit) + kv('Total gagné', eur(e.earned)) + btn('share', '', 'Partager mon score', 'b o c') + `<p class="sm mut">${esc(shareMsg)}</p>`;
@@ -289,6 +290,7 @@
     swap: i => ok(E.swap(S, i)), sell: i => { if (confirmArm('sell' + i)) E.sell(S, i); },
     res: i => { if (E.resById[i].alt && !confirmArm('res' + i)) return; ok(E.research(S, i), 'good'); },
     sign: i => { const p = i.split(':'); ok(E.sign(S, +p[0], p[1]), 'good'); }, decline: i => E.decline(S, +i), quit: i => { if (confirmArm('quit' + i)) E.quit(S, +i); },
+    show: () => { hid = null; },
     hide: () => { if (S.inc) hid = { c: S.inc, hurt: E.incHurts(S, E.derive(S)), casc: S.inc.casc }; }, repair: () => ok(E.repair(S)), soften: () => ok(E.soften(S)), risk: () => { const r = E.risk(S); if (r === 'ok') { SND.play('good'); toast('Réparation réussie'); } else if (r) { SND.play('alert'); toast('Réparation ratée : la panne repart'); } },
     spec: i => { const p = i.split(':'); if (ok(E.chooseSpec(S, p[0], p[1]), 'good')) closeSheet(); }, site: i => { site = i; },
     move: () => { if (site && E.move(S, site)) { SND.play('good'); setTab('home'); sub = 'srv'; openSheet('ch2'); save(); } }, final: () => { if (E.finish(S)) { SND.play('good'); openSheet('end'); save(); } },
