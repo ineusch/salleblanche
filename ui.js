@@ -1,7 +1,7 @@
 /* Salle Blanche 3 : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const E = window.Engine3, SND = window.Sound, VERSION = '3.0.2', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';   // KEY garde le nom de la bêta : les parties commencées alors continuent
+  const E = window.Engine3, SND = window.Sound, VERSION = '3.0.3', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';   // KEY garde le nom de la bêta : les parties commencées alors continuent
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
   const wide = window.matchMedia('(min-width: 860px)');
   let S = null, D = null, A = [], NT = 0, OTH = [], tab = 'home', sub = 'srv', qty = 1, sheet = null, site = null, arm = null, saveMsg = '', shareMsg = '', hid = null, saveOk = true, has2 = false;
@@ -115,7 +115,7 @@
     }
     if (o && !gate && !(o.gate && wk)) {
       const p = o.p(S, D), r = Math.max(0, p[0] / p[1]), f = o.time ? dur : v => fmt(Math.floor(v * 10) / 10);
-      h += `<section class="card"><h2>Prochain objectif</h2><div class="r sp"><h3>${o.name}</h3><span class="n sm">${o.id === 'c8' ? pctf(r) : f(Math.min(p[0], p[1])) + ' / ' + f(p[1])}</span></div>${trk(r)}<p class="sm mut" style="margin-top:8px">${o.tip}</p></section>`;
+      h += `<section class="card"><h2>Prochain objectif</h2><div class="r sp"><h3>${o.name}</h3><span class="n sm">${o.id === 'c8' ? pctf(r) : f(Math.min(p[0], p[1])) + ' / ' + f(p[1])}</span></div>${trk(r)}<p class="sm mut" style="margin-top:8px">${o.tip}</p>${E.missing(S, o.id).length ? `<p class="sm warnc" style="margin-top:4px">Reste à faire : ${E.missing(S, o.id).map(nm).join(', ')}.</p>` : ''}</section>`;
     }
     h += (same ? '' : wk) + vTest() + vNet() + vEnergy();
     const todo = [];

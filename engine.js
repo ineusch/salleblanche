@@ -574,6 +574,9 @@
   const bestMast = s => Math.max(0, ...Object.keys(s.mast).map(k => s.mast[k].l));
   const camps = s => s.camps ? s.camps.length : 1;
   const camp = (s, fn) => { if (!s.camps) return fn(s); sync(s); return s.camps.reduce((a, c) => a + fn(c), 0); };
+  // Objectifs « sur chaque campus » : ceux où il reste à faire
+  const LEFT = { d1: c => !c.voc, d3: c => c.chon < 2, d7: c => !(c.dr > 0), e2: c => !(c.bat > 0) };
+  function missing(s, id) { if (!s.camps || !LEFT[id]) return []; sync(s); return s.camps.filter(LEFT[id]).map(c => c.site); }
   const works = ch => WORKS.filter(w => w.ch === ch);
   const paid = (s, ch) => [works(ch).filter(w => s.ups[w.id]).length, works(ch).length];
   const OBJ = [
@@ -843,6 +846,12 @@
       let bt = null; each(s, i => { const w = batFit(ds[i]); if (s.bat < 20 && w < 1.05 && (!bt || w < bt.w)) bt = { i, w, n: SITES[s.site].name, own: s.bat, c: batCost(s) }; });
       if (bt && bt.c < Math.max(s.cash, netOf(s, d) * 120)) return { k: 'bat', lvl: 'warn', title: (bt.own ? 'Batterie trop juste : ' : 'Pas de batterie : ') + bt.n, text: bt.own ? 'Elle couvre ' + Math.floor(bt.w * 100) + ' % du besoin de la pointe du soir. Gardez un peu de marge.' : 'Chargée la nuit, elle vous évite de payer l\u2019électricité au plus cher.', tip: { act: 'bat', id: '' + bt.i, label: bt.own ? 'Ajouter un module' : 'Installer une batterie', cost: bt.c } };
     }
+    // un campus sans contrat ne peut pas réussir son exercice de bascule
+    const cur = current(s);
+    if (s.camps && cur && cur.id === 'd7' && conAll(s) < d.m.cslots) {
+      sync(s); const e = s.camps.find(c => !(c.dr > 0) && !c.con.length);
+      if (e) return { k: 'place', lvl: 'warn', title: 'Placez un contrat : ' + SITES[e.site].name, text: 'Sans contrat, ce campus ne peut pas passer son exercice de bascule.', tip: { act: 'tab', id: 'clients', label: 'Voir les clients' } };
+    }
     // chantier finançable : c'est la meilleure dépense, elle fait avancer le chapitre et rapporte tout de suite
     const wk = WORKS.filter(w => workOpen(s, w, d.L)).sort((a, b) => a.cost - b.cost)[0], nt = netOf(s, d);
     if (wk && s.cash >= wk.cost) return { k: 'work', lvl: 'good', title: 'Lancez les travaux : ' + wk.name, text: wk.eff + '.', tip: { act: 'work', id: wk.id, label: 'Financer', cost: wk.cost } };
@@ -856,16 +865,18 @@
     if (!useful && d.nsrv > 4) {
       const why = 'Un serveur de plus ne se rembourserait pas : le marché libre n\u2019achète presque plus. ';
       // créneau libre : le contrat est la réponse (au chapitre 1, seulement une fois l'objectif « contrats » ouvert)
-      if (conAll(s) < d.m.cslots && (s.ch > 1 || s.obj.o5)) {
-        return s.offers.length ? { k: 'market', lvl: 'warn', title: 'Signez un contrat', text: why + 'Un client attend et paiera votre capacité invendue.', tip: { act: 'tab', id: 'clients', label: 'Voir la demande' } }
-          : { k: 'market', lvl: 'info', title: 'Attendez un client', text: why + 'La prochaine demande de contrat arrive d\u2019ici 30 secondes.', tip: null };
-      }
+      const free = conAll(s) < d.m.cslots && (s.ch > 1 || s.obj.o5); let fit = false;
+      if (free) { const ds = network(s); each(s, i => { if (s.offers.some(o => cover(s, o, ds[i]) >= 1 && !(o.eco && ds[i].green < ECO_MIN))) fit = true; }); }
+      if (fit) return { k: 'market', lvl: 'warn', title: 'Signez un contrat', text: why + 'Un client attend et paiera votre capacité invendue.', tip: { act: 'tab', id: 'clients', label: 'Voir la demande' } };
       if (s.ch === 2 && !(s.drillIn > 0) && !s.con.some(c => c.grace > 0) && testOk(s)) return { k: 'drill', lvl: 'good', title: 'Tentez un test de résilience', text: 'Votre réserve peut tenir vos contrats. Réussi, il rapporte ' + DRILL_REP * REP_X + ' points de réputation et compte comme une panne absorbée.', tip: { act: 'test', id: '', label: 'Lancer le test' } };
       // rien à acheter, créneaux pleins : l'exercice de bascule est l'action utile
       if (s.camps && d.m.relay) {
         const ds = network(s); let ok = null, name = ''; each(s, i => { if (ok == null && !s.inc && !(s.drillIn > 0) && !s.con.some(c => c.grace > 0)) { const t = drillTest(s, ds); if (t && t.ok) { ok = i; name = SITES[s.site].name; } } });
+        each(s, i => { if (s.dr > 0 || s.inc || s.drillIn > 0 || s.con.some(c => c.grace > 0)) return; const t = drillTest(s, ds); if (t && t.ok) { ok = i; name = SITES[s.site].name; } });   // d'abord un campus jamais testé
         if (ok != null) return { k: 'drill', lvl: 'good', title: 'Tentez un exercice de bascule', text: 'Le reste du réseau peut tenir les contrats de ' + name + '. Réussi, il rapporte ' + DRILL_REP * REP_X + ' points de réputation.', tip: { act: 'sheet', id: 'camp:' + ok, label: 'Préparer l\u2019exercice' } };
       }
+      if (free) return s.offers.length ? { k: 'market', lvl: 'info', title: 'Demandes trop grosses', text: 'Aucun client en attente ne tient dans votre capacité libre. Refusez une demande pour en recevoir une autre plus vite, ou libérez de la place.', tip: { act: 'tab', id: 'clients', label: 'Voir les demandes' } }
+        : { k: 'market', lvl: 'info', title: 'Attendez un client', text: why + 'La prochaine demande de contrat arrive d\u2019ici 30 secondes.', tip: null };
       const left = s.con.length ? Math.min(...s.con.map(c => c.dur - c.t + Math.max(0, c.grace || 0))) : 0;
       const slot = RES.find(r => r.fx && r.fx.cslots && resState(s, r, d.L) === 'open');
       const full = conAll(s) >= d.m.cslots;
@@ -921,6 +932,6 @@
   // Héritage d'une partie 2.x : 1 bronze, 2 argent (5 Tiers), 3 or (Projet Horizon réalisé)
   function legacyOf(old) { if (!old || old.v !== 2 || !(old.earnedAll > 1000 || old.tier > 0)) return 0; return old.end ? 3 : old.tier >= 5 ? 2 : 1; }
 
-  root.Engine3 = { FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, assign, fire, lvlNeed, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, away, AWAY_MAX, advice, serialize, load, legacyOf };
+  root.Engine3 = { FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, assign, fire, lvlNeed, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, away, AWAY_MAX, advice, serialize, load, legacyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine3;
 })(typeof window !== 'undefined' ? window : globalThis);
