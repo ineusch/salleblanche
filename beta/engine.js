@@ -117,6 +117,7 @@
 
   /* ---------- Réputation, maîtrise ---------- */
   const repNeed = l => 4 + 1.6 * l;          // points pour passer du niveau l au suivant
+  const REP_X = 2;                           // multiplicateur des gains (contrats et pannes absorbées), pas des pertes
   function repLevel(s) { let l = 0, p = s.rep; while (p >= repNeed(l) - 1e-9 && l < 60) { p -= repNeed(l); l++; } return l; }
   function repProgress(s) { let l = 0, p = s.rep; while (p >= repNeed(l) - 1e-9 && l < 60) { p -= repNeed(l); l++; } return { level: l, cur: p, need: repNeed(l) }; }
   const xpNeed = l => 40 * Math.pow(1.12, l);
@@ -322,7 +323,7 @@
         s.con.splice(i, 1); s.cash = Math.max(0, s.cash - c.pen); s.rep = Math.max(0, s.rep - c.loss); s.st.lost++;
         push(s, { t: 'lost', c });
       } else if (c.t >= c.dur) {
-        s.con.splice(i, 1); s.rep += c.rep; s.st.honored++; if (c.lvl === 'cri') s.st.crit++;
+        s.con.splice(i, 1); s.rep += c.rep * REP_X; s.st.honored++; if (c.lvl === 'cri') s.st.crit++;
         push(s, { t: 'honored', c });
         if (d.m.abCon && s.auto.con && c.lvl === 'std' && s.ch > 1 && (c.n || 0) < 2) {
           s.con.push(Object.assign({}, c, { id: ++s.seq, t: 0, down: 0, grace: 0, n: (c.n || 0) + 1, rep: c.n ? c.rep : c.rep * 0.6 })); push(s, { t: 'renew', c });
@@ -359,7 +360,7 @@
   }
   function closeInc(s, how) {
     const c = s.inc; s.inc = null; s.st.handled++;
-    if (c.hurt < 1 && c.mode !== 'fix' && (c.id === 'power' || c.id === 'cool' || c.id === 'srv')) { s.st.absorbed++; s.rep += s.ch > 1 ? 0.5 : 0.3; push(s, { t: 'absorbed', id: c.id }); }
+    if (c.hurt < 1 && c.mode !== 'fix' && (c.id === 'power' || c.id === 'cool' || c.id === 'srv')) { s.st.absorbed++; s.rep += (s.ch > 1 ? 0.5 : 0.3) * REP_X; push(s, { t: 'absorbed', id: c.id }); }
   }
   function repair(s) { const c = s.inc; if (!c || c.mode === 'fix' || s.cash < c.cost) return false; s.cash -= c.cost; c.mode = 'fix'; c.t = Math.min(c.t, REPAIR_T); c.dur = REPAIR_T; return true; }
   function soften(s) { const c = s.inc; if (!c || c.mode) return false; c.mode = 'deg'; c.t *= 1.5; c.dur *= 1.5; return true; }
@@ -427,7 +428,7 @@
     { id: 'c2', ch: 2, name: 'Honorer 5 contrats sur le campus', tip: 'Chaque contrat honoré augmente la réputation, qui agrandit le marché.', p: s => [s.st.honored - (s.h0 || 0), 5], cash: 15000 },
     { id: 'c6', ch: 2, name: 'Atteindre le niveau de maîtrise 20', tip: 'Un modèle utilisé progresse. Au niveau 20, vous choisissez sa spécialité.', p: s => [bestMast(s), 20], cash: 20000 },
     { id: 'c3', ch: 2, name: 'Absorber 2 pannes sans coupure', tip: 'Gardez une réserve d\u2019énergie et de froid : c\u2019est la redondance.', p: s => [s.st.absorbed - (s.a0 || 0), 2], cash: 40000 },
-    { id: 'c4', ch: 2, name: 'Réputation 8', tip: 'Les nouvelles générations de serveurs se débloquent avec la réputation.', p: s => [repLevel(s), 8], cash: 100000 },
+    { id: 'c4', ch: 2, name: 'Réputation 6', tip: 'Les nouvelles générations de serveurs se débloquent avec la réputation.', p: s => [repLevel(s), 6], cash: 100000 },
     { id: 'c5', ch: 2, name: 'Honorer un contrat critique', tip: 'Presque aucune interruption tolérée. Prévoyez la redondance d\u2019abord.', p: s => [s.st.crit, 1], cash: 250000 },
     { id: 'c7', ch: 2, name: 'Tenir 5 minutes à 80 % décarboné', tip: 'Le label améliore les prix et attire des clients exigeants.', p: s => [s.st.green, 300], cash: 1e6, time: true },
     { id: 'c8', ch: 2, name: 'Servir les 4 types de charge, réputation 14', tip: 'Un portefeuille complet pour devenir incontournable.', p: (s, d) => [Math.min(fams(d) / 4, repLevel(s) / 14) * 14, 14], cash: 1e7 },
@@ -582,6 +583,6 @@
   // Héritage d'une partie 2.x : 1 bronze, 2 argent (5 Tiers), 3 or (Projet Horizon réalisé)
   function legacyOf(old) { if (!old || old.v !== 2 || !(old.earnedAll > 1000 || old.tier > 0)) return 0; return old.end ? 3 : old.tier >= 5 ? 2 : 1; }
 
-  root.Engine3 = { FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, MOVE_COST, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, advice, serialize, load, legacyOf };
+  root.Engine3 = { FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, MOVE_COST, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, advice, serialize, load, legacyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine3;
 })(typeof window !== 'undefined' ? window : globalThis);
