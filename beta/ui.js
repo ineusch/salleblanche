@@ -1,10 +1,10 @@
 /* Salle Blanche 3 : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const E = window.Engine3, SND = window.Sound, VERSION = '3.0.0-b2', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';
+  const E = window.Engine3, SND = window.Sound, VERSION = '3.0.0-b3', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
   const wide = window.matchMedia('(min-width: 860px)');
-  let S = null, D = null, tab = 'home', sub = 'srv', qty = 1, sheet = null, site = null, arm = null, saveMsg = '', shareMsg = '', saveOk = true, box = '';
+  let S = null, D = null, tab = 'home', sub = 'srv', qty = 1, sheet = null, site = null, arm = null, saveMsg = '', shareMsg = '', hid = null, saveOk = true, box = '';
 
   /* ---------- Formats ---------- */
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -203,11 +203,14 @@
 
   /* ---------- Alerte d'incident ---------- */
   function vAlert() {
-    const c = S.inc; if (!c) return ''; const def = E.INC[c.id], hurt = E.incHurts(S, D), rc = E.riskCost(S);
+    const c = S.inc; if (!c) { hid = null; return ''; } const def = E.INC[c.id], hurt = E.incHurts(S, D);
+    // masquée : elle ne revient que si la panne s'aggrave
+    if (hid && hid.c === c && !(hurt && !hid.hurt) && c.casc === hid.casc) return '';
+    const rc = E.riskCost(S);
     const what = c.id === 'cyber' ? 'Les ventes au marché libre s\u2019effondrent.' : c.id === 'srv' ? `Les serveurs ${E.FAMILIES[c.f].long} perdent ${pct(c.sev)} de capacité.` : `Capacité ${c.id === 'power' ? 'électrique' : 'de froid'} : \u2212${pct(c.sev)}. Service rendu à ${pctf(D.eff)}.`;
     const danger = S.con.filter(x => D.ratio[x.id] < 0.999).length;
     const fixing = c.mode === 'fix';
-    return `<div class="inc ${hurt ? '' : 'ok'}"><div class="r">${svg(def.icon, 24)}<div class="gr"><h3>${def.name}${c.casc ? ' en cascade' : ''}${!hurt ? ' : absorbée' : ''}</h3><p class="sm mut">${hurt ? what + (danger ? ` ${danger} contrat${danger > 1 ? 's' : ''} en coupure.` : '') : 'Votre réserve tient. Aucun client ne s\u2019en aperçoit.'}</p></div><span class="n sm">${dur(c.t)}</span></div>
+    return `<div class="inc ${hurt ? '' : 'ok'}"><div class="r">${svg(def.icon, 24)}<div class="gr"><h3>${def.name}${c.casc ? ' en cascade' : ''}${!hurt ? ' : absorbée' : ''}</h3><p class="sm mut">${hurt ? what + (danger ? ` ${danger} contrat${danger > 1 ? 's' : ''} en coupure.` : '') : 'Votre réserve tient. Aucun client ne s\u2019en aperçoit.'}</p></div><span class="n sm">${dur(c.t)}</span>${!hurt || c.mode ? btn('hide', '', '×', 'round', false, ' aria-label="Masquer ce message"') : ''}</div>
       ${fixing ? '<p class="sm" style="margin-top:6px">Réparation en cours.</p>' : hurt ? `<div class="bs">${btn('repair', '', `<span>Réparer</span><span class="n">${eur(c.cost)}</span>`, 'b', S.cash < c.cost)}${c.mode ? '' : btn('soften', '', '<span>Limiter</span><small>moitié moins grave, plus long</small>', 'b o')}${c.mode || c.tried ? '' : btn('risk', '', `<span>Tenter</span><span class="n">${eur(rc)} · ${pct(E.RISK_ODDS)}</span>`, 'b o', S.cash < rc)}</div>` : ''}<i class="eb" style="transform:scaleX(${Math.max(0, Math.min(1, c.t / c.dur)).toFixed(3)})"></i></div>`;
   }
 
@@ -248,7 +251,7 @@
     } else if (k === 'help') {
       t = 'Comment jouer'; b = `<ul><li><b>Vendre :</b> les contrats d\u2019abord, le reste part au marché libre.</li><li><b>Alimenter et refroidir :</b> si l\u2019une des deux jauges dépasse 100\u00a0%, tout ralentit.</li><li><b>Prévoir une réserve :</b> elle absorbe les pannes et protège les contrats exigeants.</li><li><b>Diversifier :</b> un marché saturé achète de moins en moins cher.</li><li><b>Progresser :</b> contrats honorés et pannes absorbées font monter la réputation.</li></ul>`;
     } else if (k === 'news') {
-      t = 'Version 3.0, bêta 2'; b = `<p class="sm mut">Bêta 2 : la répartition de votre capacité est chiffrée sous chaque barre.</p><h3>Bêta 1</h3><ul><li>Chapitres 1 et 2, écran de pilotage, quatre types de charge.</li><li>Contrats à niveau de service, redondance, réputation, maîtrise, doctrines.</li><li>Mise en page iPad et Mac.</li></ul><p class="sm mut">La version 2.4 reste disponible à l\u2019adresse habituelle, avec sa propre sauvegarde.</p>`;
+      t = 'Version 3.0, bêta 3'; b = `<h3>Bêta 3</h3><ul><li>Le message d\u2019une panne absorbée ou déjà traitée peut être masqué. Il revient si la panne s\u2019aggrave.</li></ul><h3>Bêta 2</h3><ul><li>La répartition de votre capacité est chiffrée sous chaque barre.</li></ul><h3>Bêta 1</h3><ul><li>Chapitres 1 et 2, écran de pilotage, quatre types de charge.</li><li>Contrats à niveau de service, redondance, réputation, maîtrise, doctrines.</li><li>Mise en page iPad et Mac.</li></ul><p class="sm mut">La version 2.4 reste disponible à l\u2019adresse habituelle, avec sa propre sauvegarde.</p>`;
     } else if (k === 'end') {
       const e = S.done; t = 'Le deuxième campus est financé'; close = 'Continuer à jouer';
       b = `<p class="mut">Vous avez terminé la bêta. Le réseau de campus arrive au chapitre 3.</p>` + kv('Temps de jeu', dur(e.play)) + kv('Contrats honorés', e.honored) + kv('Contrats perdus', e.lost) + kv('Pannes absorbées', e.absorbed) + kv('Contrats critiques', e.crit) + kv('Total gagné', eur(e.earned)) + btn('share', '', 'Partager mon score', 'b o c') + `<p class="sm mut">${esc(shareMsg)}</p>`;
@@ -280,7 +283,7 @@
     swap: i => ok(E.swap(S, i)), sell: i => { if (confirmArm('sell' + i)) E.sell(S, i); },
     res: i => { if (E.resById[i].alt && !confirmArm('res' + i)) return; ok(E.research(S, i), 'good'); },
     sign: i => { const p = i.split(':'); ok(E.sign(S, +p[0], p[1]), 'good'); }, decline: i => E.decline(S, +i), quit: i => { if (confirmArm('quit' + i)) E.quit(S, +i); },
-    repair: () => ok(E.repair(S)), soften: () => ok(E.soften(S)), risk: () => { const r = E.risk(S); if (r === 'ok') { SND.play('good'); toast('Réparation réussie'); } else if (r) { SND.play('alert'); toast('Réparation ratée : la panne repart'); } },
+    hide: () => { if (S.inc) hid = { c: S.inc, hurt: E.incHurts(S, E.derive(S)), casc: S.inc.casc }; }, repair: () => ok(E.repair(S)), soften: () => ok(E.soften(S)), risk: () => { const r = E.risk(S); if (r === 'ok') { SND.play('good'); toast('Réparation réussie'); } else if (r) { SND.play('alert'); toast('Réparation ratée : la panne repart'); } },
     spec: i => { const p = i.split(':'); if (ok(E.chooseSpec(S, p[0], p[1]), 'good')) closeSheet(); }, site: i => { site = i; },
     move: () => { if (site && E.move(S, site)) { SND.play('good'); setTab('home'); sub = 'srv'; openSheet('ch2'); save(); } }, final: () => { if (E.finish(S)) { SND.play('good'); openSheet('end'); save(); } },
     share: () => share(), export: () => { const t = E.serialize(S), el = $('box'); el.value = t; el.select(); saveMsg = 'Copiez ce texte pour conserver votre partie.'; try { navigator.clipboard.writeText(t).then(() => { saveMsg = 'Sauvegarde copiée.'; render(); }, () => {}); } catch (e) { /* copie manuelle */ } },
