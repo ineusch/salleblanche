@@ -103,7 +103,7 @@
   const REPAIR_T = 12, RISK_PRICE = 0.35, RISK_ODDS = 0.6, GREEN_MIN = 0.8, ECO_MIN = 0.7;
   const KWP = 0.05, UPKEEP = 0.012, BASE_KW = 8, MAX_MAST = 50;
   const FINAL = { cost: 6e8, rep: 18 };
-  const MOVE_COST = 20000;
+  const MOVE_COST = 15000;
 
   function newState() {
     return {
@@ -422,7 +422,7 @@
     { id: 'o5', ch: 1, name: 'Atteindre 60 de capacité Web', tip: 'Au-delà, le marché libre se sature : chaque serveur de plus rapporte moins.', p: (s, d) => [d.cap.web, 60], cash: 300 },
     { id: 'o6', ch: 1, name: 'Honorer 2 contrats', tip: 'Onglet Clients : un contrat paie mieux que le marché, tant que vous tenez la capacité.', p: s => [s.st.honored, 2], cash: 800 },
     { id: 'o7', ch: 1, name: 'Traverser 2 pannes', tip: 'Une réserve d\u2019énergie et de froid absorbe les pannes. Sinon, à vous de décider.', p: s => [s.st.handled, 2], cash: 2000 },
-    { id: 'o8', ch: 1, name: 'Réunir 20 k € pour un vrai campus', tip: 'Vous choisirez le site : Paris, Norvège ou Andalousie.', p: s => [s.cash, MOVE_COST], cash: 0, gate: true },
+    { id: 'o8', ch: 1, name: 'Réunir 15 k € pour un vrai campus', tip: 'Vous choisirez le site : Paris, Norvège ou Andalousie.', p: s => [s.cash, MOVE_COST], cash: 0, gate: true },
     { id: 'c1', ch: 2, name: 'Servir 2 types de charge', tip: 'Chaque serveur a sa spécialité. Diversifier évite de saturer un seul marché.', p: (s, d) => [fams(d), 2], cash: 3000 },
     { id: 'c2', ch: 2, name: 'Honorer 5 contrats sur le campus', tip: 'Chaque contrat honoré augmente la réputation, qui agrandit le marché.', p: s => [s.st.honored - (s.h0 || 0), 5], cash: 15000 },
     { id: 'c6', ch: 2, name: 'Atteindre le niveau de maîtrise 20', tip: 'Un modèle utilisé progresse. Au niveau 20, vous choisissez sa spécialité.', p: s => [bestMast(s), 20], cash: 20000 },
