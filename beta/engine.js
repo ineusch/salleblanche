@@ -63,6 +63,7 @@
     { id: 'rack2', ch: 2, rep: 3, name: 'Deuxième salle', eff: '+20 baies', cost: 30000, fx: { slots: 20 } },
     { id: 'isl1', ch: 2, rep: 4, name: 'Locaux techniques agrandis', eff: '+15 emplacements d\u2019énergie et de froid', cost: 40000, fx: { islots: 15 } },
     { id: 'virt', ch: 2, rep: 5, name: 'Virtualisation', eff: 'Capacité de tous les serveurs +25 %', cost: 80000, fx: { cap: 1.25 } },
+    { id: 'sales', ch: 2, rep: 4, name: 'Force de vente', eff: 'Deux fois plus de demandes clients, et des contrats à la taille de votre capacité libre', cost: 100000, fx: { sales: 1 } },
     { id: 'abren', ch: 2, rep: 5, name: 'Renouvellement automatique', eff: 'Un contrat Standard réussi se re-signe tout seul, deux fois au maximum (réputation un peu réduite)', cost: 60000, fx: { abCon: 1 } },
     { id: 'ppa', ch: 2, rep: 6, name: 'Contrat énergie verte', eff: 'Facture \u221225 %, réseau 70 % moins carboné', cost: 150000, fx: { bill: 0.75, green: 0.3 } },
     { id: 'bulk', ch: 2, rep: 7, name: 'Achats groupés', eff: 'Équipements \u221212 %', cost: 220000, fx: { build: 0.88 } },
@@ -135,13 +136,13 @@
   }
 
   function mults(s) {
-    const m = { cap: 1, fam: { web: 1, sto: 1, ia: 1, sci: 1 }, kw: 1, cool: 1, bill: 1, build: 1, depth: 1, con: 1, sev: 1, xp: 1, green: 1, job: 0, cslots: s.ch > 1 ? 3 : 1, slots: s.ch > 1 ? 40 : 20, islots: s.ch > 1 ? 30 : 20, abInf: 0, abSrv: 0, abCon: 0 };
+    const m = { cap: 1, fam: { web: 1, sto: 1, ia: 1, sci: 1 }, kw: 1, cool: 1, bill: 1, build: 1, depth: 1, con: 1, sev: 1, xp: 1, green: 1, job: 0, cslots: s.ch > 1 ? 3 : 1, slots: s.ch > 1 ? 40 : 20, islots: s.ch > 1 ? 30 : 20, abInf: 0, abSrv: 0, abCon: 0, sales: 0 };
     for (const id in s.ups) {
       const r = resById[id]; if (!r || !s.ups[id]) continue;
       for (const k in r.fx) {
         const v = r.fx[k];
         if (k === 'fam') for (const f in v) m.fam[f] *= v[f];
-        else if (k === 'job' || k === 'cslots' || k === 'slots' || k === 'islots' || k[0] === 'a') m[k] += v;
+        else if (k === 'job' || k === 'sales' || k === 'cslots' || k === 'slots' || k === 'islots' || k[0] === 'a') m[k] += v;
         else m[k] *= v;
       }
     }
@@ -289,8 +290,10 @@
     const m = mults(s), L = repLevel(s), fams = FAM.filter(f => famOpen(s, f)), f = pick(fams), need = {};
     const D = x => 60 * Math.pow(1.45, L) * (s.ch === 1 ? 0.8 : 1);
     const round = v => { const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(v)) - 1)); return Math.max(5, Math.round(v / p) * p); };
-    need[f] = round(D(f) * rnd(0.25, 0.7));
-    if (s.ch > 1 && Math.random() < 0.45) { const g = pick(fams.filter(x => x !== f)); need[g] = round(D(g) * rnd(0.15, 0.4)); }
+    // force de vente : le contrat se cale sur la capacité libre (sans jamais être plus petit qu'un contrat ordinaire)
+    const d = m.sales ? derive(s, m) : null, size = (g, a, b) => round(Math.max(D(g) * rnd(a, b), d ? Math.max(0, d.avail[g] - d.res[g]) * rnd(a, b) : 0));
+    need[f] = size(f, 0.25, 0.7);
+    if (s.ch > 1 && Math.random() < 0.45) { const g = pick(fams.filter(x => x !== f)); need[g] = size(g, 0.15, 0.4); }
     const eco = s.ch > 1 && L >= 5 && Math.random() < 0.25;
     let pay = 0; for (const k in need) pay += need[k] * FAMILIES[k].price;
     const dur = s.ch === 1 ? 120 : Math.round(rnd(240, 540) / 30) * 30;
@@ -333,7 +336,7 @@
     for (let i = s.offers.length - 1; i >= 0; i--) { s.offers[i].exp -= dt; if (s.offers[i].exp <= 0) s.offers.splice(i, 1); }
     if (s.ch > 1 || s.obj.o5) {
       s.offerIn -= dt;
-      if (s.offerIn <= 0) { if (s.offers.length < (s.ch > 1 ? 4 : 2)) { s.offers.push(makeOffer(s)); push(s, { t: 'offer' }); } s.offerIn = s.ch > 1 ? rnd(25, 50) : 30; }
+      if (s.offerIn <= 0) { const fast = mults(s).sales; if (s.offers.length < (s.ch > 1 ? (fast ? 6 : 4) : 2)) { s.offers.push(makeOffer(s)); push(s, { t: 'offer' }); } s.offerIn = (s.ch > 1 ? rnd(25, 50) : 30) / (fast ? 2 : 1); }
     }
   }
 
