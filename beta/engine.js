@@ -494,6 +494,25 @@
     return d;
   }
 
+  /* ---------- Absence : contrats et ventes avancent, sans panne ni perte ---------- */
+  const AWAY_MAX = 3600, AWAY_CASH = 0.5;
+  function away(s, secs) {
+    const t = Math.min(AWAY_MAX, secs); if (!(t >= 60)) return null;
+    const inc = s.inc, surge = s.surge, r0 = s.rep; s.inc = null; s.surge = null;   // panne et pic restent en attente
+    let cash = 0, done = 0;
+    for (let left = t; left > 0; left -= 1) {
+      const dt = Math.min(1, left), d = derive(s), v = Math.max(0, d.net) * dt * AWAY_CASH; gain(s, v); cash += v;
+      for (let i = s.con.length - 1; i >= 0; i--) {
+        const c = s.con[i]; if (d.ratio[c.id] < 0.999) continue;                   // capacité insuffisante : le contrat attend
+        if (c.grace > 0) { c.grace = 0; continue; }
+        c.t += dt;
+        if (c.t >= c.dur) { s.con.splice(i, 1); s.rep += c.rep * REP_X; s.st.honored++; if (c.lvl === 'cri') s.st.crit++; done++; }
+      }
+    }
+    s.inc = inc; s.surge = surge;
+    return { secs: t, max: secs > AWAY_MAX, cash, done, rep: s.rep - r0 };
+  }
+
   /* ---------- Conseil : ce qui freine, et quoi faire ---------- */
   function advice(s, d) {
     const inc = s.inc; d = d || derive(s);
@@ -583,6 +602,6 @@
   // Héritage d'une partie 2.x : 1 bronze, 2 argent (5 Tiers), 3 or (Projet Horizon réalisé)
   function legacyOf(old) { if (!old || old.v !== 2 || !(old.earnedAll > 1000 || old.tier > 0)) return 0; return old.end ? 3 : old.tier >= 5 ? 2 : 1; }
 
-  root.Engine3 = { FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, MOVE_COST, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, advice, serialize, load, legacyOf };
+  root.Engine3 = { FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, MOVE_COST, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, away, AWAY_MAX, advice, serialize, load, legacyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine3;
 })(typeof window !== 'undefined' ? window : globalThis);
