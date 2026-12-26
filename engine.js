@@ -591,7 +591,7 @@
     { id: 'o3', ch: 1, name: 'Alimenter 15 kW à plein rendement', tip: 'Un serveur sans courant ou sans froid ne vend rien. Suivez les deux jauges.', p: (s, d) => [d.eff > 0.999 ? d.kw : 0, 15], cash: 80 },
     { id: 'o4', ch: 1, name: 'Terminer une recherche', tip: 'Onglet Recherche : des améliorations permanentes.', p: s => [Object.keys(s.ups).length, 1], cash: 150 },
     { id: 'o5', ch: 1, name: 'Atteindre 60 de capacité Web', tip: 'Au-delà, le marché libre se sature : chaque serveur de plus rapporte moins.', p: (s, d) => [d.cap.web, 60], cash: 300 },
-    { id: 'o6', ch: 1, name: 'Honorer 2 contrats', tip: 'Onglet Clients : un contrat paie mieux que le marché, tant que vous tenez la capacité.', p: s => [s.st.honored, 2], cash: 800 },
+    { id: 'o6', ch: 1, name: 'Honorer 2 contrats', tip: 'Onglet Contrats : un contrat paie mieux que le marché, tant que vous tenez la capacité.', p: s => [s.st.honored, 2], cash: 800 },
     { id: 'o7', ch: 1, name: 'Traverser 2 pannes', tip: 'Une réserve d\u2019énergie et de froid absorbe les pannes. Sinon, à vous de décider.', p: s => [s.st.handled, 2], cash: 2000 },
     { id: 'o8', ch: 1, name: 'Financer un vrai campus', tip: 'Trois tranches, 15 k € en tout. Chacune donne un avantage immédiat.', p: s => paid(s, 1), cash: 0, gate: true },
     { id: 'c1', ch: 2, name: 'Servir 2 types de charge', tip: 'Chaque serveur a sa spécialité. Diversifier évite de saturer un seul marché.', p: (s, d) => [fams(d), 2], cash: 3000 },
@@ -609,12 +609,12 @@
     { id: 'd3', ch: 3, name: 'Honorer 2 contrats sur chaque campus', tip: 'Placez chaque client sur le campus qui a la capacité, ou sur celui qu\u2019il préfère.', p: s => [camp(s, c => Math.min(2, c.chon)), 2 * camps(s)], cash: 1e8 },
     { id: 'd4', ch: 3, name: 'Réussir un exercice de bascule', tip: 'Coupez un campus exprès : les autres doivent tenir ses contrats pendant 25 secondes.', p: s => [s.st.drills, 1], cash: 2e8 },
     { id: 'd5', ch: 3, name: 'Honorer 3 contrats Continuité', tip: 'Le niveau le mieux payé. Il exige une capacité de secours sur un autre campus.', p: s => [s.st.geo, 3], cash: 4e8 },
-    { id: 'd6', ch: 3, name: 'Ouvrir un troisième campus', tip: 'Réputation ' + CAMP_REP + ' et 2 Md €, depuis l\u2019écran Pilotage.', p: s => [camps(s), 3], cash: 3e8 },
+    { id: 'd6', ch: 3, name: 'Ouvrir un troisième campus', tip: 'Réputation ' + CAMP_REP + ' et 2 Md €, depuis l\u2019onglet Ensemble.', p: s => [camps(s), 3], cash: 3e8 },
     { id: 'd7', ch: 3, name: 'Exercice de bascule réussi sur les 3 campus', tip: 'Chaque campus doit pouvoir s\u2019arrêter sans qu\u2019aucun client ne le remarque.', p: s => [camp(s, c => c.dr > 0 ? 1 : 0), 3], cash: 3e9 },
     { id: 'd8', ch: 3, name: 'Honorer 20 contrats Continuité', tip: 'Équilibrez la capacité libre entre les campus, métier par métier.', p: s => [s.st.geo, 20], cash: 8e9 },
     { id: 'd10', ch: 3, name: 'Tenir 10 minutes avec tout le réseau à 80 % décarboné', tip: 'Chaque campus doit atteindre 80 %. Le détail se lit en touchant la jauge Énergie.', p: s => [s.st.greenNet, 600], cash: 2e10, time: true },
     { id: 'd9', ch: 3, name: 'Bâtir le centre de pilotage mondial', tip: 'Quatre tranches de travaux et la réputation ' + FINAL3.rep + '. Le chapitre 4 commence ensuite.', p: s => [paid(s, 3)[0] + (repLevel(s) >= FINAL3.rep ? 1 : 0), 5], cash: 0, gate: true },
-    { id: 'e1', ch: 4, name: 'Recruter un responsable', tip: 'Il agit seul sur son campus. Bouton « Équipes » de l\u2019écran Pilotage.', p: s => [s.team.length, 1], cash: 1e10 },
+    { id: 'e1', ch: 4, name: 'Recruter un responsable', tip: 'Il agit seul sur son campus. Onglet Équipe.', p: s => [s.team.length, 1], cash: 1e10 },
     { id: 'e2', ch: 4, name: 'Installer une batterie sur chaque campus', tip: 'Chargez-la la nuit, quand l\u2019électricité est peu chère. Videz-la à la pointe du soir.', p: s => [camp(s, c => c.bat > 0 ? 1 : 0), camps(s)], cash: 2e10 },
     { id: 'e3', ch: 4, name: 'Réussir un effacement', tip: 'De 18 h à 21 h, heure du campus, la batterie doit couvrir 80 % de la consommation.', p: s => [s.st.shed, 1], cash: 4e10 },
     { id: 'e5', ch: 4, name: 'Honorer 30 contrats en tant qu\u2019opérateur', tip: 'Un responsable commercial peut les signer pour vous.', p: s => [s.st.honored - (s.h4 || 0), 30], cash: 4e10 },
@@ -848,7 +848,7 @@
       });
       if (act) return act;
       const spot = s.camps.findIndex((c, i) => s.team.filter(t => t.at === i).length < posts(s)), cd = spot >= 0 && s.cands.filter(c => c.cost <= s.cash && !s.team.some(t => t.at === spot && t.role === c.role)).sort((a, b) => b.star - a.star)[0];
-      if (cd) return { k: 'hire', lvl: 'good', title: 'Un poste est libre', text: cd.name + ', ' + ROLES[cd.role].name.toLowerCase() + ', ' + cd.star + ' étoile' + (cd.star > 1 ? 's' : '') + ', peut rejoindre ' + SITES[taken(s)[spot]].name + '.', tip: { act: 'sheet', id: 'team', label: 'Voir les candidats' } };
+      if (cd) return { k: 'hire', lvl: 'good', title: 'Un poste est libre', text: cd.name + ', ' + ROLES[cd.role].name.toLowerCase() + ', ' + cd.star + ' étoile' + (cd.star > 1 ? 's' : '') + ', peut rejoindre ' + SITES[taken(s)[spot]].name + '.', tip: { act: 'tab', id: 'team', label: 'Voir les candidats' } };
       let bt = null; each(s, i => { const w = batFit(ds[i]); if (s.bat < 20 && w < 1.05 && (!bt || w < bt.w)) bt = { i, w, n: SITES[s.site].name, own: s.bat, c: batCost(s) }; });
       if (bt && bt.c < Math.max(s.cash, netOf(s, d) * 120)) return { k: 'bat', lvl: 'warn', title: (bt.own ? 'Batterie trop juste : ' : 'Pas de batterie : ') + bt.n, text: bt.own ? 'Elle couvre ' + Math.floor(bt.w * 100) + ' % du besoin de la pointe du soir. Gardez un peu de marge.' : 'Chargée la nuit, elle vous évite de payer l\u2019électricité au plus cher.', tip: { act: 'bat', id: '' + bt.i, label: bt.own ? 'Ajouter un module' : 'Installer une batterie', cost: bt.c } };
     }

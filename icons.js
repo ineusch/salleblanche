@@ -30,6 +30,7 @@
     infra: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
     rech: '<path d="M9 3h6M10 3v6l-5.5 10a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3M7.5 15h9"/>',
     missions: '<path d="M8 5H6v16h12V5h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9.5 14 2 2 3.5-4"/>',
+    team: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.6-6 6-6s6 2.4 6 6"/><path d="M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14.4c2.2.8 3.5 2.9 3.5 5.6"/>',
     campus: '<path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6M4 21h16"/>',
     job: '<path d="m4 4 7 16 2.3-6.7L20 11z"/>',
     coin: '<circle cx="12" cy="12" r="9"/><path d="M14.5 9a3 3 0 0 0-5 1.5c0 3 5 1.5 5 4.5a3 3 0 0 1-5 1.5M12 6.5v1.5M12 16v1.5"/>',
