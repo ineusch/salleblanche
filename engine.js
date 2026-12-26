@@ -174,7 +174,7 @@
       mast: {}, obj: {}, con: [], offers: [], offerIn: 20, seq: 0, inc: null, evIn: 100, surge: null,
       tuto: 0, guide: true, mkt: { web: 1, sto: 1, ia: 1, sci: 1 }, tr: { web: 0, sto: 0, ia: 0, sci: 0 }, mktIn: 20,
       auto: { inf: true, srv: true, con: true, green: false, margin: 0.2 }, autoT: 0, legacy: 0, ach: {},
-      st: { honored: 0, lost: 0, absorbed: 0, handled: 0, crit: 0, cascades: 0, green: 0, geo: 0, greenNet: 0, relayed: 0, drills: 0, shed: 0, streak: 0 }, done: null, camps: null, cur: 0, voc: null, chon: 0, drillIn: 0, dr: 0, bat: 0, chg: 0, bmode: 'idle', pk: 0, pkd: 0, clock: 0, team: [], cands: [], candIn: 0, streak: 0, hist: [], histIn: 0
+      st: { honored: 0, lost: 0, absorbed: 0, handled: 0, crit: 0, cascades: 0, green: 0, geo: 0, greenNet: 0, relayed: 0, drills: 0, shed: 0, streak: 0, trained: 0 }, done: null, camps: null, cur: 0, voc: null, chon: 0, drillIn: 0, dr: 0, bat: 0, chg: 0, bmode: 'idle', pk: 0, pkd: 0, clock: 0, team: [], cands: [], candIn: 0, streak: 0, hist: [], histIn: 0
     };
   }
 
@@ -620,7 +620,7 @@
     { id: 'e5', ch: 4, name: 'Honorer 30 contrats en tant qu\u2019opérateur', tip: 'Un responsable commercial peut les signer pour vous.', p: s => [s.st.honored - (s.h4 || 0), 30], cash: 4e10 },
     { id: 'e6', ch: 4, name: 'Réussir 5 effacements d\u2019affilée', tip: 'Un seul raté remet la série à zéro. Vérifiez la batterie de chaque campus.', p: s => [s.st.streak, 5], cash: 6e10 },
     { id: 'e4', ch: 4, name: 'Réunir les quatre métiers de responsable', tip: 'Technique, commercial, énergie, architecte. De nouveaux candidats se présentent régulièrement.', p: s => [new Set(s.team.map(t => t.role)).size, 4], cash: 4e10 },
-    { id: 'e7', ch: 4, name: 'Former un responsable au niveau 5', tip: 'Un responsable en poste progresse avec le temps.', p: s => [Math.max(0, ...s.team.map(t => t.lvl)), 5], cash: 8e10 },
+    { id: 'e7', ch: 4, name: 'Former un responsable au niveau 5', tip: 'Un responsable en poste progresse avec le temps.', p: s => [s.st.trained ? 5 : Math.max(0, ...s.team.map(t => t.lvl)), 5], cash: 8e10 },
     { id: 'e8', ch: 4, name: 'Réussir 15 effacements', tip: 'Agrandissez les batteries quand vos serveurs consomment plus.', p: s => [s.st.shed, 15], cash: 1e11 },
     { id: 'e9', ch: 4, name: 'Obtenir la licence d\u2019opérateur mondial', tip: 'Quatre tranches de travaux et la réputation ' + FINAL4.rep + '. Le chapitre 5 arrivera dans une prochaine version.', p: s => [paid(s, 4)[0] + (repLevel(s) >= FINAL4.rep ? 1 : 0), 5], cash: 0, gate: true }
   ];
@@ -705,6 +705,10 @@
   }
   function fire(s, id) { const i = s.team.findIndex(t => t.id === id); if (i < 0) return false; s.team.splice(i, 1); return true; }
   const lvlNeed = l => 180 * (l + 1);
+  // Promotion : au niveau maximum, une formation payante donne une étoile et remet le niveau à zéro
+  const trainCost = (s, t) => Math.round(Math.max(1e9, netOf(s, null) * 25) * (t.star + 1));
+  const canTrain = t => !!t && t.star < 3 && t.lvl >= MAX_LVL;
+  function train(s, id) { const t = s.team.find(x => x.id === id); if (!canTrain(t)) return false; const c = trainCost(s, t); if (s.cash < c) return false; s.cash -= c; t.star++; t.lvl = 0; t.xp = 0; s.st.trained++; return true; }
   function stepTeam(s, dt, m) {
     for (const t of s.team) { if (t.at == null || t.lvl >= MAX_LVL) continue; t.xp += dt * m.learn; if (t.xp >= lvlNeed(t.lvl)) { t.xp -= lvlNeed(t.lvl); t.lvl++; push(s, { t: 'lvl', m: t }); } }
     s.candIn -= dt; if (s.candIn <= 0) freshCands(s);
@@ -940,6 +944,6 @@
   // Héritage d'une partie 2.x : 1 bronze, 2 argent (5 Tiers), 3 or (Projet Horizon réalisé)
   function legacyOf(old) { if (!old || old.v !== 2 || !(old.earnedAll > 1000 || old.tier > 0)) return 0; return old.end ? 3 : old.tier >= 5 ? 2 : 1; }
 
-  root.Engine3 = { FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, assign, fire, lvlNeed, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, away, AWAY_MAX, advice, serialize, load, legacyOf };
+  root.Engine3 = { FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, assign, fire, lvlNeed, train, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, away, AWAY_MAX, advice, serialize, load, legacyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine3;
 })(typeof window !== 'undefined' ? window : globalThis);
