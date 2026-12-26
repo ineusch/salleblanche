@@ -55,7 +55,7 @@
     { id: 'cl7', g: 'cool', name: 'Refroidissement radiatif', cost: 3800000000, kw: 13000000, ovh: 0.03, rep: 30 },
     { id: 'cl8', g: 'cool', name: 'Puits cryogénique', cost: 255000000000, kw: 170000000, ovh: 0.02, rep: 44 }
   ];
-  const GROW = 1.10, GROW_I = 1.10;
+  const GROW = 1.085, GROW_I = 1.10;
   const byId = {};
   SERVERS.sort((a, b) => FAM.indexOf(a.f) - FAM.indexOf(b.f) || a.gen - b.gen);   // rangés par métier, puis par génération
   SERVERS.forEach(b => { b.g = 'srv'; byId[b.id] = b; });
