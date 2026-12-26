@@ -175,7 +175,7 @@
   const ROLES = {
     tech: { name: 'Responsable technique', short: 'Technique', auto: 'Répare seul, à moitié prix, les pannes qui touchent vos clients', fx: 'pannes moins graves de', k: 2 },
     sales: { name: 'Responsable commercial', short: 'Commercial', auto: 'Signe seul les contrats que ce campus peut tenir', fx: 'nouveaux contrats payés', k: 1 },
-    energy: { name: 'Responsable énergie', short: 'Énergie', auto: 'Charge et vide seul les batteries au bon moment', fx: 'facture d\u2019électricité réduite de', k: 2 },
+    energy: { name: 'Responsable énergie', short: 'Énergie', auto: 'Charge, vide et agrandit seul les batteries', fx: 'facture d\u2019électricité réduite de', k: 2 },
     arch: { name: 'Architecte', short: 'Architecte', auto: 'Optimise la capacité des serveurs du campus', fx: 'capacité', k: 1 }
   };
   const PEOPLE = ['Inès Morel', 'Malik Benali', 'Sofia Lindqvist', 'Théo Garnier', 'Aiko Tanaka', 'Noah Tremblay', 'Priya Raman', 'Lucas Ferreira', 'Amina Diallo', 'Erik Solberg', 'Chloé Bertin', 'Wei Lin', 'Carmen Ortega', 'Samuel Roy', 'Nora Haddad', 'Hugo Lemaire'];
@@ -186,7 +186,7 @@
       v: 3, ch: 1, site: 'home', cash: 15, earned: 0, chEarned: 0, owned: {}, ups: {}, clicks: 0, play: 0, chPlay: 0, rep: 0,
       mast: {}, obj: {}, con: [], offers: [], offerIn: 20, seq: 0, inc: null, evIn: 100, surge: null,
       tuto: 0, guide: true, mkt: { web: 1, sto: 1, ia: 1, sci: 1 }, tr: { web: 0, sto: 0, ia: 0, sci: 0 }, mktIn: 20,
-      auto: { inf: true, srv: true, con: true, green: false, margin: 0.2 }, autoT: 0, legacy: 0, ach: {},
+      auto: { inf: true, srv: true, con: true, green: false, bat: true, margin: 0.2 }, autoT: 0, legacy: 0, ach: {},
       st: { honored: 0, lost: 0, absorbed: 0, handled: 0, crit: 0, cascades: 0, green: 0, geo: 0, greenNet: 0, relayed: 0, drills: 0, shed: 0, streak: 0, trained: 0 }, done: null, camps: null, cur: 0, voc: null, chon: 0, drillIn: 0, dr: 0, hz: null, ng: 0, perk: 0, medal: 0, bat: 0, chg: 0, bmode: 'idle', pk: 0, pkd: 0, clock: 0, team: [], cands: [], candIn: 0, streak: 0, hist: [], histIn: 0
     };
   }
@@ -748,6 +748,8 @@
   // Une fois par seconde : ce que les responsables font à votre place
   function stepChiefs(s) {
     if (chief(s, 'tech') && s.inc && s.inc.mode !== 'fix' && s.inc.id !== 'drill' && s.inc.id !== 'test') { const c = s.inc; if (incHurts(s, derive(s))) { if (!c.half) { c.half = true; c.cost = Math.round(c.cost / 2); } repair(s); } }
+    // batterie trop juste pour la pointe : un module de plus, si la dépense reste sous le tiers de la trésorerie
+    if (chief(s, 'energy') && s.auto.bat && !s.inc && s.bat < 20 && batFit(derive(s)) < 1.1 && batCost(s) * 3 <= s.cash && buyBat(s)) push(s, { t: 'bat', who: chief(s, 'energy').name, site: s.site });
     if (!chief(s, 'sales') || s.inc) return;
     for (const o of s.offers.slice()) {
       const ds = network(s), d = ds[s.cur], m = d.m; if (conAll(s) >= m.cslots) return;
@@ -825,6 +827,8 @@
   }
   // Médaille : devancer Ostral et ne pas perdre de travail. 3 or, 2 argent, 1 bronze
   function medalOf(s) { const z = s.hz; return z.won >= 4 && z.back <= 3 ? 3 : z.won >= 2 ? 2 : 1; }
+  // meilleure médaille encore possible, si toutes les phases restantes sont gagnées
+  function medalMax(s) { const z = s.hz; let w = z.won; for (let i = z.ph; i < 5; i++) if (z.riv < i + 1) w++; return w >= 4 && z.back <= 3 ? 3 : w >= 2 ? 2 : 1; }
   const PERK = [0, 0.05, 0.1, 0.15];
   function again(s) {
     if (!s.done || s.ch !== 5) return null; const n = newState(); n.ng = s.ng + 1; n.perk = Math.min(1, s.perk + PERK[s.done.medal || 1]); n.medal = s.medal; n.legacy = s.legacy; n.ach = Object.assign({}, s.ach); n.tuto = -1; n.guide = false; return n;
@@ -1048,7 +1052,7 @@
     const incOf = q => q && INC[q.id] && q.t > 0 ? { id: q.id, sev: N(q.sev, 0.3), f: FAMILIES[q.f] ? q.f : 'web', t: q.t, dur: N(q.dur, 45), cost: N(q.cost, 20), mode: ['deg', 'fix'].includes(q.mode) ? q.mode : null, tried: !!q.tried, casc: !!q.casc, hurt: N(q.hurt, 0), rel: !!q.rel, half: !!q.half, safe: !!q.safe, hz: !!q.hz } : null;
     s.inc = incOf(o.inc);
     if (o.surge && FAMILIES[o.surge.f] && o.surge.t > 0) s.surge = { f: o.surge.f, t: Math.min(75, o.surge.t) };
-    if (o.auto) { ['inf', 'srv', 'con', 'green'].forEach(k => { if (typeof o.auto[k] === 'boolean') s.auto[k] = o.auto[k]; }); if ([0, 0.2, 0.5, 0.8].includes(o.auto.margin)) s.auto.margin = o.auto.margin; }
+    if (o.auto) { ['inf', 'srv', 'con', 'green', 'bat'].forEach(k => { if (typeof o.auto[k] === 'boolean') s.auto[k] = o.auto[k]; }); if ([0, 0.2, 0.5, 0.8].includes(o.auto.margin)) s.auto.margin = o.auto.margin; }
     if (o.done) { s.done = {}; ['play', 'honored', 'lost', 'absorbed', 'crit', 'geo', 'drills', 'shed', 'earned', 'rep', 'medal', 'won', 'back', 'take', 'ng', 'ch5'].forEach(k => { s.done[k] = N(o.done[k], 0); }); }
     s.hist = (o.hist || []).filter(x => typeof x === 'number' && isFinite(x)).slice(-120);
     if (s.ch >= 3) {
@@ -1063,6 +1067,6 @@
   // Héritage d'une partie 2.x : 1 bronze, 2 argent (5 Tiers), 3 or (Projet Horizon réalisé)
   function legacyOf(old) { if (!old || old.v !== 2 || !(old.earnedAll > 1000 || old.tier > 0)) return 0; return old.end ? 3 : old.tier >= 5 ? 2 : 1; }
 
-  root.Engine3 = { FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, slow, slowCost, finCheck, finGo, medalOf, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, away, AWAY_MAX, advice, serialize, load, legacyOf };
+  root.Engine3 = { FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, away, AWAY_MAX, advice, serialize, load, legacyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine3;
 })(typeof window !== 'undefined' ? window : globalThis);
