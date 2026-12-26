@@ -1,7 +1,7 @@
 /* Salle Blanche 3 : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const E = window.Engine3, SND = window.Sound, VERSION = '3.3.0', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';   // KEY garde le nom de la bêta : les parties commencées alors continuent
+  const E = window.Engine3, SND = window.Sound, VERSION = '3.3.1', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';   // KEY garde le nom de la bêta : les parties commencées alors continuent
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
   const wide = window.matchMedia('(min-width: 860px)');
   let S = null, D = null, A = [], NT = 0, OTH = [], tab = 'home', sub = 'srv', qty = 1, sheet = null, site = null, arm = null, saveMsg = '', shareMsg = '', hid = null, saveOk = true, has2 = false;
@@ -223,9 +223,16 @@
     let h = `<div class="r sp" style="margin-bottom:10px"><h3>${S.team.length - bench.length} / ${P * S.camps.length} postes pourvus</h3>${S.team.length ? '' : `<span class="sm warnc">Recrutez ci-dessous</span>`}</div><div class="cols">`;
     h += camps().map(c => { const l = S.team.filter(x => x.at === c.i), miss = Object.keys(E.ROLES).filter(r => !l.some(x => x.role === r)); return `<section class="card"><div class="r sp"><h2>${nm(c.site)}</h2><span class="sm mut">${l.length} / ${P}</span></div>${l.map(vMan).join('')}${l.length < P ? `<p class="sm mut" style="margin-top:6px">Poste libre. Il manque : ${miss.map(r => E.ROLES[r].short.toLowerCase()).join(', ')}.</p>` : ''}</section>`; }).join('');
     if (bench.length) h += `<section class="card"><h2>En réserve</h2>${bench.map(vMan).join('')}</section>`;
-    return h + `<section class="card"><div class="r sp"><h2>Candidats</h2><span class="sm mut">renouvelés dans ${dur(S.candIn)}</span></div>${(S.cands.length ? S.cands.map(c => `<div class="wk"><div class="r sp"><b>${esc(c.name)}</b><span class="stars">${stars(c)}</span></div><p class="sm">${E.ROLES[c.role].name}, ${fxOf(c)}</p><p class="sm mut">${E.ROLES[c.role].auto}. Salaire : ${c.star}\u00a0% du revenu de son campus.</p>${btn('hire', c.id, `<span>Recruter</span><span class="n">${eur(c.cost)}</span>`, S.cash >= c.cost ? 'b k' : 'b', S.cash < c.cost || S.team.length >= 12)}</div>`).join('') : '<p class="sm mut">Tous recrutés. D\u2019autres arrivent bientôt.</p>')}</section></div>`;
+    return h + `<section class="card"><div class="r sp"><h2>Candidats</h2><span class="sm mut">renouvelés dans ${dur(S.candIn)}</span></div>${(S.cands.length ? S.cands.map(c => `<div class="wk"><div class="r sp"><b>${esc(c.name)}</b><span class="stars">${stars(c)}</span></div><p class="sm">${E.ROLES[c.role].name}, ${fxOf(c)}</p><p class="sm mut">${E.ROLES[c.role].auto}. Salaire : ${c.star}\u00a0% du revenu de son campus.</p>${hireBtn(c)}</div>`).join('') : '<p class="sm mut">Tous recrutés. D\u2019autres arrivent bientôt.</p>')}</section></div>`;
   }
 
+  // où ira le candidat ; sans poste libre pour lui, on prévient et on demande confirmation
+  function hireBtn(c) {
+    const at = E.landing(S, c), no = S.cash < c.cost || S.team.length >= 12, free = freePost();
+    if (S.team.length >= 12) return '<p class="sm warnc">Équipe au complet : 12 personnes au maximum.</p>';
+    if (at >= 0) return `<p class="sm good">Rejoindra ${nm(camps()[at].site)}.</p>` + btn('hire', c.id, `<span>Recruter</span><span class="n">${eur(c.cost)}</span>`, no ? 'b' : 'b k', no);
+    return `<p class="sm warnc" style="margin-top:4px"><b>Ira en réserve.</b> ${free ? 'Les campus qui ont un poste libre ont déjà ce métier.' : 'Aucun poste n\u2019est libre.'} En réserve, il n\u2019apporte rien et ne progresse pas.</p>` + btn('hire', c.id, arm === 'hire' + c.id ? `<span>Confirmer : payer pour la réserve</span><span class="n">${eur(c.cost)}</span>` : `<span>Recruter pour la réserve</span><span class="n">${eur(c.cost)}</span>`, arm === 'hire' + c.id ? 'b d' : 'b o', no);
+  }
   function vTrain(c) {
     if (c.star >= 3) return '';
     if (!E.canTrain(c)) return `<p class="sm mut" style="margin:6px 0">Au niveau ${E.MAX_LVL}, une formation pourra lui donner une étoile de plus.</p>`;
@@ -366,7 +373,7 @@
   /* ---------- Navigation ---------- */
   function vTabs() {
     const t = [['home', 'Ensemble', 'home'], ['salle', net() ? 'Salles' : 'Salle', 'salle']]; if (showRech()) t.push(['rech', 'Recherche', 'rech']); if (showTeam()) t.push(['team', 'Équipe', 'team']); if (showCli()) t.push(['clients', 'Contrats', 'missions']);
-    const dot = { rech: openRes().some(r => r.cost <= S.cash), clients: S.offers.length > 0 && slots(), home: !!E.gateReady(S) || specs().length > 0, team: showTeam() && freePost() && S.cands.some(c => c.cost <= S.cash) || showTeam() && S.team.some(c => E.canTrain(c) && E.trainCost(S, c) <= S.cash) }, cur = wide.matches && tab === 'home' ? 'salle' : tab;
+    const dot = { rech: openRes().some(r => r.cost <= S.cash), clients: S.offers.length > 0 && slots(), home: !!E.gateReady(S) || specs().length > 0, team: showTeam() && S.cands.some(c => c.cost <= S.cash && E.landing(S, c) >= 0) || showTeam() && S.team.some(c => E.canTrain(c) && E.trainCost(S, c) <= S.cash) }, cur = wide.matches && tab === 'home' ? 'salle' : tab;
     return t.map(x => btn('tab', x[0], `${svg(x[2], 22)}<span>${x[1]}</span>${dot[x[0]] ? '<span class="dot" aria-label="à voir"></span>' : ''}`, '', false, cur === x[0] ? ' aria-current="page"' : '')).join('');
   }
 
@@ -479,7 +486,7 @@
     show: () => { hid = null; },
     hide: () => { if (S.inc) hid = { c: S.inc, hurt: E.incHurts(S, E.derive(S)), casc: S.inc.casc }; }, repair: () => ok(E.repair(S)), soften: () => ok(E.soften(S)), risk: () => { const r = E.risk(S); if (r === 'ok') { SND.play('good'); toast('Réparation réussie'); } else if (r) { SND.play('alert'); toast('Réparation ratée : la panne repart'); } },
     spec: i => { const p = i.split(':'); if (ok(E.chooseSpec(S, p[0], p[1]), 'good')) closeSheet(); }, site: i => { site = i; },
-    move: () => { if (site && E.move(S, site)) { SND.play('good'); setTab('home'); sub = 'srv'; openSheet('ch2'); save(); } }, hire: i => { const c = S.cands.find(x => x.id === +i); if (ok(E.hire(S, +i), 'good')) toast(c.name + (c.at != null ? ' rejoint ' + nm(camps()[c.at].site) : ' rejoint la réserve')); }, assign: i => { const p = i.split(':'); if (ok(E.assign(S, +p[0], p[1] === '' ? null : +p[1]), 'good')) closeSheet(); }, fire: i => { if (confirmArm('fire' + i) && E.fire(S, +i)) closeSheet(); },
+    move: () => { if (site && E.move(S, site)) { SND.play('good'); setTab('home'); sub = 'srv'; openSheet('ch2'); save(); } }, hire: i => { const c = S.cands.find(x => x.id === +i); if (!c || E.landing(S, c) < 0 && !confirmArm('hire' + i)) return; if (ok(E.hire(S, +i), 'good')) toast(c.name + (c.at != null ? ' rejoint ' + nm(camps()[c.at].site) : ' rejoint la réserve')); }, assign: i => { const p = i.split(':'); if (ok(E.assign(S, +p[0], p[1] === '' ? null : +p[1]), 'good')) closeSheet(); }, fire: i => { if (confirmArm('fire' + i) && E.fire(S, +i)) closeSheet(); },
     bmode: i => { const p = i.split(':'); ok(E.setBat(S, p[0], +p[1]), 'tick'); }, bat: i => ok(E.buyBat(S, i === '' ? null : +i)),
     final: () => { if (E.promote(S)) { SND.play('good'); setTab('home'); openSheet('ch4'); save(); } else if (E.finish(S)) { SND.play('good'); openSheet('end'); save(); } },
     share: () => share(), export: () => { const t = E.serialize(S), el = $('box'); el.value = t; el.select(); saveMsg = 'Copiez ce texte pour conserver votre partie.'; try { navigator.clipboard.writeText(t).then(() => { saveMsg = 'Sauvegarde copiée.'; render(); }, () => {}); } catch (e) { /* copie manuelle */ } },
