@@ -1,7 +1,7 @@
 /* Salle Blanche 3 : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const E = window.Engine3, SND = window.Sound, VERSION = '3.3.1', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';   // KEY garde le nom de la bêta : les parties commencées alors continuent
+  const E = window.Engine3, SND = window.Sound, VERSION = '3.3.2', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';   // KEY garde le nom de la bêta : les parties commencées alors continuent
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
   const wide = window.matchMedia('(min-width: 860px)');
   let S = null, D = null, A = [], NT = 0, OTH = [], tab = 'home', sub = 'srv', qty = 1, sheet = null, site = null, arm = null, saveMsg = '', shareMsg = '', hid = null, saveOk = true, has2 = false;
@@ -60,7 +60,7 @@
   // cap du chapitre 1, visible dans tous les onglets
   function vGoal() {
     const all = E.WORKS.filter(w => w.ch === 1), left = all.filter(w => !S.ups[w.id]), w = left[0], r = w ? Math.min(1, S.cash / w.cost) : 1;
-    return `<div class="goal"><div class="r sp sm"><span>Vers le campus, tranche <b>${Math.min(all.length, all.length - left.length + 1)} sur ${all.length}</b></span><span class="n">${!w ? 'tout est payé' : r >= 1 ? eur(w.cost) + ' : prêt' : eur(w.cost) + (NT > 0 ? ', dans ' + dur((w.cost - S.cash) / NT) : '')}</span></div>${trk(r)}</div>`;
+    return `<div class="goal"><div class="r sp sm"><span class="nw">Vers le campus : <b>${Math.min(all.length, all.length - left.length + 1)}/${all.length}</b></span><span class="n">${!w ? 'tout est payé' : r >= 1 ? eur(w.cost) + ' : prêt' : eur(w.cost) + (NT > 0 ? ', dans ' + dur((w.cost - S.cash) / NT) : '')}</span></div>${trk(r)}</div>`;
   }
   // chantier du chapitre : des tranches, chacune avec son avantage immédiat
   function vWorks() {
