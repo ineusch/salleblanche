@@ -433,9 +433,10 @@
     need[f] = size(f, 0.25, 0.7);
     if (s.ch > 1 && Math.random() < 0.45) { const g = pick(fams.filter(x => x !== f)); need[g] = size(g, 0.15, 0.4); }
     const eco = s.ch > 1 && L >= 5 && Math.random() < 0.25;
-    // un client disputé par Ostral tient toujours dans l'un de vos campus : le perdre est un choix, pas une fatalité
+    // En réseau, trois demandes sur quatre tiennent dans la capacité libre de l'un de vos campus ; les autres sont de gros clients, pour qui il faut faire de la place.
+    // Un client disputé par Ostral tient toujours : le perdre est un choix, pas une fatalité.
     let riv = hzLive(s) && Math.random() < 0.16;
-    if (riv) { let best = 0; each(s, () => { const q = base(s); let r = Infinity; for (const g in need) r = Math.min(r, (q.avail[g] - q.res[g]) * 0.8 / need[g]); best = Math.max(best, r); }); if (best < 0.1) riv = false; else if (best < 1) for (const g in need) need[g] = round(need[g] * best); }
+    if (net && (riv || Math.random() < 0.75)) { let best = 0; each(s, () => { const q = base(s); let r = Infinity; for (const g in need) r = Math.min(r, (q.avail[g] - q.res[g]) * 0.85 / need[g]); best = Math.max(best, r); }); if (best < 0.08) riv = false; else if (best < 1) for (const g in need) need[g] = round(need[g] * best); }
     let pay = 0; for (const k in need) pay += need[k] * FAMILIES[k].price;
     const dur = s.ch === 1 ? 120 : Math.round(rnd(240, 540) / 30) * 30;
     const mine = net ? s.camps.map((c, i) => i === s.cur ? s.site : c.site) : [], pref = net && Math.random() < 0.6 ? pick(mine) : null;
