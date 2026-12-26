@@ -1,7 +1,7 @@
 /* Salle Blanche 3 : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const E = window.Engine3, SND = window.Sound, VERSION = '4.0.7', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';   // KEY garde le nom de la bêta : les parties commencées alors continuent
+  const E = window.Engine3, SND = window.Sound, VERSION = '4.0.8', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';   // KEY garde le nom de la bêta : les parties commencées alors continuent
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
   const wide = window.matchMedia('(min-width: 860px)');
   let S = null, D = null, A = [], NT = 0, OTH = [], tab = 'home', sub = 'srv', qty = 1, sheet = null, site = null, arm = null, saveMsg = '', shareMsg = '', hid = null, saveOk = true, has2 = false;
@@ -97,7 +97,7 @@
   function vTotal() {
     if (S.ch < 2 || !A.some(d => d.nsrv)) return '';
     const t = (k, f) => A.reduce((a, d) => a + (f ? (d[k][f] || 0) : d[k]), 0), all = E.FAM.reduce((a, f) => a + t('avail', f), 0), load = t('load'), green = load > 0 ? A.reduce((a, d) => a + d.green * d.load, 0) / load : 0;
-    const row = f => { const v = t('avail', f), x = Math.max(v, 1e-9), c = t('res', f), h = t('hzw', f), m = A.reduce((a, d) => a + d.spot[f].sold, 0), w = y => (y / x * 100).toFixed(1); return `<div class="tot f-${f}">${fi(f)}<span class="sm">${E.FAMILIES[f].name}</span><span class="trk"><i class="s1" style="width:${w(c)}%"></i>${h ? `<i class="s4" style="width:${w(h)}%"></i>` : ''}<i class="s2" style="width:${w(m)}%"></i><i class="s3" style="width:${w(Math.max(0, v - c - h - m))}%"></i></span><span class="n sm">${v > 0 ? cap(v) : 'aucun'}</span></div>`; };
+    const row = f => { const v = t('avail', f), x = Math.max(v, 1e-9), c = t('res', f), h = t('hzw', f), m = A.reduce((a, d) => a + d.spot[f].sold, 0), w = y => (y / x * 100).toFixed(1); return `<div class="trow f-${f}">${fi(f)}<span class="sm">${E.FAMILIES[f].name}</span><span class="trk"><i class="s1" style="width:${w(c)}%"></i>${h ? `<i class="s4" style="width:${w(h)}%"></i>` : ''}<i class="s2" style="width:${w(m)}%"></i><i class="s3" style="width:${w(Math.max(0, v - c - h - m))}%"></i></span><span class="n sm">${v > 0 ? cap(v) : 'aucun'}</span></div>`; };
     return `<section class="card"><h2>${net() ? 'Toutes vos salles' : 'Votre salle'}</h2><div class="r sp"><h3>Puissance de calcul</h3><span class="n totv">${cap(all)}</span></div>${E.FAM.map(row).join('')}<div class="lg f-web" style="margin-top:8px">${[['s1', 'Contrats']].concat(t('hzRev') > 0 ? [['s4', 'Horizon']] : [], [['s2', 'Marché'], ['s3', 'Invendu']]).map(v => `<span><i class="${v[0]}"></i>${v[1]}</span>`).join('')}</div><div class="cells c4"><span><b class="n">${t('nsrv')}</b>serveurs</span><span><b class="n">${kw(load)}</b>consommés</span><span><b class="n">${pctf(green)}</b>décarboné</span></div></section>`;
   }
   // réseau : un campus par ligne
