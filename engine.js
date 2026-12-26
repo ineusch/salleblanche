@@ -738,10 +738,10 @@
   }
   function fire(s, id) { const i = s.team.findIndex(t => t.id === id); if (i < 0) return false; s.team.splice(i, 1); return true; }
   const lvlNeed = l => 180 * (l + 1);
-  // Promotion : au niveau maximum, une formation payante donne une étoile et remet le niveau à zéro
-  const trainCost = (s, t) => Math.round(Math.max(1e9, netOf(s, null) * 25) * (t.star + 1));
+  // Promotion : au niveau maximum, une formation payante donne une étoile ; une partie de l'expérience est conservée
+  const TRAIN_LVL = 2, trainCost = (s, t) => Math.round(Math.max(1e9, netOf(s, null) * 8) * (t.star + 1));
   const canTrain = t => !!t && t.star < 3 && t.lvl >= MAX_LVL;
-  function train(s, id) { const t = s.team.find(x => x.id === id); if (!canTrain(t)) return false; const c = trainCost(s, t); if (s.cash < c) return false; s.cash -= c; t.star++; t.lvl = 0; t.xp = 0; s.st.trained++; return true; }
+  function train(s, id) { const t = s.team.find(x => x.id === id); if (!canTrain(t)) return false; const c = trainCost(s, t); if (s.cash < c) return false; s.cash -= c; t.star++; t.lvl = TRAIN_LVL; t.xp = 0; s.st.trained++; return true; }
   function stepTeam(s, dt, m) {
     for (const t of s.team) { if (t.at == null || t.lvl >= MAX_LVL) continue; t.xp += dt * m.learn; if (t.xp >= lvlNeed(t.lvl)) { t.xp -= lvlNeed(t.lvl); t.lvl++; push(s, { t: 'lvl', m: t }); } }
     s.candIn -= dt; if (s.candIn <= 0) freshCands(s);
@@ -1068,6 +1068,6 @@
   // Héritage d'une partie 2.x : 1 bronze, 2 argent (5 Tiers), 3 or (Projet Horizon réalisé)
   function legacyOf(old) { if (!old || old.v !== 2 || !(old.earnedAll > 1000 || old.tier > 0)) return 0; return old.end ? 3 : old.tier >= 5 ? 2 : 1; }
 
-  root.Engine3 = { FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, away, AWAY_MAX, advice, serialize, load, legacyOf };
+  root.Engine3 = { FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, away, AWAY_MAX, advice, serialize, load, legacyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine3;
 })(typeof window !== 'undefined' ? window : globalThis);
