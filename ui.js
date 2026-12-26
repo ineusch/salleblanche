@@ -1,7 +1,7 @@
 /* Salle Blanche 3 : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const E = window.Engine3, SND = window.Sound, VERSION = '3.0.5', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';   // KEY garde le nom de la bêta : les parties commencées alors continuent
+  const E = window.Engine3, SND = window.Sound, VERSION = '3.0.6', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';   // KEY garde le nom de la bêta : les parties commencées alors continuent
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
   const wide = window.matchMedia('(min-width: 860px)');
   let S = null, D = null, A = [], NT = 0, OTH = [], tab = 'home', sub = 'srv', qty = 1, sheet = null, site = null, arm = null, saveMsg = '', shareMsg = '', hid = null, saveOk = true, has2 = false;
@@ -102,6 +102,12 @@
   }
 
   /* ---------- Pilotage ---------- */
+  // objectif d'exercice de bascule : accès direct à la fiche du campus qui reste à faire
+  function drillBtn(id) {
+    if (!(id === 'd4' || id === 'd7') || !net() || !D.m.relay) return '';
+    const left = E.missing(S, id), i = left.length ? camps().find(q => q.site === left[0]).i : S.cur;
+    return btn('sheet', 'camp:' + i, `<span>Préparer l\u2019exercice : ${nm(camps()[i].site)}</span><span aria-hidden="true">›</span>`, 'b o');
+  }
   function vHome() {
     let h = ''; const adv = S._adv, o = E.current(S), gate = E.gateReady(S);
     if (gate === 'move') h += `<section class="card key"><h2>Fin du chapitre 1</h2><h3>Votre premier campus vous attend</h3><p class="mut sm">Tout est payé. Vos équipements seront repris à moitié prix.</p>${btn('sheet', 'move', 'Choisir le site', 'b k c')}</section>`;
@@ -115,7 +121,7 @@
     }
     if (o && !gate && !(o.gate && wk)) {
       const p = o.p(S, D), r = Math.max(0, p[0] / p[1]), f = o.time ? dur : v => fmt(Math.floor(v * 10) / 10);
-      h += `<section class="card"><h2>Prochain objectif</h2><div class="r sp"><h3>${o.name}</h3><span class="n sm">${o.id === 'c8' ? pctf(r) : f(Math.min(p[0], p[1])) + ' / ' + f(p[1])}</span></div>${trk(r)}<p class="sm mut" style="margin-top:8px">${o.tip}</p>${E.missing(S, o.id).length ? `<p class="sm warnc" style="margin-top:4px">Reste à faire : ${E.missing(S, o.id).map(nm).join(', ')}.</p>` : ''}</section>`;
+      h += `<section class="card"><h2>Prochain objectif</h2><div class="r sp"><h3>${o.name}</h3><span class="n sm">${o.id === 'c8' ? pctf(r) : f(Math.min(p[0], p[1])) + ' / ' + f(p[1])}</span></div>${trk(r)}<p class="sm mut" style="margin-top:8px">${o.tip}</p>${E.missing(S, o.id).length ? `<p class="sm warnc" style="margin-top:4px">Reste à faire : ${E.missing(S, o.id).map(nm).join(', ')}.</p>` : ''}${drillBtn(o.id)}</section>`;
     }
     h += (same ? '' : wk) + vTest() + vNet() + vEnergy();
     const todo = [];

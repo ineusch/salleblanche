@@ -552,6 +552,9 @@
     }
     return best;
   }
+  // Un achat qui compte : le conseil et l'autoscaling appliquent la même règle.
+  // Un remplacement pèse peu sur une grande salle, mais la somme compte : seuil rapporté à une baie, s'il est vite remboursé
+  const matters = (o, d) => o.gain > d.revenue * 0.002 || (o.kind === 'swap' && o.gain > d.revenue * 0.04 / d.m.slots && o.all / o.gain < 1800);
   function autoStep(s, d) {
     s._why = null;
     const need = 1 + s.auto.margin;
@@ -561,9 +564,7 @@
     }
     if (d.m.abSrv && s.auto.srv && !s.inc) {
       if (d.eff < 0.999) { s._why = 'eff'; return; }
-      // Un remplacement pèse peu sur une grande salle, mais la somme compte : seuil rapporté à une baie, s'il est vite remboursé
-      const big = o => o.gain > d.revenue * 0.002 || (o.kind === 'swap' && o.gain > d.revenue * 0.04 / d.m.slots && o.all / o.gain < 1800);
-      const good = worthRack(options(s, d), s, d).filter(big);
+      const good = worthRack(options(s, d), s, d).filter(o => matters(o, d));
       const list = good.filter(o => d.m.abGen || o.b.gen < topGen(s, o.b.f, d.L));
       if (!list.length) { s._why = good.length ? 'gen' : 'done'; return; }
       const o = list.find(x => x.all * 1.5 <= s.cash); if (!o) { s._why = 'cash'; return; }
@@ -827,7 +828,7 @@
       const tip = sw ? { act: 'swap', id: b.id, label: 'Remplacer par ' + b.name, cost: sw.cost } : room(s, b, d) > 0 ? { act: 'buy', id: b.id, label: 'Acheter ' + b.name, cost: cost(s, b, 1, d.m) } : { act: 'tab', id: 'salle', label: 'Libérer une baie' };
       return { k: 'lack', lvl: 'bad', title: 'Contrat en danger : ' + FAMILIES[lack].long, text: 'Il manque ' + FAMILIES[lack].long.toLowerCase() + ' pour ' + bad.client + '.', f: lack, tip };
     }
-    const opts = worthRack(options(s, d), s, d), o = opts[0];
+    const opts = worthRack(options(s, d), s, d).filter(o => matters(o, d)), o = opts[0];
     const useful = o && o.gain > 0 && o.all / o.gain < 900;
     // réseau : signaler d'abord ce qui presse ailleurs, puis les choix en attente
     if (s.camps) {
