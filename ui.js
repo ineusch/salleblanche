@@ -1,7 +1,7 @@
 /* Salle Blanche 3 : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const E = window.Engine3, SND = window.Sound, VERSION = '3.0.3', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';   // KEY garde le nom de la bêta : les parties commencées alors continuent
+  const E = window.Engine3, SND = window.Sound, VERSION = '3.0.4', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';   // KEY garde le nom de la bêta : les parties commencées alors continuent
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
   const wide = window.matchMedia('(min-width: 860px)');
   let S = null, D = null, A = [], NT = 0, OTH = [], tab = 'home', sub = 'srv', qty = 1, sheet = null, site = null, arm = null, saveMsg = '', shareMsg = '', hid = null, saveOk = true, has2 = false;
@@ -154,7 +154,7 @@
     let h = '';
     if (showInfra()) h += `<div class="seg" role="group" aria-label="Équipements">${[['srv', 'Serveurs'], ['power', 'Énergie'], ['cool', 'Froid']].map(x => btn('sub', x[0], x[1], '', false, ` aria-pressed="${sub === x[0]}"`)).join('')}</div>`;
     const autos = [];
-    if (sub === 'srv' && D.m.abSrv) autos.push(tog('srv', 'Autoscaling des serveurs courants'), `<p class="sm mut">${{ infra: 'Il renforce d\u2019abord l\u2019énergie ou le froid.', eff: 'En pause : énergie ou froid insuffisant.', cash: 'Il attend l\u2019argent du prochain achat utile.', done: 'Rien d\u2019utile à acheter : le marché ou les baies sont saturés.', margin: 'Bloqué par la marge de sécurité.' }[S._why] || 'Il achète ou remplace selon le meilleur gain.'}</p>`);
+    if (sub === 'srv' && D.m.abSrv) autos.push(tog('srv', 'Autoscaling des serveurs courants'), `<p class="sm mut">${{ infra: 'Il renforce d\u2019abord l\u2019énergie ou le froid.', eff: 'En pause : énergie ou froid insuffisant.', cash: 'Il attend l\u2019argent du prochain achat utile.', done: 'Rien d\u2019utile à acheter : le marché ou les baies sont saturés.', gen: 'La suite utile est en dernière génération : à acheter à la main (ou recherche « Autoscaling complet »).', margin: 'Bloqué par la marge de sécurité.' }[S._why] || 'Il achète ou remplace selon le meilleur gain.'}</p>`);
     if (sub !== 'srv' && D.m.abInf) autos.push(tog('inf', 'Provisionnement automatique'), sub === 'power' ? tog('green', 'Ne jamais acheter de turbine à gaz') : '');
     if (autos.length) h += `<section class="card">${autos.join('')}${sub !== 'srv' ? `<p class="sm mut" style="margin:8px 0 6px">Réserve visée</p><div class="seg" style="margin:0">${[0, 0.2, 0.5, 0.8].map(v => btn('margin', v, v ? pct(v) : 'Aucune', '', false, ` aria-pressed="${S.auto.margin === v}"`)).join('')}</div>` : ''}</section>`;
     if (sub !== 'srv') h += vMargin(sub);

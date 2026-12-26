@@ -561,8 +561,11 @@
     }
     if (d.m.abSrv && s.auto.srv && !s.inc) {
       if (d.eff < 0.999) { s._why = 'eff'; return; }
-      const list = worthRack(options(s, d), s, d).filter(o => (d.m.abGen || o.b.gen < topGen(s, o.b.f, d.L)) && o.gain > d.revenue * 0.002);
-      if (!list.length) { s._why = 'done'; return; }
+      // Un remplacement pèse peu sur une grande salle, mais la somme compte : seuil rapporté à une baie, s'il est vite remboursé
+      const big = o => o.gain > d.revenue * 0.002 || (o.kind === 'swap' && o.gain > d.revenue * 0.04 / d.m.slots && o.all / o.gain < 1800);
+      const good = worthRack(options(s, d), s, d).filter(big);
+      const list = good.filter(o => d.m.abGen || o.b.gen < topGen(s, o.b.f, d.L));
+      if (!list.length) { s._why = good.length ? 'gen' : 'done'; return; }
       const o = list.find(x => x.all * 1.5 <= s.cash); if (!o) { s._why = 'cash'; return; }
       if ((d.kw + o.kw) * need > Math.min(d.rawSupply, d.rawCool) && !(d.m.abInf && s.auto.inf)) { s._why = 'margin'; return; }
       if (o.kind === 'buy') buy(s, o.b.id, 1); else swap(s, o.b.id);
