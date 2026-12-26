@@ -1,7 +1,7 @@
 /* Salle Blanche 3 : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const E = window.Engine3, SND = window.Sound, VERSION = '4.0.4', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';   // KEY garde le nom de la bêta : les parties commencées alors continuent
+  const E = window.Engine3, SND = window.Sound, VERSION = '4.0.5', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';   // KEY garde le nom de la bêta : les parties commencées alors continuent
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
   const wide = window.matchMedia('(min-width: 860px)');
   let S = null, D = null, A = [], NT = 0, OTH = [], tab = 'home', sub = 'srv', qty = 1, sheet = null, site = null, arm = null, saveMsg = '', shareMsg = '', hid = null, saveOk = true, has2 = false;
@@ -301,10 +301,23 @@
     if (r >= 1) return ['good', 'Une panne courante serait absorbée'];
     return lvl === 'std' ? ['warnc', 'Une panne serait rattrapable'] : lvl === 'pre' ? ['warnc', 'Une panne non absorbée serait serrée'] : ['bad', 'Une seule panne romprait le contrat'];
   }
+  // campus proposé pour une demande : votre choix, sinon le site préféré s'il a la place, sinon le mieux payé qui l'a
+  const put = {}, more = {};
+  const fits = (o, c) => E.cover(S, o, c.d) >= 1 && !(o.eco && c.d.green < E.ECO_MIN);
+  function siteOf(o) {
+    if (!net()) return 0; if (put[o.id] != null && S.camps[put[o.id]]) return put[o.id];
+    const l = camps().filter(c => fits(o, c)); if (!l.length) return S.cur;
+    return (l.find(c => c.site === o.pref) || l.sort((a, b) => E.SITES[b.site].con - E.SITES[a.site].con || a.i - b.i)[0]).i;
+  }
+  // affiche une demande depuis le campus proposé, puis revient au campus courant
   function vOffer(o) {
+    if (!net()) return offerCard(o); const k = S.cur, d = D; E.focus(S, siteOf(o)); D = A[S.cur]; const h = offerCard(o); E.focus(S, k); D = d; return h;
+  }
+  function offerCard(o) {
     const ls = S.ch > 1 ? ['std', 'pre', 'cri'].concat(D.m.relay && net() ? ['geo'] : []) : ['std'], ok = slots(), mul = E.siteMul(S, o, D.m), riv = o.riv && E.hzLive(S) ? ' <span class="chip k">Ostral</span>' : '';
-    const place = net() ? `<p class="sm mut" style="margin:8px 0 6px">Où le placer ?${o.pref ? ` <b class="good">Préfère ${nm(o.pref)} : +${pct(E.PREF + D.m.pref)}</b>` : ''}</p><div class="seg place" role="group" aria-label="Campus">${camps().map(c => { const k = E.cover(S, o, c.d) >= 1 && !(o.eco && c.d.green < E.ECO_MIN); return btn('focus', c.i, `${nm(c.site)}<small class="${c.on ? '' : k ? 'good' : 'bad'}">${k ? 'possible' : 'insuffisant'}</small>`, '', false, ` aria-pressed="${c.on}"`); }).join('')}</div>` : '';
+    const place = net() ? `<p class="sm mut" style="margin:8px 0 6px">Où le placer ?${o.pref ? ` <b class="good">Préfère ${nm(o.pref)} : +${pct(E.PREF + D.m.pref)}</b>` : ''}</p><div class="seg place" role="group" aria-label="Campus">${camps().map(c => { const k = fits(o, c); return btn('put', o.id + ':' + c.i, `${nm(c.site)}<small class="${c.on ? '' : k ? 'good' : 'bad'}">${k ? 'possible' : 'insuffisant'}</small>`, '', false, ` aria-pressed="${c.on}"`); }).join('')}</div>` : '';
     if (!ok) return `<section class="card"><div class="r sp"><h3 class="mut">${esc(o.client)}${riv}</h3><span class="sm mut">expire dans ${dur(o.exp)}</span></div>${need(o)}<p class="sm mut">${eur(o.pay * mul)}/s en Standard. Tous vos créneaux sont pris.</p></section>`;
+    if (net() && !more[o.id] && !camps().some(c => fits(o, c))) return `<section class="card"><div class="r sp"><h3>${esc(o.client)}${riv}</h3><span class="sm mut">expire dans ${dur(o.exp)}</span></div>${need(o)}<p class="sm warnc">Gros client : aucun campus n\u2019a la place aujourd\u2019hui. ${eur(o.pay * mul)}/s en Standard.</p>${btn('more', o.id, 'Signer quand même', 'lnk')}${btn('decline', o.id, riv ? 'Laisser à Ostral' : 'Refuser', 'lnk')}</section>`;
     return `<section class="card"><div class="r sp"><h3>${esc(o.client)}${riv}</h3><span class="sm mut">expire dans ${dur(o.exp)}</span></div>${place}${need(o)}<p class="sm mut">Pendant ${dur(o.dur)}. ${S.ch > 1 ? 'Quel niveau de service promettez-vous ?' : ''}</p>
       <div class="lv">${ls.map(l => { const t = E.terms(o, l, D.L, mul), k = riskOf(o, l); return btn('sign', o.id + ':' + l, `<b>${S.ch > 1 ? E.SLA[l].name : 'Signer'}</b><span class="n">${eur(t.pay)}/s</span><span class="sm mut">${t.down < 5 ? 'Presque aucune coupure tolérée' : dur(t.down) + ' de coupure tolérées'} · échec : \u2212${eur(t.pen)}, \u2212${fmtn(t.loss)} rép.</span><span class="sm mut">Réussi : +${fmtn(t.rep * E.REP_X)} réputation</span><span class="sm ${k[0]}">${k[1]}</span>`, 'lvb', !ok); }).join('')}</div>
       ${btn('decline', o.id, riv ? 'Laisser à Ostral' : 'Refuser', 'lnk')}</section>`;
@@ -520,7 +533,8 @@
     buy: i => { const b = E.byId[i], d = E.derive(S), n = tab === 'home' && !wide.matches ? 1 : qty === 0 ? Math.max(1, E.maxBuy(S, b, d)) : Math.min(qty, Math.max(1, E.room(S, b, d))); ok(E.buy(S, i, n)); },
     swap: i => ok(E.swap(S, i)), sell: i => { if (confirmArm('sell' + i)) E.sell(S, i); },
     res: i => { if (E.resById[i].alt && !confirmArm('res' + i)) return; ok(E.research(S, i), 'good'); },
-    sign: i => { const p = i.split(':'); ok(E.sign(S, +p[0], p[1]), 'good'); }, decline: i => E.decline(S, +i), quit: i => { if (confirmArm('quit' + i)) E.quit(S, +i); },
+    put: i => { const p = i.split(':'); put[p[0]] = +p[1]; }, more: i => { more[i] = true; },
+    sign: i => { const p = i.split(':'), o = S.offers.find(x => x.id === +p[0]); if (!o) return; const k = S.cur, at = siteOf(o); if (net()) E.focus(S, at); if (ok(E.sign(S, +p[0], p[1]), 'good') && net()) toast(o.client + ' : signé à ' + nm(S.site)); if (net()) E.focus(S, k); }, decline: i => E.decline(S, +i), quit: i => { if (confirmArm('quit' + i)) E.quit(S, +i); },
     show: () => { hid = null; },
     hide: () => { if (S.inc) hid = { c: S.inc, hurt: E.incHurts(S, E.derive(S)), casc: S.inc.casc }; }, repair: () => ok(E.repair(S)), soften: () => ok(E.soften(S)), risk: () => { const r = E.risk(S); if (r === 'ok') { SND.play('good'); toast('Réparation réussie'); } else if (r) { SND.play('alert'); toast('Réparation ratée : la panne repart'); } },
     spec: i => { const p = i.split(':'); if (ok(E.chooseSpec(S, p[0], p[1]), 'good')) closeSheet(); }, site: i => { site = i; },
@@ -585,6 +599,10 @@
     E.tick(S, dt); messages(); render();
     saveT += dt; if (saveT > 10) { saveT = 0; save(); stamp(); }
   }
+  // Safari garde un léger zoom involontaire et décale la page : on le remet à zéro. Un vrai zoom, voulu, reste possible.
+  const vv = window.visualViewport, meta = document.querySelector('meta[name="viewport"]'); let vvT = 0;
+  function unzoom() { if (!vv || vv.scale <= 1.001 || vv.scale > 1.15) return; const c = meta.content; meta.content = c + ', maximum-scale=1'; setTimeout(() => { meta.content = c; window.scrollTo(0, 0); }, 300); }
+  if (vv && meta) { vv.addEventListener('resize', () => { clearTimeout(vvT); vvT = setTimeout(unzoom, 700); }); setTimeout(unzoom, 800); }
   document.addEventListener('visibilitychange', () => { last = performance.now(); if (document.hidden) { save(); stamp(); } else welcome(); }); window.addEventListener('pagehide', save); wide.addEventListener('change', () => { S && render(); });
 
   let raw = null, o2 = null, old = 0, broken = false; try { raw = localStorage.getItem(KEY); o2 = localStorage.getItem(OLD); has2 = !!o2; old = E.legacyOf(JSON.parse(o2 || 'null')); } catch (e) { /* stockage indisponible */ }
