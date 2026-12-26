@@ -320,10 +320,12 @@
     const label = kw > 0 && green >= GREEN_MIN - 1e-9;
     const bonus = (1 + 0.01 * Object.keys(s.ach).length) * (1 + 0.02 * s.legacy) * (label ? 1.08 : 1);
     const cyber = inc && inc.id === 'cyber' ? 1 - 0.6 * soft : 1;
-    const spot = {}, hzw = {}, hzs = hzNeed(s); let spotRev = 0, hzRev = 0;
+    const spot = {}, hzw = {}, hzs = hzNeed(s), hzk = hzKeep(s), rsv = {}; let spotRev = 0, hzRev = 0;
     for (const f of FAM) {
       let rest = Math.max(0, avail[f] - res[f]); const D = depthOf(s, f, m);
-      if (hzs[f] > 0) { hzw[f] = rest * s.hz.share; rest -= hzw[f]; hzRev += hzw[f] * FAMILIES[f].price * HZ_PAY * bonus; }
+      if (hzk[f]) rsv[f] = avail[f] * s.hz.share;                                  // réservé d'abord : les nouveaux contrats prennent le reste
+      if (hzs[f] > 0) { hzw[f] = Math.min(rest, rsv[f]);                          // les contrats déjà signés sont tenus jusqu'au bout
+        rest -= hzw[f]; hzRev += hzw[f] * FAMILIES[f].price * HZ_PAY * bonus; }
       const sold = rest > 0 ? D * (1 - Math.exp(-rest / D)) : 0;
       const price = FAMILIES[f].price * s.mkt[f] * bonus * cyber * (s.surge && s.surge.f === f ? 1.5 : 1);
       spot[f] = { rest, sold, D, price, rev: sold * price, use: rest > 0 ? sold / rest : 1 };
@@ -337,7 +339,7 @@
     const wages = s.ch > 3 ? (conRev + spotRev + hzRev) * 0.01 * s.team.reduce((a, t) => a + (t.at === s.cur ? t.star : 0), 0) : 0;
     const upkeep = (supply + cool > 2 * BASE_KW * m.cool ? (rawSupply + rawCool) * UPKEEP * 0.5 : 0);
     const revenue = conRev + spotRev + hzRev;
-    return { m, net0: net || null, helped: !!(net && Object.keys(net.help).length), L: repLevel(s), kw, racks, nsrv, np, nc, supply, cool, rawSupply, rawCool, eff, cap, avail, res, ratio, spot, conRev, spotRev, hzw, hzRev, revenue, bill, upkeep, wages, load, dis, chg, store, rate, unit, net: revenue - bill - upkeep - wages, green, label, pue, bonus,
+    return { m, net0: net || null, helped: !!(net && Object.keys(net.help).length), L: repLevel(s), kw, racks, nsrv, np, nc, supply, cool, rawSupply, rawCool, eff, cap, avail, res, ratio, spot, conRev, spotRev, hzw, hzRev, rsv, revenue, bill, upkeep, wages, load, dis, chg, store, rate, unit, net: revenue - bill - upkeep - wages, green, label, pue, bonus,
       mp: kw > 0 ? rawSupply / kw - 1 : 9, mc: kw > 0 ? rawCool / kw - 1 : 9 };
   }
 
@@ -429,14 +431,14 @@
     const d = m.sales || s.ch === 1 ? base(s, m) : null, big = {};
     // en réseau, aucune demande ne dépasse 60 % de ce que votre meilleur campus sait faire
     if (net) each(s, () => { const q = base(s); FAM.forEach(g => { big[g] = Math.max(big[g] || 0, q.cap[g]); }); });
-    const size = (g, a, b) => { const v = Math.max(D(g) * rnd(a, b), d ? Math.max(0, d.avail[g] - d.res[g]) * rnd(a, b) : 0); return round(big[g] > 0 ? Math.min(v, big[g] * 0.6) : v); };
+    const size = (g, a, b) => { const v = Math.max(D(g) * rnd(a, b), d ? Math.max(0, d.avail[g] - d.res[g] - (d.rsv[g] || 0)) * rnd(a, b) : 0); return round(big[g] > 0 ? Math.min(v, big[g] * 0.6) : v); };
     need[f] = size(f, 0.25, 0.7);
     if (s.ch > 1 && Math.random() < 0.45) { const g = pick(fams.filter(x => x !== f)); need[g] = size(g, 0.15, 0.4); }
     const eco = s.ch > 1 && L >= 5 && Math.random() < 0.25;
     // En réseau, trois demandes sur quatre tiennent dans la capacité libre de l'un de vos campus ; les autres sont de gros clients, pour qui il faut faire de la place.
     // Un client disputé par Ostral tient toujours : le perdre est un choix, pas une fatalité.
     let riv = hzLive(s) && Math.random() < 0.16;
-    if (net && (riv || Math.random() < 0.75)) { let best = 0; each(s, () => { const q = base(s); let r = Infinity; for (const g in need) r = Math.min(r, (q.avail[g] - q.res[g]) * 0.85 / need[g]); best = Math.max(best, r); }); if (best < 0.08) riv = false; else if (best < 1) for (const g in need) need[g] = round(need[g] * best); }
+    if (net && (riv || Math.random() < 0.75)) { let best = 0; each(s, () => { const q = base(s); let r = Infinity; for (const g in need) r = Math.min(r, (q.avail[g] - q.res[g] - (q.rsv[g] || 0)) * 0.85 / need[g]); best = Math.max(best, r); }); if (best < 0.08) riv = false; else if (best < 1) for (const g in need) need[g] = round(need[g] * best); }
     let pay = 0; for (const k in need) pay += need[k] * FAMILIES[k].price;
     const dur = s.ch === 1 ? 120 : Math.round(rnd(240, 540) / 30) * 30;
     const mine = net ? s.camps.map((c, i) => i === s.cur ? s.site : c.site) : [], pref = net && Math.random() < 0.6 ? pick(mine) : null;
@@ -485,7 +487,7 @@
   function stopDrill(s) { if (!s.inc || s.inc.id !== 'drill' && s.inc.id !== 'test') return false; s.inc = null; return true; }
 
   // Capacité libre pour un contrat : 1 = tout le besoin est couvert dès maintenant
-  function cover(s, o, d) { let r = Infinity; for (const f in o.need) r = Math.min(r, (d.avail[f] - d.res[f]) / o.need[f]); return r; }
+  function cover(s, o, d) { let r = Infinity; for (const f in o.need) r = Math.min(r, (d.avail[f] - d.res[f] - (d.rsv[f] || 0)) / o.need[f]); return r; }
 
   function stepContracts(s, dt, d) {
     for (let i = s.con.length - 1; i >= 0; i--) {
@@ -642,7 +644,7 @@
     { id: 'e7', ch: 4, name: 'Former un responsable au niveau 5', tip: 'Un responsable en poste progresse avec le temps.', p: s => [s.st.trained ? 5 : Math.max(0, ...s.team.map(t => t.lvl)), 5], cash: 8e10 },
     { id: 'e8', ch: 4, name: 'Réussir 15 effacements', tip: 'Agrandissez les batteries quand vos serveurs consomment plus.', p: s => [s.st.shed, 15], cash: 1e11 },
     { id: 'e9', ch: 4, name: 'Obtenir la licence d\u2019opérateur mondial', tip: 'Quatre tranches de travaux et la réputation ' + FINAL4.rep + '. Le chapitre 5 commence ensuite.', p: s => [paid(s, 4)[0] + (repLevel(s) >= FINAL4.rep ? 1 : 0), 5], cash: 0, gate: true },
-    { id: 'h1', ch: 5, name: 'Lancer la première phase d\u2019Horizon', tip: 'Carte Horizon, sur Ensemble. La capacité que vos contrats n\u2019utilisent pas fait avancer le calcul.', p: s => [s.hz.on || s.hz.ph ? 1 : 0, 1], cash: 2e11 },
+    { id: 'h1', ch: 5, name: 'Lancer la première phase d\u2019Horizon', tip: 'Carte Horizon, sur Ensemble. La part de capacité que vous lui réservez fait avancer le calcul.', p: s => [s.hz.on || s.hz.ph ? 1 : 0, 1], cash: 2e11 },
     { id: 'h2', ch: 5, name: 'Terminer la phase Collecte', tip: 'Elle demande surtout du stockage. Une panne non absorbée ramène au dernier point de sauvegarde.', p: s => [Math.min(1, s.hz.ph), 1], cash: 5e11 },
     { id: 'h3', ch: 5, name: 'Prendre 3 contrats à Ostral', tip: 'Onglet Contrats : les demandes marquées « Ostral ». Chacune le retarde.', p: s => [s.hz.take, 3], cash: 1e12 },
     { id: 'h4', ch: 5, name: 'Terminer trois phases', tip: 'Chaque phase demande d\u2019autres métiers. Adaptez vos salles avant qu\u2019elle commence.', p: s => [Math.min(3, s.hz.ph), 3], cash: 3e12 },
@@ -780,8 +782,8 @@
     { name: 'Simulation', mix: { sci: 0.7, ia: 0.3 }, k: 2.4, desc: 'Vérifier chaque hypothèse par le calcul.' },
     { name: 'Synthèse', mix: { web: 0.25, sto: 0.25, ia: 0.25, sci: 0.25 }, k: 3.8, desc: 'Réunir tous les résultats.' }
   ];
-  const HZ_T = 270, HZ_PAY = 0.35, HZ_CP = 0.2, RIVAL = { name: 'Ostral', t: 1120, take: 0.035, lose: 0.03, camp: 180, wait: 420 }, FIN = { t: 120, sev: 0.4, each: 25, hurt: 3 };
-  const newHz = V => ({ ph: 0, on: false, w: {}, share: 0.5, V, riv: 0, won: 0, back: 0, take: 0, slow: 0, slowIn: 0, fin: null, finIn: 0, ok: false });
+  const HZ_T = 520, HZ_PAY = 0.35, HZ_CP = 0.2, RIVAL = { name: 'Ostral', t: 1120, take: 0.035, lose: 0.03, camp: 180, wait: 420 }, FIN = { t: 120, sev: 0.4, each: 25, hurt: 3 };
+  const newHz = V => ({ T: HZ_T, ph: 0, on: false, w: {}, share: 0.5, V, riv: 0, won: 0, back: 0, take: 0, slow: 0, slowIn: 0, fin: null, finIn: 0, ok: false });
   const hzLive = s => s.ch === 5 && !!s.hz && !s.done;
   // travail total demandé à un métier par une phase, en unités
   const hzWork = (s, f, ph) => { const p = HZ[ph == null ? s.hz.ph : ph]; return p && p.mix[f] ? p.mix[f] * p.k * s.hz.V / FAMILIES[f].price * HZ_T : 0; };
@@ -789,6 +791,8 @@
   // métiers qui ont encore du travail dans la phase en cours
   function hzNeed(s) { const o = {}; if (!hzLive(s) || !s.hz.on) return o; for (const f in HZ[s.hz.ph].mix) if (hzFrac(s, f) < 1) o[f] = 1; return o; }
   // Entre deux phases, rien ne presse sauf Ostral : on lance quand les salles sont prêtes
+  // métiers dont une part est réservée : ceux qui travaillent, ou ceux de la phase à venir
+  function hzKeep(s) { if (!hzLive(s) || s.hz.ph > 4) return {}; return s.hz.on ? hzNeed(s) : HZ[s.hz.ph].mix; }
   function hzGo(s) { if (!hzLive(s) || s.hz.on || !HZ[s.hz.ph]) return false; s.hz.on = true; s.hz.w = {}; return true; }
   function hzShare(s, v) { if (!hzLive(s) || ![0, 0.25, 0.5, 0.75, 1].includes(v)) return false; s.hz.share = v; return true; }
   // vitesse par métier, et temps restant de la phase au rythme actuel
@@ -1035,7 +1039,7 @@
     s.ng = Math.min(20, Math.max(0, Math.floor(N(o.ng, 0)))); s.perk = Math.min(1, Math.max(0, N(o.perk, 0))); s.medal = Math.min(3, Math.max(0, Math.floor(N(o.medal, 0))));
     if (s.ch === 5) {
       const z = o.hz, h = s.hz = newHz(N(z.V, 1e6)); h.ph = Math.min(5, Math.max(0, Math.floor(N(z.ph, 0)))); h.on = z.on === true && h.ph < 5; h.ok = z.ok === true; if ([0, 0.25, 0.5, 0.75, 1].includes(z.share)) h.share = z.share;
-      ['riv', 'won', 'back', 'take', 'slow', 'slowIn', 'finIn'].forEach(k => { h[k] = Math.max(0, N(z[k], 0)); }); h.riv = Math.min(5, h.riv); FAM.forEach(f => { if (z.w && z.w[f] > 0) h.w[f] = N(z.w[f], 0); });
+      ['riv', 'won', 'back', 'take', 'slow', 'slowIn', 'finIn'].forEach(k => { h[k] = Math.max(0, N(z[k], 0)); }); h.riv = Math.min(5, h.riv); FAM.forEach(f => { if (z.w && z.w[f] > 0) h.w[f] = N(z.w[f], 0) * HZ_T / (z.T > 0 ? z.T : 270); });   // si le calcul a changé de taille, l'avancement en % est conservé
       if (z.fin) h.finIn = 0;   // un assemblage interrompu par la fermeture se relance sans attente
     }
     for (const k in o.ups || {}) if (resById[k] && o.ups[k]) s.ups[k] = true;
