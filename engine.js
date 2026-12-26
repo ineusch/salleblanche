@@ -436,9 +436,9 @@
     if (s.ch > 1 && Math.random() < 0.45) { const g = pick(fams.filter(x => x !== f)); need[g] = size(g, 0.15, 0.4); }
     const eco = s.ch > 1 && L >= 5 && Math.random() < 0.25;
     // En réseau, trois demandes sur quatre tiennent dans la capacité libre de l'un de vos campus ; les autres sont de gros clients, pour qui il faut faire de la place.
-    // Un client disputé par Ostral tient toujours : le perdre est un choix, pas une fatalité.
+    // Un client disputé par Ostral tient toujours, quitte à prendre sur la part réservée à Horizon : le lui laisser est un choix, pas une fatalité.
     let riv = hzLive(s) && Math.random() < 0.16;
-    if (net && (riv || Math.random() < 0.75)) { let best = 0; each(s, () => { const q = base(s); let r = Infinity; for (const g in need) r = Math.min(r, (q.avail[g] - q.res[g] - (q.rsv[g] || 0)) * 0.85 / need[g]); best = Math.max(best, r); }); if (best < 0.08) riv = false; else if (best < 1) for (const g in need) need[g] = round(need[g] * best); }
+    if (net && (riv || Math.random() < 0.75)) { let best = 0; each(s, () => { const q = base(s); let r = Infinity; for (const g in need) r = Math.min(r, (q.avail[g] - q.res[g] - (riv ? 0 : q.rsv[g] || 0)) * 0.85 / need[g]); best = Math.max(best, r); }); if (best < 0.08) riv = false; else if (best < 1) for (const g in need) need[g] = round(need[g] * best); }
     let pay = 0; for (const k in need) pay += need[k] * FAMILIES[k].price;
     const dur = s.ch === 1 ? 120 : Math.round(rnd(240, 540) / 30) * 30;
     const mine = net ? s.camps.map((c, i) => i === s.cur ? s.site : c.site) : [], pref = net && Math.random() < 0.6 ? pick(mine) : null;
@@ -782,7 +782,7 @@
     { name: 'Simulation', mix: { sci: 0.7, ia: 0.3 }, k: 2.4, desc: 'Vérifier chaque hypothèse par le calcul.' },
     { name: 'Synthèse', mix: { web: 0.25, sto: 0.25, ia: 0.25, sci: 0.25 }, k: 3.8, desc: 'Réunir tous les résultats.' }
   ];
-  const HZ_T = 520, HZ_PAY = 0.35, HZ_CP = 0.2, RIVAL = { name: 'Ostral', t: 1120, take: 0.035, lose: 0.03, camp: 180, wait: 420 }, FIN = { t: 120, sev: 0.4, each: 25, hurt: 3 };
+  const HZ_T = 600, HZ_PAY = 0.35, HZ_CP = 0.2, RIVAL = { name: 'Ostral', t: 1400, take: 0.035, lose: 0.045, camp: 180, wait: 420, gap: 0.6, rush: 1.35 }, FIN = { t: 120, sev: 0.4, each: 25, hurt: 3 };
   const newHz = V => ({ T: HZ_T, ph: 0, on: false, w: {}, share: 0.5, V, riv: 0, won: 0, back: 0, take: 0, slow: 0, slowIn: 0, fin: null, finIn: 0, ok: false });
   const hzLive = s => s.ch === 5 && !!s.hz && !s.done;
   // travail total demandé à un métier par une phase, en unités
@@ -795,8 +795,10 @@
   function hzKeep(s) { if (!hzLive(s) || s.hz.ph > 4) return {}; return s.hz.on ? hzNeed(s) : HZ[s.hz.ph].mix; }
   function hzGo(s) { if (!hzLive(s) || s.hz.on || !HZ[s.hz.ph]) return false; s.hz.on = true; s.hz.w = {}; return true; }
   function hzShare(s, v) { if (!hzLive(s) || ![0, 0.25, 0.5, 0.75, 1].includes(v)) return false; s.hz.share = v; return true; }
+  // au-delà de la moitié, coordonner tous les campus coûte : chaque unité réservée avance moins le calcul
+  const HZ_EFF = { 0: 1, 0.25: 1, 0.5: 1, 0.75: 0.85, 1: 0.7 }, hzEff = s => HZ_EFF[s.hz.share] || 1;
   // vitesse par métier, et temps restant de la phase au rythme actuel
-  function hzRate(s, ds) { const r = {}, m = ds[0].m; for (const f in HZ[Math.min(4, s.hz.ph)].mix) r[f] = ds.reduce((a, d) => a + (d.hzw[f] || 0), 0) * m.hz; return r; }
+  function hzRate(s, ds) { const r = {}, m = ds[0].m; for (const f in HZ[Math.min(4, s.hz.ph)].mix) r[f] = ds.reduce((a, d) => a + (d.hzw[f] || 0), 0) * m.hz * hzEff(s); return r; }
   function hzEta(s, ds) { const r = hzRate(s, ds); let t = 0; for (const f in hzNeed(s)) t = Math.max(t, r[f] > 0 ? (hzWork(s, f) - (s.hz.w[f] || 0)) / r[f] : Infinity); return t; }
   function rivalLoses(s, o, m) { const z = s.hz; if (!z) return; const x = RIVAL.take * m.rival; z.take++; z.riv = Math.max(0, z.riv - x); push(s, { t: 'rival', ok: true, client: o.client }); }
   function rivalWins(s, o) { const z = s.hz; if (!hzLive(s)) return; z.riv = Math.min(5, z.riv + RIVAL.lose); push(s, { t: 'rival', ok: false, client: o.client }); }
@@ -809,10 +811,13 @@
     if (!hzLive(s) || s.hz.ph < 5 || s.hz.fin || s.hz.finIn > 0 || s.hz.ok) return false; let busy = false; each(s, () => { if (s.inc) busy = true; }); if (busy) return false;
     s.hz.fin = { t: 0, n: 0, hurt: 0 }; return true;
   }
+  // votre avancement, en phases, et la réaction d'Ostral quand vous vous échappez
+  const hzMe = s => { const z = s.hz, p = HZ[z.ph]; return z.ph + (z.on && p ? Object.keys(p.mix).reduce((a, f) => a + hzFrac(s, f) * p.mix[f], 0) : 0); };
+  const rivalRush = s => hzLive(s) && s.hz.riv < 5 && s.hz.ph < 5 && hzMe(s) - s.hz.riv > RIVAL.gap;
   function stepHz(s, dt, ds) {
     const z = s.hz; if (!hzLive(s)) return;
     if (z.slow > 0) z.slow -= dt; if (z.slowIn > 0) z.slowIn -= dt; if (z.finIn > 0) z.finIn -= dt;
-    const r0 = Math.floor(z.riv); if (z.riv < 5) z.riv = Math.min(5, z.riv + dt / RIVAL.t * (z.slow > 0 ? 0.4 : 1) * (1 + 0.1 * s.ng)); if (Math.floor(z.riv) > r0) push(s, { t: 'rivalph', n: Math.floor(z.riv) });
+    const r0 = Math.floor(z.riv); if (z.riv < 5) z.riv = Math.min(5, z.riv + dt / RIVAL.t * (z.slow > 0 ? 0.4 : rivalRush(s) ? RIVAL.rush : 1) * (1 + 0.1 * s.ng)); if (Math.floor(z.riv) > r0) push(s, { t: 'rivalph', n: Math.floor(z.riv) });
     if (z.on) {
       const r = hzRate(s, ds); for (const f in r) z.w[f] = Math.min(hzWork(s, f), (z.w[f] || 0) + r[f] * dt);
       // une panne qui touche un campus ramène au dernier point de sauvegarde, une fois par panne
@@ -1072,6 +1077,6 @@
   // Héritage d'une partie 2.x : 1 bronze, 2 argent (5 Tiers), 3 or (Projet Horizon réalisé)
   function legacyOf(old) { if (!old || old.v !== 2 || !(old.earnedAll > 1000 || old.tier > 0)) return 0; return old.end ? 3 : old.tier >= 5 ? 2 : 1; }
 
-  root.Engine3 = { FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, away, AWAY_MAX, advice, serialize, load, legacyOf };
+  root.Engine3 = { FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, away, AWAY_MAX, advice, serialize, load, legacyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine3;
 })(typeof window !== 'undefined' ? window : globalThis);
