@@ -877,8 +877,8 @@
       if (s.ch === 2 && !(s.drillIn > 0) && !s.con.some(c => c.grace > 0) && testOk(s)) return { k: 'drill', lvl: 'good', title: 'Tentez un test de résilience', text: 'Votre réserve peut tenir vos contrats. Réussi, il rapporte ' + DRILL_REP * REP_X + ' points de réputation et compte comme une panne absorbée.', tip: { act: 'test', id: '', label: 'Lancer le test' } };
       // rien à acheter, créneaux pleins : l'exercice de bascule est l'action utile
       if (s.camps && d.m.relay) {
-        const ds = network(s); let ok = null, name = ''; each(s, i => { if (ok == null && !s.inc && !(s.drillIn > 0) && !s.con.some(c => c.grace > 0)) { const t = drillTest(s, ds); if (t && t.ok) { ok = i; name = SITES[s.site].name; } } });
-        each(s, i => { if (s.dr > 0 || s.inc || s.drillIn > 0 || s.con.some(c => c.grace > 0)) return; const t = drillTest(s, ds); if (t && t.ok) { ok = i; name = SITES[s.site].name; } });   // d'abord un campus jamais testé
+        // mis en avant seulement pour un campus jamais testé ; ensuite il reste disponible dans sa fiche
+        const ds = network(s); let ok = null, name = ''; each(s, i => { if (ok != null || s.dr > 0 || s.inc || s.drillIn > 0 || s.con.some(c => c.grace > 0)) return; const t = drillTest(s, ds); if (t && t.ok) { ok = i; name = SITES[s.site].name; } });
         if (ok != null) return { k: 'drill', lvl: 'good', title: 'Tentez un exercice de bascule', text: 'Le reste du réseau peut tenir les contrats de ' + name + '. Réussi, il rapporte ' + DRILL_REP * REP_X + ' points de réputation.', tip: { act: 'sheet', id: 'camp:' + ok, label: 'Préparer l\u2019exercice' } };
       }
       if (free) return s.offers.length ? { k: 'market', lvl: 'info', title: 'Demandes trop grosses', text: 'Aucun client en attente ne tient dans votre capacité libre. Refusez une demande pour en recevoir une autre plus vite, ou libérez de la place.', tip: { act: 'tab', id: 'clients', label: 'Voir les demandes' } }

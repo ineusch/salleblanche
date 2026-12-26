@@ -1,7 +1,7 @@
 /* Salle Blanche 3 : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const E = window.Engine3, SND = window.Sound, VERSION = '3.1.0', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';   // KEY garde le nom de la bêta : les parties commencées alors continuent
+  const E = window.Engine3, SND = window.Sound, VERSION = '3.1.1', KEY = 'salle-blanche-3-beta', OLD = 'salle-blanche-v1';   // KEY garde le nom de la bêta : les parties commencées alors continuent
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
   const wide = window.matchMedia('(min-width: 860px)');
   let S = null, D = null, A = [], NT = 0, OTH = [], tab = 'home', sub = 'srv', qty = 1, sheet = null, site = null, arm = null, saveMsg = '', shareMsg = '', hid = null, saveOk = true, has2 = false;
