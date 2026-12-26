@@ -172,7 +172,7 @@
     return {
       v: 3, ch: 1, site: 'home', cash: 15, earned: 0, chEarned: 0, owned: {}, ups: {}, clicks: 0, play: 0, chPlay: 0, rep: 0,
       mast: {}, obj: {}, con: [], offers: [], offerIn: 20, seq: 0, inc: null, evIn: 100, surge: null,
-      mkt: { web: 1, sto: 1, ia: 1, sci: 1 }, tr: { web: 0, sto: 0, ia: 0, sci: 0 }, mktIn: 20,
+      tuto: 0, guide: true, mkt: { web: 1, sto: 1, ia: 1, sci: 1 }, tr: { web: 0, sto: 0, ia: 0, sci: 0 }, mktIn: 20,
       auto: { inf: true, srv: true, con: true, green: false, margin: 0.2 }, autoT: 0, legacy: 0, ach: {},
       st: { honored: 0, lost: 0, absorbed: 0, handled: 0, crit: 0, cascades: 0, green: 0, geo: 0, greenNet: 0, relayed: 0, drills: 0, shed: 0, streak: 0 }, done: null, camps: null, cur: 0, voc: null, chon: 0, drillIn: 0, dr: 0, bat: 0, chg: 0, bmode: 'idle', pk: 0, pkd: 0, clock: 0, team: [], cands: [], candIn: 0, streak: 0, hist: [], histIn: 0
     };
@@ -510,6 +510,8 @@
     let r = Math.random() * (w.power + w.cool + w.srv + w.cyber), id = 'power';
     for (const k in w) { if (r < w[k]) { id = k; break; } r -= w[k]; }
     const sev = (s.ch === 1 ? rnd(0.2, 0.35) : rnd(0.25, 0.55)) * d.m.sev, f = pick(FAM.filter(x => d.cap[x] > 0));
+    // première panne d'un débutant : un exercice sans aucune conséquence
+    if (s.guide && s.ch === 1 && !s.st.handled) { s.inc = { id: 'power', sev: 0, f: 'web', t: 60, dur: 60, cost: 0, mode: null, tried: false, casc: false, hurt: 0, safe: true }; push(s, { t: 'inc', id: 'power' }); return; }
     s.inc = { id, sev, f, t: 45, dur: 45, cost: Math.max(20, Math.round(d.net * 20)), mode: null, tried: false, casc: false, hurt: 0 };
     push(s, { t: 'inc', id });
   }
@@ -529,7 +531,7 @@
     c.tried = true; c.t = c.dur; return 'fail';
   }
   // L'incident touche-t-il vraiment le service ?
-  function incHurts(s, d) { const c = s.inc; if (!c) return false; if (c.id === 'cyber') return true; if (c.id === 'srv' || c.id === 'drill' || c.id === 'test' || d.helped) return Object.keys(d.ratio).some(k => d.ratio[k] < 0.999); return d.eff < 0.999; }
+  function incHurts(s, d) { const c = s.inc; if (!c || c.safe) return false; if (c.id === 'cyber') return true; if (c.id === 'srv' || c.id === 'drill' || c.id === 'test' || d.helped) return Object.keys(d.ratio).some(k => d.ratio[k] < 0.999); return d.eff < 0.999; }
   function stepInc(s, dt, d, busy) {
     if (s.inc) {
       const c = s.inc; c.t -= dt;
@@ -906,6 +908,8 @@
     s.ch = o.ch >= 3 && Array.isArray(o.camps) && o.camps.length ? (o.ch >= 4 ? 4 : 3) : o.ch >= 2 ? 2 : 1; s.site = SITES[o.site] ? o.site : 'home'; s.legacy = Math.min(3, Math.max(0, Math.floor(N(o.legacy, 0))));
     const own = src => { const r = {}; for (const k in src || {}) if (byId[k] && src[k] > 0) r[k] = Math.floor(src[k]); return r; };
     s.owned = own(o.owned); if (FAMILIES[o.voc]) s.voc = o.voc;
+    // parties commencées avant le tutoriel : il reste fermé, mais peut être rouvert depuis l'aide
+    s.tuto = typeof o.tuto === 'number' && isFinite(o.tuto) ? Math.floor(o.tuto) : -1; s.guide = o.guide === true;
     for (const k in o.ups || {}) if (resById[k] && o.ups[k]) s.ups[k] = true;
     if (o.ups && o.ups.abren) s.cash += 60000;   // recherche retirée en bêta 12 : remboursée (elle n'est plus dans s.ups ensuite)
     for (const k in o.mast || {}) if (byId[k] && o.mast[k]) s.mast[k] = { l: Math.min(MAX_MAST, Math.max(0, Math.floor(N(o.mast[k].l, 0)))), x: Math.max(0, N(o.mast[k].x, 0)), s: ['eco', 'dense'].includes(o.mast[k].s) ? o.mast[k].s : null };
@@ -918,7 +922,7 @@
     const cons = l => (Array.isArray(l) ? l : []).filter(c => needOk(c.need) && SLA[c.lvl] && num(c, ['id', 'pay', 'dur', 't', 'down', 'max', 'pen', 'rep', 'loss'])).slice(0, 8).map(c => ({ id: c.id, client: txtOk(c.client), f: FAMILIES[c.f] ? c.f : 'web', need: c.need, base: N(c.base, c.pay), pay: c.pay, lvl: c.lvl, dur: c.dur, t: c.t, down: c.down, max: c.max, pen: c.pen, rep: c.rep, loss: c.loss, eco: !!c.eco, grace: N(c.grace, 0) }));
     s.con = cons(o.con);
     s.offers = (o.offers || []).filter(c => needOk(c.need) && num(c, ['id', 'pay', 'dur', 'exp'])).slice(0, 6).map(c => ({ id: c.id, client: txtOk(c.client), f: FAMILIES[c.f] ? c.f : 'web', need: c.need, pay: c.pay, dur: c.dur, exp: c.exp, eco: !!c.eco, pref: SITES[c.pref] ? c.pref : null }));
-    const incOf = q => q && INC[q.id] && q.t > 0 ? { id: q.id, sev: N(q.sev, 0.3), f: FAMILIES[q.f] ? q.f : 'web', t: q.t, dur: N(q.dur, 45), cost: N(q.cost, 20), mode: ['deg', 'fix'].includes(q.mode) ? q.mode : null, tried: !!q.tried, casc: !!q.casc, hurt: N(q.hurt, 0), rel: !!q.rel, half: !!q.half } : null;
+    const incOf = q => q && INC[q.id] && q.t > 0 ? { id: q.id, sev: N(q.sev, 0.3), f: FAMILIES[q.f] ? q.f : 'web', t: q.t, dur: N(q.dur, 45), cost: N(q.cost, 20), mode: ['deg', 'fix'].includes(q.mode) ? q.mode : null, tried: !!q.tried, casc: !!q.casc, hurt: N(q.hurt, 0), rel: !!q.rel, half: !!q.half, safe: !!q.safe } : null;
     s.inc = incOf(o.inc);
     if (o.surge && FAMILIES[o.surge.f] && o.surge.t > 0) s.surge = { f: o.surge.f, t: Math.min(75, o.surge.t) };
     if (o.auto) { ['inf', 'srv', 'con', 'green'].forEach(k => { if (typeof o.auto[k] === 'boolean') s.auto[k] = o.auto[k]; }); if ([0, 0.2, 0.5, 0.8].includes(o.auto.margin)) s.auto.margin = o.auto.margin; }
