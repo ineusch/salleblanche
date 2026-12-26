@@ -172,3 +172,5 @@ a { color: inherit; text-underline-offset: 2px; }
 .lane { display: grid; grid-template-columns: 48px 1fr 26px; gap: 8px; align-items: center; margin-top: 8px; } .lane .chs { margin: 0; } .lane .n { text-align: right; } .chs > i > i.rv { background: var(--muted); }
 .blk { display: block; font-weight: 500; opacity: .8; } .medal { text-align: center; padding: 6px 0 10px; } .medal.m3 { color: #b8860b; } .medal.m2 { color: var(--muted); } .medal.m1 { color: #a9683a; } .medal h3 { font-size: 20px; margin-top: 4px; }
 @media (prefers-color-scheme: dark) { .medal.m3 { color: #f0c24b; } .medal.m1 { color: #d9935f; } }
+
+.tot { display: grid; grid-template-columns: 24px 62px 1fr 84px; gap: 8px; align-items: center; margin-top: 7px; } .tot .trk { margin: 0; } .tot .n { text-align: right; white-space: nowrap; } .totv { font-size: 17px; font-weight: 650; } .c4 { border-top: 1px solid var(--line); padding-top: 8px; } .c4 b { font-size: 15px; }
