@@ -188,7 +188,7 @@
       mast: {}, obj: {}, con: [], offers: [], offerIn: 20, seq: 0, inc: null, evIn: 100, surge: null,
       tuto: 0, guide: true, mkt: { web: 1, sto: 1, ia: 1, sci: 1 }, tr: { web: 0, sto: 0, ia: 0, sci: 0 }, mktIn: 20,
       auto: { inf: true, srv: true, con: true, green: false, bat: true, margin: 0.2 }, autoT: 0, legacy: 0, ach: {},
-      st: { honored: 0, lost: 0, absorbed: 0, handled: 0, crit: 0, cascades: 0, green: 0, geo: 0, greenNet: 0, relayed: 0, drills: 0, shed: 0, streak: 0, trained: 0 }, done: null, camps: null, cur: 0, voc: null, chon: 0, drillIn: 0, dr: 0, hz: null, ng: 0, perk: 0, medal: 0, bat: 0, chg: 0, bmode: 'idle', pk: 0, pkd: 0, clock: 0, team: [], cands: [], candIn: 0, streak: 0, hist: [], histIn: 0
+      st: { honored: 0, lost: 0, absorbed: 0, handled: 0, crit: 0, cascades: 0, green: 0, geo: 0, greenNet: 0, relayed: 0, drills: 0, shed: 0, streak: 0, trained: 0 }, done: null, camps: null, cur: 0, voc: null, chon: 0, drillIn: 0, dr: 0, hz: null, ng: 0, perk: 0, medal: 0, bat: 0, chg: 0, bmode: 'idle', pk: 0, pkd: 0, clock: 0, team: [], cands: [], candIn: 0, streak: 0, hist: [], histIn: 0, bank: 0, gd: {}
     };
   }
 
@@ -333,9 +333,9 @@
       spotRev += sold * price;
     }
     // chapitre 4 : prix de gros selon l'heure locale, batteries
-    const load = kw * eff, rate = s.ch > 3 ? s.bat * BAT.rate * m.brate : 0, store = s.ch > 3 ? s.bat * BAT.store * m.store : 0, away = !!s._away;
-    const dis = !away && s.bmode === 'out' && s.chg > 0 ? Math.min(rate, load) : 0, chg = !away && s.bmode === 'in' && s.chg < store ? rate : 0;
-    const ep = s.ch > 3 ? EP * (away ? 1 : priceAt(s)) : KWP, unit = ep * priceMix * pue / 1.5 * m.bill;
+    const load = kw * eff, rate = s.ch > 3 ? s.bat * BAT.rate * m.brate : 0, store = s.ch > 3 ? s.bat * BAT.store * m.store : 0;
+    const dis = s.bmode === 'out' && s.chg > 0 ? Math.min(rate, load) : 0, chg = s.bmode === 'in' && s.chg < store ? rate : 0;
+    const ep = s.ch > 3 ? EP * priceAt(s) : KWP, unit = ep * priceMix * pue / 1.5 * m.bill;
     const bill = (load - dis + chg) * unit;
     const wages = s.ch > 3 ? (conRev + spotRev + hzRev) * 0.01 * s.team.reduce((a, t) => a + (t.at === s.cur ? t.star : 0), 0) : 0;
     const upkeep = (supply + cool > 2 * BASE_KW * m.cool ? (rawSupply + rawCool) * UPKEEP * 0.5 : 0);
@@ -842,7 +842,7 @@
   function medalMax(s) { const z = s.hz; let w = z.won; for (let i = z.ph; i < 5; i++) if (z.riv < i + 1) w++; return w >= 4 && z.back <= 3 ? 3 : w >= 2 ? 2 : 1; }
   const PERK = [0, 0.05, 0.1, 0.15];
   function again(s) {
-    if (!s.done || s.ch !== 5) return null; const n = newState(); n.ng = s.ng + 1; n.perk = Math.min(1, s.perk + PERK[s.done.medal || 1]); n.medal = s.medal; n.legacy = s.legacy; n.ach = Object.assign({}, s.ach); n.tuto = -1; n.guide = false; return n;
+    if (!s.done || s.ch !== 5) return null; const n = newState(); n.ng = s.ng + 1; n.perk = Math.min(1, s.perk + PERK[s.done.medal || 1]); n.medal = s.medal; n.legacy = s.legacy; n.ach = Object.assign({}, s.ach); n.tuto = -1; n.guide = false; n.bank = s.bank; n.gd = Object.assign({}, s.gd); return n;
   }
   function chooseVoc(s, f) { if (!s.camps || s.voc || !FAMILIES[f]) return false; s.voc = f; return true; }
   function finish(s) {
@@ -901,27 +901,11 @@
     return d;
   }
 
-  /* ---------- Absence : contrats et ventes avancent, sans panne ni perte ---------- */
-  const AWAY_MAX = 3600, AWAY_CASH = 0.5;
-  function away(s, secs) {
-    const t = Math.min(AWAY_MAX, secs); if (!(t >= 60)) return null;
-    const incs = [], surge = s.surge, r0 = s.rep; each(s, i => { incs[i] = s.inc; s.inc = null; }); s.surge = null;   // pannes et pic restent en attente
-    let cash = 0, done = 0; s._away = true;
-    for (let left = t; left > 0; left -= 1) {
-      const dt = Math.min(1, left), ds = network(s), v = Math.max(0, sum(ds, 'net')) * dt * AWAY_CASH; gain(s, v); cash += v;
-      each(s, k => {
-        for (let i = s.con.length - 1; i >= 0; i--) {
-          const c = s.con[i]; if (ds[k].ratio[c.id] < 0.999) continue;             // capacité insuffisante : le contrat attend
-          if (c.grace > 0) { c.grace = 0; continue; }
-          c.t += dt;
-          if (c.t >= c.dur) { s.con.splice(i, 1); s.rep += c.rep * REP_X; s.st.honored++; s.chon++; if (c.lvl === 'cri') s.st.crit++; if (c.lvl === 'geo') s.st.geo++; done++; }
-        }
-        s.drillIn = Math.max(0, s.drillIn - dt);
-      });
-    }
-    s._away = false; each(s, i => { s.inc = incs[i]; }); s.surge = surge;
-    return { secs: t, max: secs > AWAY_MAX, cash, done, rep: s.rep - r0 };
-  }
+  /* ---------- Absence : le temps passé hors du jeu est mis en banque, puis dépensé en accélérant ---------- */
+  const BANK_MAX = 4 * 3600, FAST = 5;
+  function away(s, secs) { if (!(secs >= 60)) return null; const got = Math.max(0, Math.min(secs, BANK_MAX - s.bank)); s.bank += got; return { secs, got, full: s.bank >= BANK_MAX }; }
+  // une seconde réelle en accéléré : FAST secondes de jeu, dont FAST - 1 prises dans la banque
+  function rush(s, dt) { const n = Math.min(FAST, 1 + s.bank / dt); s.bank = Math.max(0, s.bank - (FAST - 1) * dt); tick(s, dt); for (let i = 1; i < n; i++) tick(s, dt * Math.min(1, n - i)); return s.bank > 0; }
 
   /* ---------- Conseil : ce qui freine, et quoi faire ---------- */
   function advice(s, d) {
@@ -1036,9 +1020,10 @@
   function load(txt) {
     const o = typeof txt === 'string' ? JSON.parse(txt) : txt; if (!o || o.v !== 3) throw new Error('format');
     const s = newState();
-    ['cash', 'earned', 'chEarned', 'clicks', 'play', 'chPlay', 'rep', 'seq', 'offerIn', 'evIn', 'mktIn', 'h0', 'a0', 'chon', 'drillIn', 'dr', 'clock', 'candIn', 'streak', 'h4'].forEach(k => { if (k in o) s[k] = Math.max(0, N(o[k], s[k] || 0)); });
+    ['cash', 'earned', 'chEarned', 'clicks', 'play', 'chPlay', 'rep', 'seq', 'offerIn', 'evIn', 'mktIn', 'h0', 'a0', 'chon', 'drillIn', 'dr', 'clock', 'candIn', 'streak', 'h4', 'bank'].forEach(k => { if (k in o) s[k] = Math.max(0, N(o[k], s[k] || 0)); });
     s.ch = o.ch >= 3 && Array.isArray(o.camps) && o.camps.length ? (o.ch >= 5 && o.hz && o.hz.V > 0 ? 5 : o.ch >= 4 ? 4 : 3) : o.ch >= 2 ? 2 : 1; s.site = SITES[o.site] ? o.site : 'home'; s.legacy = Math.min(3, Math.max(0, Math.floor(N(o.legacy, 0))));
     const own = src => { const r = {}; for (const k in src || {}) if (byId[k] && src[k] > 0) r[k] = Math.floor(src[k]); return r; };
+    s.bank = Math.min(BANK_MAX, s.bank); for (const k in o.gd || {}) if (/^[a-z]{2,8}$/.test(k)) s.gd[k] = Math.max(-1, Math.min(9, Math.floor(N(o.gd[k], 0))));
     s.owned = own(o.owned); if (FAMILIES[o.voc]) s.voc = o.voc;
     // parties commencées avant le tutoriel : il reste fermé, mais peut être rouvert depuis l'aide
     s.tuto = typeof o.tuto === 'number' && isFinite(o.tuto) ? Math.floor(o.tuto) : -1; s.guide = o.guide === true;
@@ -1078,6 +1063,6 @@
   // Héritage d'une partie 2.x : 1 bronze, 2 argent (5 Tiers), 3 or (Projet Horizon réalisé)
   function legacyOf(old) { if (!old || old.v !== 2 || !(old.earnedAll > 1000 || old.tier > 0)) return 0; return old.end ? 3 : old.tier >= 5 ? 2 : 1; }
 
-  root.Engine3 = { FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, away, AWAY_MAX, advice, serialize, load, legacyOf };
+  root.Engine3 = { BANK_MAX, FAST, rush, FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, away, advice, serialize, load, legacyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine3;
 })(typeof window !== 'undefined' ? window : globalThis);

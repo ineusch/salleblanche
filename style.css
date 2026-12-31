@@ -288,6 +288,8 @@ button.row { display: flex; align-items: center; gap: 12px; width: 100%; backgro
 .crew { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; } .who { display: grid; justify-items: center; align-content: start; gap: 1px; padding: 10px 4px; border: 0; border-radius: 16px; background: var(--surface2); text-align: center; min-width: 0; overflow-wrap: anywhere; } .who .face { margin-bottom: 4px; }
 .who.free { background: none; box-shadow: inset 0 0 0 2px var(--line); } .who.free .face { display: grid; place-items: center; font-size: 26px; color: var(--muted); background: var(--surface2); } .up { font-size: 11.5px; font-weight: 700; color: #fff; background: #0d6b49; border-radius: 8px; padding: 1px 8px; margin-top: 2px; } .cand { align-items: flex-start; gap: 12px; }
 
+.sq.bk { font-size: 14px; } .sq.bk .ic { color: #ff9d1c; } .sq.bk.on { background: var(--sun); color: #0f2b3d; } .sq.bk.on .ic { color: #0f2b3d; } .hero { margin-bottom: 6px; } .sheet .cand { margin-bottom: 10px; }
+
 /* iPhone : tout est resserré d'environ 10 %. Les petits textes gardent leur taille ; un texte agrandi dans iOS part d'ici. */
 @media (max-width: 500px) {
   body { font-size: 14px; line-height: 1.36; } h2 { font-size: 12.5px; margin-bottom: 5px; } h3 { font-size: 14px; } .sm { font-size: 12.5px; }

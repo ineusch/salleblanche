@@ -67,3 +67,7 @@ console.log('OK moteur 3');
  if(s.camps&&t%160===0&&!a.tip)E.focus(s,(s.cur+1)%s.camps.length);
  if(t%3600===0)m['h'+t/3600]='L'+E.repLevel(s);}
 console.log('suit les conseils:',(t/3600).toFixed(1)+'h',!!s.done,JSON.stringify(m),'objectif',(E.current(s)||{}).id,s.hz?'hz '+s.hz.ph+' won '+s.hz.won+' back '+s.hz.back+' médaille '+(s.done&&s.done.medal):'','perdus',s.st.lost,'absorbées',s.st.absorbed+'/'+s.st.handled,JSON.stringify(k));}
+// temps en banque : plafonné, dépensé en accéléré, sauvegardé
+{ const A = require('assert'), s = E.newState(); A.strictEqual(E.away(s, 30), null); A.strictEqual(E.away(s, 600).got, 600); const r = E.away(s, 1e9); A(r.full && s.bank === E.BANK_MAX); A.strictEqual(E.load(E.serialize(s)).bank, E.BANK_MAX);
+  s.bank = 8; const p = s.play; A.strictEqual(E.rush(s, 1), true); A(Math.abs(s.play - p - 5) < 1e-9 && s.bank === 4); A.strictEqual(E.rush(s, 1), false); s.bank = 2; const q = s.play; E.rush(s, 1); A(Math.abs(s.play - q - 3) < 1e-9 && s.bank === 0);
+  const x = JSON.parse(E.serialize(s)); x.bank = -5; x.gd = { sla: -1, '<b>': 3, promo: 99 }; const l = E.load(x); A.strictEqual(l.bank, 0); A.deepStrictEqual(l.gd, { sla: -1, promo: 9 }); console.log('OK banque'); }

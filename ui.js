@@ -1,7 +1,7 @@
 /* Racktopia : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.12.0', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
+  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.13.0', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
   let ls = null; try { ls = window.localStorage; } catch (e) { /* stockage interdit */ }
   const DB = window.Store(ls || { getItem: () => null, setItem: () => { throw new Error('stockage'); }, removeItem: () => {}, key: () => null, length: 0 }, E), KEY = DB.KEY;
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
@@ -56,10 +56,15 @@
   function vTop() {
     const g = (id, name, need, has, m) => { const r = need / has; return btn('sheet', id, `<span class="r sp"><span>${name}</span><span class="n">${pctf(Math.min(9.99, r))}</span></span>${trk(r, r > 1 ? 'c' : r > 0.9 ? 'w' : '')}`, 'g g-' + id, false, T` aria-label="${name} : ${kw(need)} sur ${kw(has)}, voir le détail"`); };
     const coin = '<svg class="coin" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#ffd23f"/><circle cx="17" cy="17" r="11.5" fill="none" stroke="#c98a00" stroke-width="2.500"/><path d="M21 12.500a6 6 0 1 0 0 9M10.500 15.500h7M10.500 18.800h7" fill="none" stroke="#7a5200" stroke-width="2.200" stroke-linecap="round"/></svg>', star = '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.600 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z" fill="#ff9d1c"/></svg>';
-    return `<div class="r sp hd">${btn('sheet', 'net', T`${coin}<span><span class="n big">${eur(S.cash)}</span><span class="n nt ${NT < 0 ? 'neg' : ''}">${NT >= 0 ? '+' : ''}${eur(NT)}/s</span></span>`, 'purse', false, T(' aria-label="Détail du revenu net"'))}<span class="r">${S.ch > 1 ? btn('sheet', 'rep', star + '<span class="n">' + D.L + '</span>', 'sq', false, T` aria-label="Réputation ${D.L}"`) : ''}${btn('sheet', 'help', '?', 'sq', false, T(' aria-label="Aide"'))}${btn('sheet', 'set', svg('gear', 20), 'sq', false, T(' aria-label="Réglages"'))}</span></div>
+    return `<div class="r sp hd">${btn('sheet', 'net', T`${coin}<span><span class="n big">${eur(S.cash)}</span><span class="n nt ${NT < 0 ? 'neg' : ''}">${NT >= 0 ? '+' : ''}${eur(NT)}/s</span></span>`, 'purse', false, T(' aria-label="Détail du revenu net"'))}<span class="r">${S.ch > 1 ? btn('sheet', 'rep', star + '<span class="n">' + D.L + '</span>', 'sq', false, T` aria-label="Réputation ${D.L}"`) : ''}${vBank()}${btn('sheet', 'set', svg('gear', 20), 'sq', false, T(' aria-label="Réglages"'))}</span></div>
       ${S.ch === 1 ? vGoal() : ''}${net() && local() ? T`<div class="seg camps" role="group" aria-label="Campus affiché">${camps().map(c => btn('focus', c.i, nm(c.site) + (c.d.eff < 0.999 || c.con.some(x => c.d.ratio[x.id] < 0.999) ? T('<span class="dot" aria-label="problème"></span>') : ''), '', false, ` aria-pressed="${c.on}"`)).join('')}</div>` : ''}
       ${local() ? `<div class="gs">${g('power', T('Énergie'), D.kw, D.supply)}${g('cool', T('Froid'), D.kw, D.cool)}${btn('sheet', 'racks', T`<span class="r sp"><span>Baies</span><span class="n">${Math.min(D.m.slots, Math.ceil(D.racks - 1e-6))}/${D.m.slots}</span></span>${trk(D.racks / D.m.slots, 'w0')}`, 'g g-racks')}</div>` : ''}`;
   }
+
+  // temps en banque : gagné hors du jeu, dépensé en accélérant. Une panne qui fait mal remet le jeu à vitesse normale
+  let fast = false;
+  const hold = () => !!sheet || S.inc && E.incHurts(S, D) || OTH.some(o => o.hurt);
+  const vBank = () => S.bank >= 1 || fast ? btn('fast', '', `${svg('fast', 17)}<span class="n">${fast ? (hold() ? T('pause') : '×' + E.FAST) : S.bank >= 3600 ? Math.floor(S.bank / 3600) + 'h' + String(Math.floor(S.bank / 60) % 60).padStart(2, '0') : S.bank >= 60 ? Math.floor(S.bank / 60) + '\u00a0min' : dur(S.bank)}</span>`, 'sq bk' + (fast ? ' on' : ''), false, T` aria-pressed="${fast}" aria-label="Accélérer, ${dur(S.bank)} en banque"`) : '';
 
   // cap du chapitre 1, visible dans tous les onglets
   function vGoal() {
@@ -403,7 +408,7 @@
       <section class="card"><h2>Par code</h2><p class="sm mut">Pour passer d’un appareil à l’autre par message.</p><textarea id="box" rows="3" spellcheck="false" aria-label="Texte de sauvegarde"></textarea><div class="bs">${btn('export', '', T('Copier le code'), 'b o c')}${btn('import', '', T('Ouvrir le code'), 'b o c')}</div>${btn('reset', '', arm === 'reset' ? T('Confirmer : nouvelle partie') : T('Recommencer à zéro'), arm === 'reset' ? 'b d c' : 'lnk')}</section>`; };
   const seg = (act, cur, list, label) => `<div class="seg" role="group" aria-label="${label}" style="margin:6px 0 0">${list.map(x => btn(act, x[0], x[1], '', false, ` aria-pressed="${cur === x[0]}"`)).join('')}</div>`;
   const vSet = () => T`<section class="card"><h2>Son et affichage</h2>${btn('sound', '', T('<span>Effets sonores</span><i></i>'), 'tog', false, ` aria-pressed="${!SND.muted()}"`)}<p class="sm" style="margin-top:10px">Apparence</p>${seg('theme', PREFS.get('theme'), [['auto', T('Automatique')], ['light', T('Clair')], ['dark', T('Sombre')]], T('Apparence'))}${PREFS.ios ? T('<p class="sm mut" style="margin-top:12px">La taille du texte suit celle de votre appareil : Réglages, Luminosité et affichage, Taille du texte.</p>') : ''}</section>
-      <section class="card"><h2>Partie</h2>${btn('sheet', 'save', T('Sauvegarde et copies de secours'), 'b o c')}${btn('sheet', 'help', T('Comment jouer'), 'b o c')}</section>
+      <section class="card"><h2>Partie</h2>${btn('sheet', 'save', T('Sauvegarde et copies de secours'), 'b o c')}${btn('sheet', 'help', T('Comment jouer'), 'b o c')}${btn('gdoff', '', T('<span>Guides à chaque nouveauté</span><i></i>'), 'tog', false, ` aria-pressed="${!S.gd.off}"`)}</section>
       <section class="card"><h2>À propos</h2><p class="sm mut">Racktopia ${VERSION}. Aucune publicité, aucun compte, aucune donnée envoyée : tout reste sur cet appareil.</p><p class="lks"><a href="/confidentialite/">Confidentialité</a><a href="/mentions-legales/">Mentions légales</a><a href="https://github.com/ineusch/salleblanche/issues" target="_blank" rel="noopener noreferrer">Signaler un problème</a></p>${btn('wipe', '', arm === 'wipe' ? T('Confirmer : tout supprimer de cet appareil') : T('Supprimer toutes mes données'), arm === 'wipe' ? 'b d c' : 'lnk')}</section>`;
 
   /* ---------- Tutoriel du chapitre 1 : une bulle, un bouton mis en évidence, une action à la fois ---------- */
@@ -428,25 +433,64 @@
     { t: T('Tenir sa promesse'), x: () => T('Un contrat réserve de la capacité. Gardez-la jusqu\u2019au bout : sinon le client part et vous payez une pénalité.'), to: () => [TAB('home')] },
     { t: T('Le grand chantier'), x: () => T('Votre but : financer le campus en trois tranches. Chacune donne un avantage immédiat. Votre première panne sera un exercice guidé.'), to: () => ['.goal'] }
   ];
+  /* Guides des chapitres 2 à 5 : deux ou trois étapes à la première rencontre avec une mécanique */
+  const OFF = '#view [data-i^="offer:"]', off = () => S.offers.length > 0 && slots(), inS = k => !!sheet && sheet.startsWith(k);
+  const GUIDES = [
+    { id: 'sla', on: () => S.ch === 2 && off(), s: [
+      { t: T('Un client à convaincre'), x: () => T('Touchez sa ligne pour négocier. Une promesse plus forte paie plus, mais tolère moins de coupures.'), done: () => inS('offer:'), to: () => [OFF, TAB('clients')] },
+      { t: T('Le curseur et ses points'), x: () => T('Point vert : une panne courante serait absorbée. Rouge : une seule panne romprait le contrat. Commencez dans le vert.') } ] },
+    { id: 'marge', on: () => S.ch === 2 && S.con.length > 0, s: [
+      { t: T('Se protéger des pannes'), x: () => T('Ouvrez Salle, puis Énergie. La réserve y montre si une panne serait absorbée.'), done: () => tab === 'salle' && sub === 'power', to: () => [q('sub', 'power'), TAB('salle')] },
+      { t: T('Énergie et froid'), x: () => T('Il faut une réserve des deux côtés : c\u2019est la plus faible qui compte. Visez assez pour « tout absorber » avant un contrat Critique.') } ] },
+    { id: 'spec', on: () => specs().length > 0, s: [
+      { t: T('Un modèle maîtrisé'), x: () => T('Au niveau 20, un serveur se spécialise. Dense : moins de baies. Sobre : moins d\u2019énergie. Prenez ce qui vous manque.'), done: () => !specs().length, to: () => ['#home [data-i^="spec:"]', TAB('home')] } ] },
+    { id: 'carte', on: () => S.ch === 3 && net(), s: [
+      { t: T('Deux campus, une carte'), x: () => T('Chaque campus a sa demande et ses prix. Touchez-en un sur la carte pour comparer.'), done: () => inS('camp:'), to: () => ['.map .tile', TAB('home')] },
+      { t: T('Changer de salle'), x: () => T('Dans Salles, les boutons du haut passent d\u2019un campus à l\u2019autre. L\u2019argent et la recherche sont communs.'), to: () => ['.camps', TAB('salle')] } ] },
+    { id: 'voc', on: () => S.ch === 3 && net() && camps().some(c => !c.voc), s: [
+      { t: T('Choisir une vocation'), x: () => T('Un métier gagne en capacité sur ce campus, pour toujours. Prenez celui que le marché local demande le plus.'), done: () => camps().every(c => c.voc), to: () => ['#home [data-a="voc1"]', TAB('home')] } ] },
+    { id: 'place', on: () => S.ch === 3 && net() && off(), s: [
+      { t: T('Où placer ce client ?'), x: () => T('Le jeu propose le campus qui a la place. Un client servi sur son site préféré paie 25\u00a0% de plus.'), done: () => inS('offer:'), to: () => [OFF, TAB('clients')] } ] },
+    { id: 'bascule', on: () => S.ch === 3 && !!D.m.relay && S.con.length > 0 && !S.st.drills, s: [
+      { t: T('Les campus se secourent'), x: () => T('Depuis la fiche d\u2019un campus, coupez-le 25 secondes pour vous entraîner. Si les autres tiennent, vous gagnez de la réputation.'), done: () => inS('camp:'), to: () => ['.map .tile', TAB('home')] } ] },
+    { id: 'prix', on: () => S.ch === 4, s: [
+      { t: T('L\u2019énergie a une heure'), x: () => T('Elle est bon marché la nuit et chère de 18 h à 21 h. Ouvrez Salles, puis Énergie, pour voir la courbe.'), done: () => tab === 'salle' && sub === 'power', to: () => [q('sub', 'power'), TAB('salle')] },
+      { t: T('Une batterie pour la pointe'), x: () => T('Chargez la nuit, videz le soir. Tenir toute la pointe rapporte argent et réputation.'), to: () => [q('bat')] } ] },
+    { id: 'equipe', on: () => S.ch === 4 && !S.team.length && S.cands.length > 0, s: [
+      { t: T('Votre premier responsable'), x: () => T('Un commercial signe, un technicien répare, un responsable énergie gère les batteries. Recrutez celui qui vous soulage le plus.'), done: () => S.team.length > 0, to: () => [q('hire'), TAB('team')] } ] },
+    { id: 'horizon', on: () => S.ch === 5 && !!S.hz && !S.done && S.hz.ph === 0, s: [
+      { t: T('Lancer Horizon'), x: () => T('La première phase demande surtout certains métiers. Vérifiez vos salles, puis lancez : Ostral n\u2019attend pas.'), done: () => S.hz.on || S.hz.ph > 0, to: () => ['#home ' + q('hzgo'), TAB('home')] },
+      { t: T('Doser la réserve'), x: () => T('Plus vous réservez, plus Horizon avance, moins vos contrats sont servis. 50\u00a0% est un bon départ.'), to: () => ['#home .seg ' + q('share', '0.5'), TAB('home')] },
+      { t: T('Gêner Ostral'), x: () => T('Les clients marqués « Ostral » l\u2019intéressent. Signez-les pour le retarder.'), to: () => [TAB('clients')] } ] },
+    { id: 'promo', on: () => S.ch > 3 && S.team.some(E.canTrain), s: [
+      { t: T('Une promotion possible'), x: () => T('Au niveau 5, une formation donne une étoile. L\u2019effet baisse d\u2019abord, puis dépasse l\u2019ancien.'), done: () => inS('man:'), to: () => ['.who:has(.up)', TAB('team')] } ] }
+  ];
   const tutoOn = () => S.ch === 1 && S.tuto >= 0 && S.tuto < TUTO.length && !E.gateReady(S);
+  // étape à montrer : le tutoriel du chapitre 1, sinon le premier guide utile, avec une pause entre deux
+  function guide() {
+    if (tutoOn()) return { s: TUTO[S.tuto], i: S.tuto, n: TUTO.length, id: '', key: 't' + S.tuto };
+    if (S.ch === 1 || S.gd.off || S._gw > S.play) return null;
+    const run = GUIDES.find(g => S.gd[g.id] > 0) || GUIDES.find(g => S.gd[g.id] == null && g.on()); if (!run) return null; const i = S.gd[run.id] || 0;
+    return run.s[i] ? { s: run.s[i], i, n: run.s.length, id: run.id, key: run.id + i } : null;
+  }
   const usable = sel => Array.from(document.querySelectorAll(sel)).find(el => el.offsetParent && !el.disabled);
-  function tutoStep() { while (tutoOn() && TUTO[S.tuto].done && TUTO[S.tuto].done()) S.tuto++; if (S.tuto >= TUTO.length) S.tuto = -1; }
+  function step(g) { if (!g.id) { S.tuto++; if (S.tuto >= TUTO.length) S.tuto = -1; } else if (g.i + 1 < g.n) S.gd[g.id] = g.i + 1; else { S.gd[g.id] = -1; S._gw = S.play + 25; } }
+  function tutoStep() { let g; while ((g = guide()) && g.s.done && g.s.done()) step(g); }
   function vCoach() {
-    if (!tutoOn() || S.inc) return '';
-    const s = TUTO[S.tuto];
+    const g = guide(); if (!g || S.inc || sheet) return ''; const s = g.s;
     // pas assez d'argent pour le geste demandé : on le dit, et on montre le bouton des jobs
-    return T`<div class="coach"><div class="r sp"><h3>${s.t}</h3><span class="sm mut">Tutoriel ${S.tuto + 1} / ${TUTO.length}</span></div><p class="sm">${s.x()}${short ? T(' <b>Pas encore assez d\u2019argent : lancez des jobs ou patientez.</b>') : ''}</p><div class="r sp">${btn('tskip', '', arm === 'tskip' ? T('Confirmer : passer') : T('Passer le tutoriel'), 'lnk')}${s.done ? '' : btn('tnext', '', S.tuto === TUTO.length - 1 ? T('Terminer') : T('Compris'), 'b k')}</div></div>`;
+    return T`<div class="coach"><div class="r sp"><h3>${s.t}</h3><span class="sm mut">${g.id ? T('Guide') : T('Tutoriel')}${g.n > 1 ? ` ${g.i + 1} / ${g.n}` : ''}</span></div><p class="sm">${s.x()}${short && !g.id ? T(' <b>Pas encore assez d\u2019argent : lancez des jobs ou patientez.</b>') : ''}</p><div class="r sp">${btn('tskip', '', g.id ? T('Passer ce guide') : arm === 'tskip' ? T('Confirmer : passer') : T('Passer le tutoriel'), 'lnk')}${s.done ? '' : btn('tnext', '', g.i === g.n - 1 ? T('Terminer') : T('Compris'), 'b k')}</div></div>`;
   }
   let short = false, shown = '';
   function pointer() {
-    let el = null, key = ''; short = false;
-    if (tutoOn() && !S.inc && !sheet) {
+    let el = null, key = ''; short = false; const g = guide();
+    if (g && g.s.to && !S.inc && !sheet) {
       // d'abord un bouton utilisable ; sinon on manque d'argent ; sinon on montre le chemin
       const nav = x => x.startsWith(q('sub')) || x.startsWith(q('tab')) || x.startsWith('.tabs') || x.startsWith('[data-a="sub"]');
-      const list = TUTO[S.tuto].to(), seen = sel => Array.from(document.querySelectorAll(sel)).filter(x => x.offsetParent);
-      const pick = f => { for (const sel of list) { const x = f(sel); if (x) { el = x; key = S.tuto + sel; return true; } } return false; };
+      const list = g.s.to(), seen = sel => Array.from(document.querySelectorAll(sel)).filter(x => x.offsetParent);
+      const pick = f => { for (const sel of list) { const x = f(sel); if (x) { el = x; key = g.key + sel; return true; } } return false; };
       if (!pick(sel => !nav(sel) && seen(sel).find(x => !x.disabled))) {
-        if (list.some(sel => !nav(sel) && seen(sel).length)) { short = true; el = usable(q('job')) || usable(TAB('home')); key = S.tuto + 'job'; }
+        if (list.some(sel => !nav(sel) && seen(sel).length)) { if (!g.id) short = true; if (!g.id) { el = usable(q('job')) || usable(TAB('home')); key = g.key + 'job'; } }
         else pick(sel => nav(sel) && seen(sel).find(x => x.getAttribute('aria-pressed') !== 'true' && !x.hasAttribute('aria-current')));
       }
     }
@@ -545,17 +589,18 @@
       t = T('Chapitre 2 : les clients'); close = T('C\u2019est parti');
       b = goal(T('Financer un deuxième campus'), T`Trois tranches de travaux (${total(2)} au total) et la réputation ${E.FINAL.rep}.`) + T`<ul><li><b>Quatre types de charge.</b> Web, stockage, IA et calcul scientifique ont chacun leurs serveurs et leur marché.</li><li><b>Un niveau de service à promettre.</b> Critique paie bien plus, mais une seule panne non absorbée suffit à tout perdre.</li><li><b>La redondance.</b> Une réserve d\u2019énergie et de froid absorbe les pannes. Réparer prend 12 secondes : trop long pour un contrat critique.</li><li><b>La réputation</b> agrandit vos marchés et débloque la suite.</li></ul>`;
     } else if (k === 'intro') {
-      t = T('Chapitre 1 : la salle'); close = T('Commencer');
-      b = T`<p class="sm mut" style="margin-bottom:10px">Bienvenue dans Racktopia. Vous reprenez une salle de serveurs presque vide. À vous d\u2019en faire un opérateur reconnu.</p>` + goal(T('Ouvrir votre premier campus'), T`Financez-le en trois tranches (${total(1)} au total). Chacune donne tout de suite un avantage.`) + T`<ul><li><b>Des serveurs qui travaillent seuls,</b> tant qu\u2019ils ont du courant et du froid.</li><li><b>Des clients</b> qui paient mieux que le marché.</li>${S.ng ? T`<li><b>Nouvelle partie + :</b> +${pct(S.perk)} de capacité, mais des pannes plus graves.</li>` : T('<li><b>Un tutoriel</b> vous montre où toucher. Vous pouvez le passer.</li>')}</ul><p class="sm mut">Quand vous fermez le jeu, contrats et ventes avancent encore une heure au maximum (argent à 50\u00a0%), sans panne ni perte.</p>${S.legacy ? T`<p class="good">Trophée ${LEG[S.legacy]} pour votre partie 2.x : +${S.legacy * 2}\u00a0% sur tous vos prix.</p>` : ''}<p class="sm mut">Sur iPhone et iPad, ajoutez la page à l\u2019écran d\u2019accueil avant de commencer : cette icône a sa propre sauvegarde.</p>${''}`;
+      t = 'Racktopia'; close = T('Commencer');
+b = `<div class="map n1 hero"><span class="tile">${window.Scene.plot({ site: 'home', size: 1, voc: 'web', bad: false })}</span></div>` + T`<p style="text-align:center;margin-bottom:12px">Vous reprenez une salle de serveurs presque vide. Faites-en un opérateur mondial.</p>${S.ng ? T`<p class="sm mut">Nouvelle partie + : +${pct(S.perk)} de capacité, mais des pannes plus graves.</p>` : ''}${S.legacy ? T`<p class="sm good">Trophée ${LEG[S.legacy]} pour votre partie 2.x : +${S.legacy * 2}\u00a0% sur tous vos prix.</p>` : ''}`;
     } else if (k === 'help') {
-      t = T('Comment jouer'); b = T`<ul><li><b>Vendre :</b> les contrats d\u2019abord, le reste part au marché libre.</li><li><b>Alimenter et refroidir :</b> si l\u2019une des deux jauges dépasse 100\u00a0%, tout ralentit.</li><li><b>Prévoir une réserve :</b> elle absorbe les pannes et protège les contrats exigeants.</li><li><b>Diversifier :</b> un marché saturé achète de moins en moins cher.</li><li><b>Progresser :</b> contrats honorés et pannes absorbées font monter la réputation.</li></ul>`;
+      t = T('Comment jouer'); b = T`<ul><li><b>Vendre :</b> les contrats d\u2019abord, le reste part au marché libre.</li><li><b>Alimenter et refroidir :</b> si l\u2019une des deux jauges dépasse 100\u00a0%, tout ralentit.</li><li><b>Prévoir une réserve :</b> elle absorbe les pannes et protège les contrats exigeants.</li><li><b>Diversifier :</b> un marché saturé achète de moins en moins cher.</li><li><b>Progresser :</b> contrats honorés et pannes absorbées font monter la réputation.</li><li><b>Temps en banque :</b> chaque absence donne du temps d\u2019accélération, ${dur(E.BANK_MAX)} au plus. Touchez la double flèche en haut pour le dépenser.</li></ul>`;
       b += btn('sheet', 'save', T('Sauvegarde'), 'b o c');
-      if (S.ch === 1) b += btn('treplay', '', T('Revoir le tutoriel'), 'b o c');
+      b += btn('treplay', '', S.ch === 1 ? T('Revoir le tutoriel') : T('Revoir les guides du chapitre'), 'b o c');
     } else if (k === 'away' && awayR) {
-      t = T('Pendant votre absence'); close = T('Reprendre');
-      b = kv(T('Temps compté'), dur(awayR.secs) + (awayR.max ? T(' (maximum)') : '')) + kv(T('Argent gagné'), '+' + eur(awayR.cash)) + kv(T('Contrats réussis'), awayR.done) + kv(T('Réputation'), '+' + fmtn(awayR.rep) + T(' point') + (awayR.rep >= 2 ? 's' : '')) + T('<p class="sm mut">Une heure au maximum, argent compté à 50\u00a0%. Aucune panne ni perte pendant ce temps.</p>');
+      const o = E.current(S), p = o && !o.gate ? o.p(S, D) : null; t = T('Bon retour'); close = T('Reprendre à vitesse normale');
+      b = T`<div class="r cand"><span class="fi big-fi t-star">${svg('fast', 24)}</span><div class="gr"><h3>+${dur(awayR.got)} en banque</h3><p class="sm mut">${awayR.full ? T('La banque est pleine : dépensez avant de repartir.') : T('Votre absence devient du temps de jeu en accéléré.')}</p></div></div>${trk(S.bank / E.BANK_MAX)}<div class="r sp sm mut" style="margin:4px 0 10px"><span>${dur(S.bank)}</span><span>maximum ${dur(E.BANK_MAX)}</span></div>` +
+        (p ? T`<div class="aim"><p class="sm mut">Vous étiez en train de</p><h3>${o.name}</h3>${trk(Math.max(0, p[0] / p[1]))}</div>` : '') + T`<p class="sm mut" style="margin-top:10px">Rien ne s\u2019est passé sans vous : ni panne, ni contrat perdu. En accéléré, le jeu va ${E.FAST} fois plus vite et ralentit tout seul en cas de panne.</p>` + btn('fast', '1', T`Accélérer ×${E.FAST}`, 'b k c');
     } else if (k === 'news') {
-t = T('Version 0.12'); b = T('<ul><li><b>Recherche et Équipe refaites.</b> Une icône par amélioration, un portrait par responsable, et les doctrines en face-à-face.</li><li><b>Une icône pour Racktopia.</b> Pour la voir sur l’écran d’accueil, ajoutez-y le jeu de nouveau après avoir gardé votre partie dans un fichier.</li><li><b>Vos campus sur une carte.</b> L’écran Ensemble montre chaque site, et le chantier du chapitre qui monte avec vos tranches.</li><li><b>Contrats sur une ligne.</b> Touchez un client pour négocier, déplacer ou rompre.</li><li><b>Un curseur pour le niveau de service.</b> Le prix, les risques et la pénalité changent sous vos yeux.</li><li><b>La salle reste visible</b> pendant que vous achetez, et les anciens modèles se rangent à part.</li><li><b>Touchez un équipement</b> pour sa fiche et la revente.</li><li><b>La taille du texte</b> suit maintenant celle de votre iPhone ou iPad.</li><li><b>Salle Blanche s’appelle Racktopia.</b> Votre partie continue normalement.</li></ul>');
+t = T('Version 0.13'); b = T('<ul><li><b>Le temps en banque.</b> Vos absences deviennent du temps accéléré, jusqu’à 4 heures. Touchez la double flèche en haut de l’écran.</li><li><b>Des guides courts</b> à chaque nouveauté des chapitres 2 à 5. Ils se coupent dans les réglages.</li><li><b>L’aide</b> se trouve maintenant dans les réglages.</li><li><b>Recherche et Équipe refaites.</b> Une icône par amélioration, un portrait par responsable, et les doctrines en face-à-face.</li><li><b>Une icône pour Racktopia.</b> Pour la voir sur l’écran d’accueil, ajoutez-y le jeu de nouveau après avoir gardé votre partie dans un fichier.</li><li><b>Vos campus sur une carte.</b> L’écran Ensemble montre chaque site, et le chantier du chapitre qui monte avec vos tranches.</li><li><b>Contrats sur une ligne.</b> Touchez un client pour négocier, déplacer ou rompre.</li><li><b>Un curseur pour le niveau de service.</b> Le prix, les risques et la pénalité changent sous vos yeux.</li><li><b>La salle reste visible</b> pendant que vous achetez, et les anciens modèles se rangent à part.</li><li><b>Touchez un équipement</b> pour sa fiche et la revente.</li><li><b>La taille du texte</b> suit maintenant celle de votre iPhone ou iPad.</li><li><b>Salle Blanche s’appelle Racktopia.</b> Votre partie continue normalement.</li></ul>');
     } else if (k === 'end') {
       const e = S.done; t = T('Horizon est achevé'); close = T('Continuer en partie libre');
       b = T`<div class="medal m${e.medal}">${svg('trophy', 44)}<h3>Médaille d${e.medal === 3 ? T('\u2019or') : e.medal === 2 ? T('\u2019argent') : T('e bronze')}</h3></div><p>D\u2019une salle presque vide au calcul du siècle : vous avez terminé Racktopia.${e.won >= 3 ? T(' Ostral vous félicite, un peu vexé.') : T(' Ostral a couru plus vite, mais c\u2019est votre résultat qui a tenu.')}</p>` + kv(T('Phases finies avant Ostral'), e.won + ' / 5') + kv(T('Retours en arrière'), e.back) + kv(T('Contrats pris à Ostral'), e.take) + kv(T('Temps de jeu'), dur(e.play)) + kv(T('dont chapitre 5'), dur(e.ch5)) + kv(T('Contrats honorés'), e.honored) + kv(T('Contrats perdus'), e.lost) + kv(T('Pannes absorbées'), e.absorbed) + kv(T('Total gagné'), eur(e.earned)) +
@@ -567,8 +612,9 @@ t = T('Version 0.12'); b = T('<ul><li><b>Recherche et Équipe refaites.</b> Une 
   /* ---------- Messages ---------- */
   const tq = []; let tOn = false;
   function toast(m) { if (tq.length < 4) tq.push(m); if (!tOn) pump(); }
+  const place = () => { const el = $('toast'); el.style.bottom = wide.matches ? '' : Math.round(innerHeight - ($('alert').offsetHeight ? $('alert') : $('tabs')).getBoundingClientRect().top + 8) + 'px'; };
   function pump() { const el = $('toast'); if (sheet && tq.length) { tOn = true; el.hidden = true; setTimeout(pump, 400); return; }   // une fenêtre est ouverte : on attend qu'elle soit fermée
-    const m = tq.shift(); if (!m) { el.hidden = true; tOn = false; return; } tOn = true; el.textContent = m; el.style.bottom = wide.matches ? '' : Math.round(innerHeight - ($('alert').offsetHeight ? $('alert') : $('tabs')).getBoundingClientRect().top + 8) + 'px'; el.hidden = false; setTimeout(pump, tq.length ? 1700 : 2600); }
+    const m = tq.shift(); if (!m) { el.hidden = true; tOn = false; return; } tOn = true; el.textContent = m; place(); el.hidden = false; setTimeout(pump, tq.length ? 1700 : 2600); }
   function messages() {
     E.drain(S).forEach(m => {
       if (m.t === 'inc') { SND.play('alert'); $('say').textContent = ''; $('say').textContent = E.INC[m.id] ? E.INC[m.id].name : ''; } else if (['honored', 'obj', 'absorbed', 'rep', 'ach'].includes(m.t)) SND.play('good'); else if (m.t === 'lost' || m.t === 'cascade') SND.play('alert'); else if (m.t === 'surge') SND.play('ping'); else if (m.t === 'shed') SND.play(m.ok ? 'good' : 'tick'); else if (m.t === 'drill') SND.play(m.ok ? 'good' : 'alert');
@@ -582,9 +628,11 @@ t = T('Version 0.12'); b = T('<ul><li><b>Recherche et Équipe refaites.</b> Une 
   function confirmArm(k) { if (arm === k) { arm = null; return true; } arm = k; setTimeout(() => { if (arm === k) { arm = null; render(); } }, 4000); return false; }
   function ok(r, snd) { if (r) SND.play(snd || 'buy'); return r; }
   const ACT = {
-    tnext: () => { S.tuto++; if (S.tuto >= TUTO.length) S.tuto = -1; save(); },
-    tskip: () => { if (confirmArm('tskip')) { S.tuto = -1; S.guide = false; save(); toast(T('Tutoriel fermé. Il reste disponible dans l\u2019aide « ? ».')); } },
-    treplay: () => { S.tuto = 0; S.guide = true; closeSheet(); setTab('home'); save(); },
+    tnext: () => { const g = guide(); if (g) step(g); save(); },
+    tskip: () => { const g = guide(); if (g && g.id) { S.gd[g.id] = -1; S._gw = S.play + 25; save(); return; } if (confirmArm('tskip')) { S.tuto = -1; S.guide = false; save(); toast(T('Tutoriel fermé. Il reste disponible dans les réglages, « Comment jouer ».')); } },
+    treplay: () => { if (S.ch === 1) S.tuto = 0; else S.gd = {}; S._gw = 0; S.guide = true; closeSheet(); setTab('home'); save(); },
+    gdoff: () => { if (S.gd.off) delete S.gd.off; else S.gd.off = 1; save(); },
+    fast: i => { fast = i ? true : !fast; if (fast && S.bank < 1) fast = false; SND.play('ping'); if (i) closeSheet(); },
     tab: i => setTab(i), sub: i => { sub = i; }, qty: i => { qty = +i; }, margin: i => { S.auto.margin = +i; }, auto: i => { S.auto[i] = !S.auto[i]; },
     focus: i => { E.focus(S, +i); arm = null; }, work: i => ok(E.build(S, i), 'good'),
     voc1: i => { E.focus(S, +i); openSheet('voc'); }, voc: i => { if (confirmArm('voc' + i) && ok(E.chooseVoc(S, i), 'good')) closeSheet(); },
@@ -667,7 +715,7 @@ t = T('Version 0.12'); b = T('<ul><li><b>Recherche et Équipe refaites.</b> Une 
     morph($('top'), vTop()); if (wide.matches || t === 'home') morph($('home'), vHome());
     if (t !== 'home') morph($('view'), { salle: vSalle, clients: vClients, rech: vRech, team: vTeam }[t]());
     if (t === 'salle') shrink();
-    morph($('alert'), vAlert()); morph($('tabs'), vTabs()); if (sheet) morph($('modal'), vSheet());
+    morph($('alert'), vAlert()); morph($('tabs'), vTabs()); if (!$('toast').hidden) place(); if (sheet) morph($('modal'), vSheet());
     // le bouton mis en évidence se cherche une fois l'écran à jour ; la bulle se met à jour s'il manque de l'argent
     const was = short; pointer(); if (was !== short) morph($('alert'), vAlert());
   }
@@ -690,19 +738,20 @@ t = T('Version 0.12'); b = T('<ul><li><b>Recherche et Équipe refaites.</b> Une 
     if (H > min) { v.style.setProperty('--st', (min - H) + 'px'); v.style.setProperty('--sy', y + 'px'); v.style.setProperty('--ss', ((H - y) / H).toFixed(4)); }
   }
   $('view').addEventListener('scroll', shrink, { passive: true });
-  let last = 0, saveT = 0, awayR = null;
+  let last = 0, saveT = 0, awayR = null, held = false;
   // heure du dernier instant joué, pour calculer l'absence au retour
   const STAMP = KEY + '-t';
   function stamp() { if (locked) return; try { localStorage.setItem(STAMP, Date.now()); } catch (e) { /* stockage indisponible */ } }
   function welcome() {
     let t = 0; try { t = +localStorage.getItem(STAMP) || 0; } catch (e) { return; }
-    const r = t ? E.away(S, (Date.now() - t) / 1000) : null; stamp(); if (!r) return;
+    const r = t ? E.away(S, (Date.now() - t) / 1000) : null; stamp(); if (!r || r.got < 300 && !r.full) return;
     awayR = r; S._advT = 0; save(); if (!sheet || !['intro', 'ch2', 'ch3', 'ch4', 'ch5', 'move', 'open'].includes(sheet)) openSheet('away');
   }
   function loop() {
     const now = performance.now(), dt = Math.min(1, (now - last) / 1000); last = now;
     if (locked || document.hidden || sheet === 'intro' || sheet === 'ch2' || sheet === 'ch3' || sheet === 'ch4' || sheet === 'ch5' || sheet === 'move' || sheet === 'open') return;   // le jeu s'arrête en arrière-plan et pendant les grands choix
-    E.tick(S, dt); messages(); render(); alive();
+    const h = hold(); if (fast && !h) { if (!E.rush(S, dt)) { fast = false; toast(T('Banque de temps vide : retour à la vitesse normale')); } } else E.tick(S, dt);
+    if (fast && h && !sheet && !held) toast(T('Accélération en pause le temps de la panne')); held = h; messages(); render(); alive();
     saveT += dt; if (saveT > 10) { saveT = 0; save(); stamp(); }
   }
   // Safari garde un léger zoom involontaire et décale la page : on le remet à zéro. Un vrai zoom, voulu, reste possible.
