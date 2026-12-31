@@ -1,7 +1,7 @@
 /* Racktopia : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.15.0', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
+  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.15.1', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
   let ls = null; try { ls = window.localStorage; } catch (e) { /* stockage interdit */ }
   const DB = window.Store(ls || { getItem: () => null, setItem: () => { throw new Error('stockage'); }, removeItem: () => {}, key: () => null, length: 0 }, E), KEY = DB.KEY;
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
@@ -263,15 +263,14 @@
     if (isS) { pay = payback(b, rm > 0 || !sw ? 'buy' : 'swap'); fx = `+${cap(b.cap * x.cap * D.m.cap * D.m.fam[b.f])}, <span class="${pay[0]}">${pay[1]}</span>`; }
     else fx = '+' + kw(one) + ', ' + (b.g === 'power' ? (b.carbon === null ? T('réseau local, ') + pct(1 - D.m.grid) + T(' décarboné') : b.carbon > 0.5 ? T('carboné') : T('décarboné')) : T('surcoût ') + pct(b.ovh));
     // ce que deviennent les jauges : achat si une place est libre, remplacement sinon
-    const sn = isS ? 0 : Math.min(own, qty === 0 ? own : qty), sold = sn > 0 && arm === 'shop' + b.id + sn, buy = rm > 0, k = sold ? -sn : buy ? n : sw ? Math.max(1, sw.n) : 0, fr = !buy && sw && !sold ? sw.from : null, dk = isS ? k * one - (fr ? k * fr.kw * E.mastFx(S, fr.id).kw * D.m.kw : 0) : 0, up = isS ? 0 : k * one - (fr ? k * fr.kw * (fr.id === 'pw2' ? E.SITES[S.site].solar : 1) * (fr.g === 'cool' ? D.m.cool : 1) : 0);
+    const sn = Math.min(own, qty === 0 ? own : qty), sold = sn > 0 && arm === 'shop' + b.id + sn, buy = rm > 0, k = sold ? -sn : buy ? n : sw ? Math.max(1, sw.n) : 0, fr = !buy && sw && !sold ? sw.from : null, dk = isS ? k * one - (fr ? k * fr.kw * E.mastFx(S, fr.id).kw * D.m.kw : 0) : 0, up = isS ? 0 : k * one - (fr ? k * fr.kw * (fr.id === 'pw2' ? E.SITES[S.site].solar : 1) * (fr.g === 'cool' ? D.m.cool : 1) : 0);
     const ga = (l, p, q, txt) => `<span><span class="r sp"><span>${l}</span><b class="n ${q > 1.001 ? 'bad' : ''}">${txt || pctf(Math.min(9.99, q))}</b></span><span class="trk"><i style="width:${(Math.min(1, p, q) * 100).toFixed(1)}%"></i><i class="${q < p ? 'les' : 'add'}" style="width:${(Math.max(0, Math.min(1, Math.max(p, q)) - Math.min(1, p, q)) * 100).toFixed(1)}%"></i></span></span>`;
     const pw = D.kw / D.supply, cl = D.kw / D.cool, used = b.g === 'power' ? D.np : D.nc, slot = isS ? D.m.slots : D.m.islots, at = isS ? D.racks : used, to = at + (buy || sold ? k * (isS ? x.rack : 1) : 0);
     const prev = `<div class="cells prv">${isS || b.g === 'power' ? ga(T('Énergie'), pw, (D.kw + dk) / (D.supply + (b.g === 'power' ? up : 0))) : ''}${isS || b.g === 'cool' ? ga(T('Froid'), cl, (D.kw + dk) / (D.cool + (b.g === 'cool' ? up : 0))) : ''}${ga(isS ? T('Baies') : T('Emplacements'), at / slot, to / slot, Math.ceil(to - 1e-6) + '/' + slot)}</div>`;
-    const can = buy && c <= S.cash, ok2 = sw && sw.n > 0, wait = q => q > S.cash && NT > 0 ? T('dans ') + dur((q - S.cash) / NT) : eur(q);
-    const B = (act, l, p, cls, dis) => btn('shop', act + ':' + b.id, `<span>${l}</span><span class="n">${p}</span>`, cls, dis), l1 = T('Installer') + (n > 1 ? ' ' + n : ''), l2 = T('Remplacer') + (sw && sw.n > 1 ? ' ' + sw.n : '');
-    const sell = sn ? btn('shop', 'sell:' + b.id, `<span>${sold ? T('Confirmer') : T('Vendre')}${sn > 1 ? ' ' + sn : ''}</span><span class="n">+${eur(b.cost * 0.25 * sn)}</span>`, 'b d') : '';
-    const list = !un ? [] : buy ? [B('buy', l1, wait(c), can ? 'b k' : 'b', !can), sw ? B('swap', l2, wait(sw.cost), 'b o', !ok2) : ''] : sw ? [B('swap', l2, wait(sw.cost), ok2 ? 'b k' : 'b', !ok2)] : [], row = list.concat(sell).filter(Boolean);
-    const acts = `<div class="act">${row.length ? `<div class="bs n${row.length}">${row.join('')}</div>` : ''}${sold ? `<p class="sm bad">${T('Il ne restera pas assez : vos serveurs ralentiront.')}</p>` : !un ? `<p class="sm warnc">${T('Réputation insuffisante.')}</p>` : list.length ? '' : `<p class="sm warnc">${isS ? T('Plus de baie libre.') : T('Plus d\u2019emplacement libre.')}</p>`}</div>`;
+    // trois boutons toujours à la même place ; un bouton inactif dit pourquoi
+    const can = buy && c <= S.cash, ok2 = !!sw && sw.n > 0, wait = q => q <= S.cash ? eur(q) : NT > 0 ? T('dans ') + dur((q - S.cash) / NT) : T('trop cher');
+    const B = (act, l, p, cls, dis, no) => btn('shop', act + ':' + b.id, `<span>${l}</span><span class="n">${p}</span>`, cls, dis, no ? ' data-no="1"' : ''), lock = un ? '' : T('verrouillé');
+    const acts = `<div class="act"><div class="bs n3">${B('buy', T('Installer') + (buy && n > 1 ? ' ' + n : ''), lock || (buy ? wait(c) : isS ? T('salle pleine') : T('plus de place')), can ? 'b k' : 'b', !can, !buy)}${B('swap', T('Remplacer') + (sw && sw.n > 1 ? ' ' + sw.n : ''), lock || (sw ? wait(sw.cost) : T('rien d\u2019ancien')), ok2 ? buy ? 'b o' : 'b k' : 'b', !ok2, !sw)}${B('sell', (sold ? T('Confirmer') : T('Vendre')) + (sn > 1 ? ' ' + sn : ''), sn ? '+' + eur(b.cost * 0.25 * sn) : T('aucun ici'), sn ? 'b d' : 'b', !sn, !sn)}</div>${sold ? `<p class="sm bad">${isS ? T('Un contrat manquera de capacité.') : T('Il ne restera pas assez : vos serveurs ralentiront.')}</p>` : ''}</div>`;
     const nx = (isS ? E.SERVERS.filter(q => q.f === b.f && q.ch <= S.ch) : E.INFRA.filter(q => q.g === b.g)).find(q => !E.unlocked(S, q, D.L) && !S.owned[q.id]);
     return `<section class="card shop">${fams.length > 1 ? T`<div class="fams" role="group" aria-label="Métier">${fams.map(f => btn('fam', f, fi(f) + `<span>${E.FAMILIES[f].name}</span>`, '', false, ` aria-pressed="${shop.f === f}"`)).join('')}</div>` : ''}
       ${N > 1 ? T`<div class="lvl gen f-${isS ? b.f : b.g}" style="--n:${N};--p:${(v / (N - 1) * 100).toFixed(1)}%"><input type="range" data-r="gen" data-i="${b.g}" min="0" max="${N - 1}" step="1" value="${v}" aria-label="Modèle" aria-valuetext="${b.name}"><div class="stops">${L.map(q => btn('pick', q.id, `<span class="n">${S.owned[q.id] ? '×' + S.owned[q.id] : '0'}</span>`, '', false, ` aria-pressed="${q === b}" tabindex="-1" aria-label="${q.name}"`)).join('')}</div></div>` : ''}
@@ -513,7 +512,7 @@
     if (g && g.s.to && !S.inc && !sheet) {
       // d'abord un bouton utilisable ; sinon on manque d'argent ; sinon on montre le chemin
       const nav = x => x.startsWith(q('sub')) || x.startsWith(q('tab')) || x.startsWith('.tabs') || x.startsWith('[data-a="pick"]') || x.startsWith('[data-a="sub"]');
-      const list = g.s.to(), seen = sel => Array.from(document.querySelectorAll(sel)).filter(x => x.offsetParent);
+      const list = g.s.to(), seen = sel => Array.from(document.querySelectorAll(sel)).filter(x => x.offsetParent && !x.dataset.no);
       const pick = f => { for (const sel of list) { const x = f(sel); if (x) { el = x; key = g.key + sel; return true; } } return false; };
       if (!pick(sel => !nav(sel) && seen(sel).find(x => !x.disabled))) {
         if (list.some(sel => !nav(sel) && seen(sel).length)) { if (!g.id) short = true; if (!g.id) { el = usable(q('job')) || usable(TAB('home')); key = g.key + 'job'; } }
@@ -630,7 +629,7 @@ b = `<div class="map n1 hero"><span class="tile">${window.Scene.plot({ site: 'ho
       b = T`<div class="r cand"><span class="fi big-fi t-star">${svg('fast', 24)}</span><div class="gr"><h3>+${dur(awayR.got)} en banque</h3><p class="sm mut">${awayR.full ? T('La banque est pleine : dépensez avant de repartir.') : T('Votre absence devient du temps de jeu en accéléré.')}</p></div></div>${trk(S.bank / E.BANK_MAX)}<div class="r sp sm mut" style="margin:4px 0 10px"><span>${dur(S.bank)}</span><span>maximum ${dur(E.BANK_MAX)}</span></div>` +
         (p ? T`<div class="aim"><p class="sm mut">Vous étiez en train de</p><h3>${o.name}</h3>${trk(Math.max(0, p[0] / p[1]))}</div>` : '') + T`<p class="sm mut" style="margin-top:10px">Rien ne s\u2019est passé sans vous : ni panne, ni contrat perdu. En accéléré, le jeu va ${E.FAST} fois plus vite et ralentit tout seul en cas de panne.</p>` + btn('fast', '1', T`Accélérer ×${E.FAST}`, 'b k c');
     } else if (k === 'news') {
-t = T('Version 0.15'); b = T('<ul><li><b>Sur iPad et Mac, tout tient à l’écran.</b> La salle s’ajuste à la place disponible, et Horizon a son propre onglet.</li><li><b>Succès, maîtrise et revenu</b> ont chacun leur onglet.</li><li><b>Les achats se font au curseur,</b> pour les serveurs, l’énergie et le froid. Vendre ne prend qu’un geste.</li><li><b>Le temps en banque.</b> Vos absences deviennent du temps accéléré, jusqu’à 4 heures.</li></ul>');
+t = T('Version 0.15'); b = T('<ul><li><b>Sur iPad et Mac, tout tient à l’écran.</b> La salle s’ajuste à la place disponible, et Horizon a son propre onglet.</li><li><b>Succès, maîtrise et revenu</b> ont chacun leur onglet.</li><li><b>Les achats se font au curseur,</b> pour les serveurs, l’énergie et le froid. Installer, remplacer et vendre sont toujours à la même place, même salle pleine.</li><li><b>Le temps en banque.</b> Vos absences deviennent du temps accéléré, jusqu’à 4 heures.</li></ul>');
     } else if (k === 'end') {
       const e = S.done; t = T('Horizon est achevé'); close = T('Continuer en partie libre');
       b = T`<div class="medal m${e.medal}">${svg('trophy', 44)}<h3>Médaille d${e.medal === 3 ? T('\u2019or') : e.medal === 2 ? T('\u2019argent') : T('e bronze')}</h3></div><p>D\u2019une salle presque vide au calcul du siècle : vous avez terminé Racktopia.${e.won >= 3 ? T(' Ostral vous félicite, un peu vexé.') : T(' Ostral a couru plus vite, mais c\u2019est votre résultat qui a tenu.')}</p>` + kv(T('Phases finies avant Ostral'), e.won + ' / 5') + kv(T('Retours en arrière'), e.back) + kv(T('Contrats pris à Ostral'), e.take) + kv(T('Temps de jeu'), dur(e.play)) + kv(T('dont chapitre 5'), dur(e.ch5)) + kv(T('Contrats honorés'), e.honored) + kv(T('Contrats perdus'), e.lost) + kv(T('Pannes absorbées'), e.absorbed) + kv(T('Total gagné'), eur(e.earned)) +
@@ -668,10 +667,12 @@ t = T('Version 0.15'); b = T('<ul><li><b>Sur iPad et Mac, tout tient à l’écr
     shop: i => {
       const [k, id] = i.split(':'), b = E.byId[id], d = E.derive(S);
       if (k === 'sell') {
-        // vente immédiate ; une confirmation seulement si la salle manquerait ensuite d'énergie ou de froid
-        const n = Math.min(S.owned[id] || 0, qty === 0 ? S.owned[id] || 0 : qty), one = b.kw * (id === 'pw2' ? E.SITES[S.site].solar : 1) * (b.g === 'cool' ? d.m.cool : 1), left = (b.g === 'cool' ? d.cool : d.supply) - n * one;
-        if (!n || d.kw > left * 1.0001 && !confirmArm('shop' + id + n)) return; for (let j = 0; j < n; j++) E.sell(S, id); SND.play('buy');
-        toast(T('Vendu : ') + n + ' × ' + b.name + ', +' + eur(b.cost * 0.25 * n) + (S.auto.inf && d.m.abInf && left < d.kw * (1 + S.auto.margin) ? T('. Le provisionnement automatique va compléter la réserve') : '')); return;
+        // vente immédiate ; une confirmation seulement si elle fait manquer d'énergie, de froid, ou de capacité pour un contrat
+        const n = Math.min(S.owned[id] || 0, qty === 0 ? S.owned[id] || 0 : qty); if (!n) return; const isS = b.g === 'srv', t = E.load(E.serialize(S)); for (let j = 0; j < n; j++) E.sell(t, id);
+        const a = E.derive(t), left = b.g === 'cool' ? a.cool : a.supply, cut = S.con.some(c => d.ratio[c.id] >= 0.999 && a.ratio[c.id] < 0.999);
+        if ((cut || !isS && a.kw > left * 1.0001) && !confirmArm('shop' + id + n)) return; for (let j = 0; j < n; j++) E.sell(S, id); SND.play('buy');
+        const auto = isS ? S.auto.srv && d.m.abSrv && T('. L\u2019autoscaling peut en racheter') : S.auto.inf && d.m.abInf && left < a.kw * (1 + S.auto.margin) && T('. Le provisionnement automatique va compléter la réserve');
+        toast(T('Vendu : ') + n + ' × ' + b.name + ', +' + eur(b.cost * 0.25 * n) + (auto || '')); return;
       }
       if (k === 'buy') ok(E.buy(S, id, qty === 0 ? Math.max(1, E.maxBuy(S, b, d)) : Math.min(qty, Math.max(1, E.room(S, b, d))))); else { const p = E.swapPlan(S, id, qty === 0 ? 100 : qty, d); let n = 0; for (let j = 0; p && j < p.n; j++) if (E.swap(S, id)) n++; ok(n > 0); } }, qty: i => { qty = +i; }, margin: i => { S.auto.margin = +i; }, auto: i => { S.auto[i] = !S.auto[i]; },
     focus: i => { E.focus(S, +i); arm = null; }, work: i => ok(E.build(S, i), 'good'),
