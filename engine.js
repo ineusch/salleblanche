@@ -373,6 +373,12 @@
     const i = swapInfo(s, id); if (!i || s.cash < i.cost) return false;
     s.cash -= i.cost; s.owned[i.from.id]--; s.owned[id] = (s.owned[id] || 0) + 1; return true;
   }
+  // plusieurs remplacements d'affilée : combien l'argent en permet, et pour quel prix
+  function swapPlan(s, id, n, d) {
+    const q = Object.assign({}, s, { owned: Object.assign({}, s.owned) }); let k = 0, c = 0, from = null;
+    for (; k < Math.min(n, 100); k++) { const i = swapInfo(q, id, d); if (!i) break; if (!from) { from = i.from; if (i.cost > s.cash) return { n: 0, cost: i.cost, from, off: i.off, full: i.full }; } if (c + i.cost > s.cash) break; c += i.cost; q.owned[i.from.id]--; q.owned[id] = (q.owned[id] || 0) + 1; }
+    return from ? { n: k, cost: c, from, off: swapInfo(s, id, d).off, full: swapInfo(s, id, d).full } : null;
+  }
   function sell(s, id) {
     const b = byId[id]; if (!b || !(s.owned[id] > 0)) return 0;
     const v = b.cost * 0.25; s.owned[id]--; s.cash += v; return v;
@@ -394,12 +400,13 @@
     for (const b of INFRA) if (b.g === g && unlocked(s, b)) p = Math.min(p, cost(s, b, 1, m) / (b.kw * (g === 'cool' ? m.cool : (b.id === 'pw2' ? SITES[s.site].solar : 1))));
     return p;
   }
-  function options(s, d) {
+  // only : ne calcule que ce modèle
+  function options(s, d, only) {
     const out = [], ip = infraPrice(s, 'power', d.m) + infraPrice(s, 'cool', d.m), sv = s.inc; s.inc = null;
     const now = base(s, d.m), shadow = Object.assign({}, s, { owned: Object.assign({}, s.owned, { pw5: 1e6, cl5: 1e6 }) });
     const ref = base(shadow, d.m), ec = s.ch > 3 ? now.unit / Math.max(0.1, priceAt(s)) : KWP * 0.7, val = x => x.conRev + x.spotRev + x.hzRev - x.kw * ec;
     for (const b of SERVERS) {
-      if (!unlocked(s, b, d.L)) continue;
+      if (only && b.id !== only || !unlocked(s, b, d.L)) continue;
       const add = (kind, c, from) => {
         shadow.owned[b.id] = (shadow.owned[b.id] || 0) + 1; if (from) shadow.owned[from.id]--;
         const x = base(shadow, d.m), gain = val(x) - val(ref), dk = Math.max(0, x.kw - ref.kw);
@@ -1063,6 +1070,6 @@
   // Héritage d'une partie 2.x : 1 bronze, 2 argent (5 Tiers), 3 or (Projet Horizon réalisé)
   function legacyOf(old) { if (!old || old.v !== 2 || !(old.earnedAll > 1000 || old.tier > 0)) return 0; return old.end ? 3 : old.tier >= 5 ? 2 : 1; }
 
-  root.Engine3 = { BANK_MAX, FAST, rush, FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, away, advice, serialize, load, legacyOf };
+  root.Engine3 = { BANK_MAX, FAST, rush, FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swapPlan, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, away, advice, serialize, load, legacyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine3;
 })(typeof window !== 'undefined' ? window : globalThis);

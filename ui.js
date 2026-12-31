@@ -1,7 +1,7 @@
 /* Racktopia : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.13.0', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
+  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.14.0', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
   let ls = null; try { ls = window.localStorage; } catch (e) { /* stockage interdit */ }
   const DB = window.Store(ls || { getItem: () => null, setItem: () => { throw new Error('stockage'); }, removeItem: () => {}, key: () => null, length: 0 }, E), KEY = DB.KEY;
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
@@ -219,36 +219,56 @@
     const key = JSON.stringify([o.site, o.slots, rk, list.map(x => x.id + ':' + x.n.toFixed(1)), o.fans, o.cells, team, state, hit]), at = document.querySelector('#view .scene');
     return `<div class="stage"><div class="scene" data-k="${esc(key)}">${at && at.dataset.k === key ? '' : window.Scene.draw(o)}</div>${D.nsrv ? `<span class="gain ${D.net < 0 ? 'neg' : ''}"><span class="n">${D.net >= 0 ? '+' : ''}${eur(D.net)}/s</span></span>` : T('<span class="gain">Votre salle est vide</span>')}</div>`;
   }
-  // le meilleur achat du moment, en tête de liste ; sur grand écran, le conseil est déjà affiché à gauche
-  function vPick() {
-    const t = S._adv && S._adv.tip; if (wide.matches || !t || t.act !== 'buy' && t.act !== 'swap') return ''; const b = E.byId[t.id]; if (!b || b.g !== 'srv') return '';
-    const c = t.cost, no = c > S.cash; return T`<section class="card pick">${window.Scene.thumb(b.f, b.gen)}<div><h2>Le bon achat</h2><h3>${b.name}</h3><p class="sm mut">${esc(S._adv.title)}</p></div>${btn(t.act, t.id, `<span>${t.act === 'swap' ? T('Remplacer') : T('Installer')}</span><span class="n">${no && NT > 0 ? T('dans ') + dur((c - S.cash) / NT) : eur(c)}</span>`, 'b k', no)}</section>`;
-  }
   /* ---------- Salle ---------- */
   function vSalle() {
     let h = vScene();
     if (!showInfra()) sub = 'srv';
     if (showInfra()) h += T`<div class="seg" role="group" aria-label="Équipements">${[['etat', T('État')], ['srv', T('Serveurs')], ['power', T('Énergie')], ['cool', T('Froid')]].map(x => btn('sub', x[0], x[1], '', false, ` aria-pressed="${sub === x[0]}"`)).join('')}</div>`;
-    if (sub === 'etat') return h + `<div class="cols">${vCampus()}${net() ? T`<section class="card"><h2>Campus</h2>${btn('sheet', 'camp:' + S.cur, T`<span>Demande locale et exercice de bascule</span><span aria-hidden="true">›</span>`, 'b o')}</section>` : ''}</div>`;
+    if (sub === 'etat') return h + `<div class="two">${vCampus()}${net() ? T`<section class="card"><h2>Campus</h2>${btn('sheet', 'camp:' + S.cur, T`<span>Demande locale et exercice de bascule</span><span aria-hidden="true">›</span>`, 'b o')}</section>` : ''}</div>`;
+    h += vShop();
+    if (sub !== 'srv') h += vMargin(sub);
     if (sub === 'power') h += vEnergy();
-    if (sub === 'srv') h += vPick();
     const autos = [];
     if (sub === 'srv' && D.m.abSrv) autos.push(tog('srv', D.m.abGen ? T('Autoscaling complet des serveurs') : T('Autoscaling des serveurs courants')), `<p class="sm mut">${{ infra: T('Il renforce d\u2019abord l\u2019énergie ou le froid.'), eff: T('En pause : énergie ou froid insuffisant.'), cash: T('Il attend l\u2019argent du prochain achat utile.'), done: T('Rien d\u2019utile à acheter : le marché ou les baies sont saturés.'), gen: T('La suite utile est en dernière génération : à acheter à la main (ou recherche « Autoscaling complet »).'), margin: T('Bloqué par la marge de sécurité.') }[S._why] || T('Il achète ou remplace selon le meilleur gain.')}</p>`);
     if (sub !== 'srv' && D.m.abInf) autos.push(tog('inf', T('Provisionnement automatique')), sub === 'power' ? tog('green', T('Ne jamais acheter de turbine à gaz')) : '');
     if (autos.length) h += `<section class="card">${autos.join('')}${sub !== 'srv' ? T`<p class="sm mut" style="margin:8px 0 6px">Réserve visée</p><div class="seg" style="margin:0">${[0, 0.2, 0.5, 0.8].map(v => btn('margin', v, v ? pct(v) : T('Aucune'), '', false, ` aria-pressed="${S.auto.margin === v}"`)).join('')}</div>` : ''}</section>`;
-    if (sub !== 'srv') h += vMargin(sub);
-    h += T`<div class="seg" role="group" aria-label="Quantité">${[1, 10, 0].map(q => btn('qty', q, q ? '×' + q : T('Max'), '', false, ` aria-pressed="${qty === q}"`)).join('')}</div><div class="cols">`;
-    const list = (sub === 'srv' ? E.SERVERS : E.INFRA.filter(b => b.g === sub));
-    // les modèles dépassés et non possédés disparaissent de la liste
-    const open = list.filter(b => E.unlocked(S, b, D.L)), vis = list.filter(b => S.owned[b.id] > 0 || open.includes(b) && (b.id === 'pw2' || open.filter(x => (x.f || x.g) === (b.f || b.g) && x.cost > b.cost).length < 2));
-    const next = list.filter(b => !E.unlocked(S, b, D.L) && !S.owned[b.id] && (b.g !== 'srv' || b.ch <= S.ch)).sort((a, b) => a.rep - b.rep)[0];
-    const better = b => open.filter(x => x.f === b.f && x.cost > b.cost).length, old = sub === 'srv' ? vis.filter(b => S.owned[b.id] > 0 && better(b) > 1 && !(S._adv.tip && S._adv.tip.id === b.id) && !E.mastery(S, b.id).choice) : [];
-    h += vis.filter(b => !old.includes(b)).map(vRow).join('');
-    if (old.length) h += `<section class="card list">${btn('olds', '', T`<span class="gr"><b>Anciens modèles</b><span class="sm mut">${old.reduce((a, b) => a + S.owned[b.id], 0)} serveurs, ${old.length} modèle${old.length > 1 ? 's' : ''}</span></span><span aria-hidden="true">${olds ? '−' : '+'}</span>`, 'li go', false, ` aria-expanded="${olds}"`)}</section>${olds ? old.map(vRow).join('') : ''}`;
-    if (next) h += `<section class="card"><h3 class="mut">${next.name}</h3><p class="sm mut">${next.rep > D.L ? T('Se débloque à la réputation ') + next.rep : T('Se débloque bientôt : continuez à gagner de l\u2019argent')}.</p></section>`;
-    return h + '</div>';
+    return h;
   }
-  let olds = false;
+  /* Achat au curseur : un métier, un modèle, une quantité. Le choix se place sur le conseil à l'ouverture, puis ne bouge plus tout seul. */
+  const shop = { f: 'web', srv: null, power: null, cool: null, aim: true };
+  const range = (g, f) => (g === 'srv' ? E.SERVERS.filter(b => b.f === f) : E.INFRA.filter(b => b.g === g)).filter(b => E.unlocked(S, b, D.L) || S.owned[b.id] > 0);
+  const tipB = () => { const t = S._adv && S._adv.tip; return t && (t.act === 'buy' || t.act === 'swap') ? E.byId[t.id] : null; };
+  function choose(b) { shop[b.g] = b.id; if (b.g === 'srv') shop.f = b.f; }
+  function chosen() {
+    const t = tipB(); if (shop.aim) { shop.aim = false; if (t && t.g === sub) choose(t); else shop[sub] = null; }
+    const L = range(sub, shop.f); if (!L.length) { shop.f = 'web'; return chosen(); }
+    let b = L.find(x => x.id === shop[sub]); if (!b) { b = L.filter(x => E.cost(S, x, 1, D.m) <= S.cash && E.room(S, x, D) > 0).pop() || L[L.length - 1]; shop[sub] = b.id; }
+    return { L, b, v: L.indexOf(b) };
+  }
+  let payK = '', payV = null, payT = 0;
+  function payback(b, kind) { const k = b.id + kind + S.owned[b.id] + S.cur; if (k !== payK || S.play > payT) { payK = k; payT = S.play + 1; payV = E.options(S, D, b.id).find(o => o.kind === kind) || null; } return !payV || payV.gain <= 0 ? ['warnc', T('marché saturé')] : payV.all / payV.gain > 7200 ? ['warnc', T('remboursé en plus de 2 h')] : [payV.all / payV.gain < 900 ? 'good' : 'warnc', T('remboursé en ') + dur(payV.all / payV.gain)]; }
+  function vShop() {
+    const { L, b, v } = chosen(), isS = b.g === 'srv', un = E.unlocked(S, b, D.L), rm = un ? E.room(S, b, D) : 0, mx = E.maxBuy(S, b, D), n = qty === 0 ? Math.max(1, mx) : Math.min(qty, Math.max(1, rm)), c = E.cost(S, b, n, D.m), sw = un ? E.swapPlan(S, b.id, qty === 0 ? 100 : qty, D) : null, own = S.owned[b.id] || 0, tip = tipB(), x = isS ? E.mastFx(S, b.id) : null, m = isS ? E.mastery(S, b.id) : null;
+    const one = isS ? b.kw * x.kw * D.m.kw : b.kw * (b.id === 'pw2' ? E.SITES[S.site].solar : 1) * (b.g === 'cool' ? D.m.cool : 1), N = L.length, fams = isS ? E.FAM.filter(f => E.famOpen(S, f)) : [];
+    let pay = null, fx;
+    if (isS) { pay = payback(b, rm > 0 || !sw ? 'buy' : 'swap'); fx = `+${cap(b.cap * x.cap * D.m.cap * D.m.fam[b.f])}, <span class="${pay[0]}">${pay[1]}</span>`; }
+    else fx = '+' + kw(one) + ', ' + (b.g === 'power' ? (b.carbon === null ? T('réseau local, ') + pct(1 - D.m.grid) + T(' décarboné') : b.carbon > 0.5 ? T('carboné') : T('décarboné')) : T('surcoût ') + pct(b.ovh));
+    // ce que deviennent les jauges : achat si une place est libre, remplacement sinon
+    const buy = rm > 0, k = buy ? n : sw ? Math.max(1, sw.n) : 0, fr = !buy && sw ? sw.from : null, dk = isS ? k * one - (fr ? k * fr.kw * E.mastFx(S, fr.id).kw * D.m.kw : 0) : 0, up = isS ? 0 : k * one - (fr ? k * fr.kw * (fr.id === 'pw2' ? E.SITES[S.site].solar : 1) * (fr.g === 'cool' ? D.m.cool : 1) : 0);
+    const ga = (l, p, q, txt) => `<span><span class="r sp"><span>${l}</span><b class="n ${q > 1.001 ? 'bad' : ''}">${txt || pctf(Math.min(9.99, q))}</b></span><span class="trk"><i style="width:${(Math.min(1, p, q) * 100).toFixed(1)}%"></i><i class="${q < p ? 'les' : 'add'}" style="width:${(Math.max(0, Math.min(1, Math.max(p, q)) - Math.min(1, p, q)) * 100).toFixed(1)}%"></i></span></span>`;
+    const pw = D.kw / D.supply, cl = D.kw / D.cool, used = b.g === 'power' ? D.np : D.nc, slot = isS ? D.m.slots : D.m.islots, at = isS ? D.racks : used, to = at + (buy ? k * (isS ? x.rack : 1) : 0);
+    const prev = `<div class="cells prv">${isS || b.g === 'power' ? ga(T('Énergie'), pw, (D.kw + dk) / (D.supply + (b.g === 'power' ? up : 0))) : ''}${isS || b.g === 'cool' ? ga(T('Froid'), cl, (D.kw + dk) / (D.cool + (b.g === 'cool' ? up : 0))) : ''}${ga(isS ? T('Baies') : T('Emplacements'), at / slot, to / slot, Math.ceil(to - 1e-6) + '/' + slot)}</div>`;
+    const can = buy && c <= S.cash, ok2 = sw && sw.n > 0, wait = q => q > S.cash && NT > 0 ? T('dans ') + dur((q - S.cash) / NT) : eur(q);
+    const B = (act, l, p, cls, dis) => btn('shop', act + ':' + b.id, `<span>${l}</span><span class="n">${p}</span>`, cls, dis), l1 = T('Installer') + (n > 1 ? ' ' + n : ''), l2 = T('Remplacer') + (sw && sw.n > 1 ? ' ' + sw.n : '');
+    const acts = !un ? `<p class="sm warnc act">${T('Réputation insuffisante.')}</p>` : buy ? `<div class="bs act">${B('buy', l1, wait(c), can ? 'b k' : 'b', !can)}${sw ? B('swap', l2, wait(sw.cost), 'b o', !ok2) : ''}</div>` : sw ? `<div class="act">${B('swap', l2, wait(sw.cost), ok2 ? 'b k' : 'b', !ok2)}</div>` : `<p class="sm warnc act">${isS ? T('Plus de baie libre.') : T('Plus d\u2019emplacement libre.')}</p>`;
+    const nx = (isS ? E.SERVERS.filter(q => q.f === b.f && q.ch <= S.ch) : E.INFRA.filter(q => q.g === b.g)).find(q => !E.unlocked(S, q, D.L) && !S.owned[q.id]);
+    return `<section class="card shop">${fams.length > 1 ? T`<div class="fams" role="group" aria-label="Métier">${fams.map(f => btn('fam', f, fi(f) + `<span>${E.FAMILIES[f].name}</span>`, '', false, ` aria-pressed="${shop.f === f}"`)).join('')}</div>` : ''}
+      ${N > 1 ? T`<div class="lvl gen f-${isS ? b.f : b.g}" style="--n:${N};--p:${(v / (N - 1) * 100).toFixed(1)}%"><input type="range" data-r="gen" data-i="${b.g}" min="0" max="${N - 1}" step="1" value="${v}" aria-label="Modèle" aria-valuetext="${b.name}"><div class="stops">${L.map(q => btn('pick', q.id, `<span class="n">${S.owned[q.id] ? '×' + S.owned[q.id] : '0'}</span>`, '', false, ` aria-pressed="${q === b}" tabindex="-1" aria-label="${q.name}"`)).join('')}</div></div>` : ''}
+      <div class="fic">${btn('sheet', 'mast:' + b.id, `${isS ? window.Scene.thumb(b.f, b.gen) : `<span class="fi big-fi f-${b.g}">${svg(b.id, 26)}</span>`}<span class="gr"><b class="nm">${b.name}</b><span class="mut fx">${fx}</span>${isS && (own || m.lvl) ? `<span class="ms sm"><span class="mut">${T('Maîtrise ')}${m.lvl}${m.spec ? ' · ' + (m.spec === 'eco' ? T('sobre') : T('dense')) : ''}</span>${trk(m.lvl >= E.MAX_MAST ? 1 : m.cur / m.need)}</span>` : ''}</span><span class="n own">${own}</span><span class="mut" aria-hidden="true">›</span>`, 'row')}</div>
+      <div class="pan">${prev}<div class="seg" role="group" aria-label="${T('Quantité')}">${[1, 10, 0].map(q => btn('qty', q, q ? '×' + q : T('Max'), '', false, ` aria-pressed="${qty === q}"`)).join('')}</div>${acts}</div>
+      ${m && m.choice ? btn('sheet', 'spec:' + b.id, T('<span>Choisir la spécialité</span><span aria-hidden="true">›</span>'), 'b o') : ''}
+      <div class="r sp sm hint">${tip && tip.id !== b.id ? btn('aim', '', T`<b>Conseil : ${tip.name}</b> ›`, 'more') : tip ? `<span class="good">${T('C\u2019est l\u2019achat conseillé')}</span>` : '<span></span>'}${nx ? `<span class="mut">${nx.name} : ${nx.rep > D.L ? T('réputation ') + nx.rep : T('bientôt')}</span>` : ''}</div></section>`;
+  }
   const tog = (k, l) => btn('auto', k, `<span>${l}</span><i></i>`, 'tog', false, ` aria-pressed="${!!S.auto[k]}"`);
   function vMargin(g) {
     const m = g === 'power' ? D.mp : D.mc, wh = g === 'power' ? T('d\u2019énergie') : T('de froid');
@@ -256,34 +276,19 @@
     const txt = m >= need ? ['good', T('Toute panne serait absorbée sans coupure.')] : m > 0.33 ? ['warnc', T('Une panne légère serait absorbée, pas une grave.')] : ['bad', T('La moindre panne couperait une partie du service.')];
     return T`<section class="card"><h2>Réserve ${wh}</h2><div class="r sp"><h3 class="${txt[0]}">${D.kw ? (m >= 0 ? '+' : '\u2212') + pct(Math.abs(Math.min(m, 9.99))) : T('aucune charge')}</h3><span class="sm mut">pour tout absorber : +${pct(need)}</span></div>${trk(Math.max(0, r), r >= 1 ? '' : m > 0.33 ? 'w' : 'c')}<p class="sm mut" style="margin-top:8px">${txt[1]} Entretenir la réserve coûte de l\u2019argent.</p></section>`;
   }
-  function vRow(b) {
-    const own = S.owned[b.id] || 0, un = E.unlocked(S, b, D.L), rm = E.room(S, b, D), mx = E.maxBuy(S, b, D), n = qty === 0 ? Math.max(1, mx) : Math.min(qty, Math.max(1, rm)), c = E.cost(S, b, n, D.m), can = un && rm >= n && c <= S.cash;
-    const sw = un ? E.swapInfo(S, b.id, D) : null, isS = b.g === 'srv'; let fx, extra = '', spec = '';
-    if (isS) {
-      const x = E.mastFx(S, b.id), m = E.mastery(S, b.id); fx = `+${cap(b.cap * x.cap * D.m.cap * D.m.fam[b.f])} · ${kw(b.kw * x.kw * D.m.kw)}`;
-      if (own || m.lvl) extra = `<span class="ms sm"><span class="mut">${T('Maîtrise ')}${m.lvl}${m.spec ? ' · ' + (m.spec === 'eco' ? T('sobre') : T('dense')) : ''}</span>${trk(m.lvl >= E.MAX_MAST ? 1 : m.cur / m.need)}</span>`;
-      if (m.choice) spec = btn('sheet', 'spec:' + b.id, T('<span>Choisir la spécialité</span><span aria-hidden="true">›</span>'), 'b k');
-    } else {
-      const k = b.kw * (b.id === 'pw2' ? E.SITES[S.site].solar : 1) * (b.g === 'cool' ? D.m.cool : 1); fx = '+' + kw(k) + (b.g === 'power' ? ' · ' + (b.carbon === null ? T('réseau local, ') + pct(1 - D.m.grid) + T(' décarboné') : b.carbon > 0.5 ? T('carboné') : T('décarboné')) : T(' · surcoût ') + pct(b.ovh));
-    }
-    return `<section class="card">${btn('sheet', 'mast:' + b.id, `${isS ? window.Scene.thumb(b.f, b.gen) : `<span class="fi big-fi f-${b.g}">${svg(b.id, 26)}</span>`}<span class="gr"><b class="nm">${b.name}</b><span class="mut fx">${fx}</span>${extra}</span><span class="n own">${own}</span><span class="mut" aria-hidden="true">›</span>`, 'row')}${spec}
-      ${un ? (rm > 0 ? btn('buy', b.id, T`<span>Acheter${n > 1 ? ' ' + n : ''}${can && S._adv.tip && S._adv.tip.id === b.id ? T(' <small>· conseillé</small>') : ''}</span><span class="n">${eur(c)}</span>`, 'b' + (can && S._adv.tip && S._adv.tip.id === b.id ? ' k' : ''), !can) : sw ? '' : `<p class="sm mut" style="margin-top:8px">${isS ? T('Plus de baie libre.') : T('Plus d\u2019emplacement libre.')}</p>`) : ''}
-      ${sw ? btn('swap', b.id, T`<span>Remplacer\u00a0: ${sw.from.name}</span><span class="n">${eur(sw.cost)} (\u2212${pct(sw.off)})</span>`, 'b o', sw.cost > S.cash) : ''}</section>`;
-  }
-
   const sellBtn = b => S.owned[b.id] ? btn('sell', b.id, arm === 'sell' + b.id ? T('<span>Confirmer la vente</span>') + `<span class="n">+${eur(b.cost * 0.25)}</span>` : T('<span>Revendre un exemplaire</span>') + `<span class="n">+${eur(b.cost * 0.25)}</span>`, arm === 'sell' + b.id ? 'b d' : 'b o') : '';
 
   /* ---------- Équipe (chapitre 4) ---------- */
   const showTeam = () => S.ch > 3, freePost = () => S.team.filter(x => x.at != null).length < E.posts(S) * S.camps.length;
   function vTeam() {
     const P = E.posts(S), bench = S.team.filter(x => x.at == null), on = S.team.length - bench.length, all = P * S.camps.length;
-    let h = T`<section class="card head"><div class="r sp"><h2>Votre équipe</h2><span class="sm ${S.team.length ? 'mut' : 'warnc'}">${S.team.length ? on + ' / ' + all + T(' postes pourvus') : T('recrutez ci-dessous')}</span></div>${trk(on / all)}</section><div class="cols">`;
+    let h = T`<section class="card head"><div class="r sp"><h2>Votre équipe</h2><span class="sm ${S.team.length ? 'mut' : 'warnc'}">${S.team.length ? on + ' / ' + all + T(' postes pourvus') : T('recrutez ci-dessous')}</span></div>${trk(on / all)}</section><div class="two"><div>`;
     h += camps().map(c => {
       const l = S.team.filter(x => x.at === c.i), miss = Object.keys(E.ROLES).filter(r => !l.some(x => x.role === r));
       return `<section class="card"><h2>${nm(c.site)}</h2><div class="crew">${l.map(vMan).join('')}${Array.from({ length: Math.max(0, P - l.length) }, () => T`<span class="who free"><span class="face">+</span><b>Poste libre</b><span class="sm mut">${miss.map(r => E.ROLES[r].short.toLowerCase()).slice(0, 2).join(T(' ou '))}</span></span>`).join('')}</div></section>`;
     }).join('');
-    if (bench.length) h += T`<section class="card"><div class="r sp"><h2>En réserve</h2><span class="sm mut">sans effet ni progrès</span></div><div class="crew">${bench.map(vMan).join('')}</div></section>`;
-    return h + T`<section class="card"><div class="r sp"><h2>Candidats</h2><span class="sm mut">renouvelés dans ${dur(S.candIn)}</span></div>${(S.cands.length ? S.cands.map(c => T`<div class="wk"><div class="r cand">${face(c)}<div class="gr"><div class="r sp"><b>${esc(c.name)}</b><span class="stars">${stars(c)}</span></div><p class="sm">${E.ROLES[c.role].name}, ${fxOf(c)}</p><p class="sm mut">${E.ROLES[c.role].auto}. Salaire : ${c.star}\u00a0% du revenu de son campus.</p></div></div>${hireBtn(c)}</div>`).join('') : T('<p class="sm mut">Tous recrutés. D\u2019autres arrivent bientôt.</p>'))}</section></div>`;
+    h += '</div><div>'; if (bench.length) h += T`<section class="card"><div class="r sp"><h2>En réserve</h2><span class="sm mut">sans effet ni progrès</span></div><div class="crew">${bench.map(vMan).join('')}</div></section>`;
+    return h + T`<section class="card"><div class="r sp"><h2>Candidats</h2><span class="sm mut">renouvelés dans ${dur(S.candIn)}</span></div>${(S.cands.length ? S.cands.map(c => T`<div class="wk"><div class="r cand">${face(c)}<div class="gr"><div class="r sp"><b>${esc(c.name)}</b><span class="stars">${stars(c)}</span></div><p class="sm">${E.ROLES[c.role].name}, ${fxOf(c)}</p><p class="sm mut">${E.ROLES[c.role].auto}. Salaire : ${c.star}\u00a0% du revenu de son campus.</p></div></div>${hireBtn(c)}</div>`).join('') : T('<p class="sm mut">Tous recrutés. D\u2019autres arrivent bientôt.</p>'))}</section></div></div>`;
   }
 
   // où ira le candidat ; sans poste libre pour lui, on prévient et on demande confirmation
@@ -323,10 +328,10 @@
   }
   function vClients() {
     const n = E.conAll(S), list = net() ? camps().flatMap(c => c.con.map(x => [x, c.d, c.i])) : S.con.map(x => [x, D, 0]), cut = list.filter(x => x[1].ratio[x[0].id] < 0.999 && !(x[0].grace > 0)).length, off = S.offers;
-    let h = '<div class="cols">';
-    if (S.ch === 1) h += off.length ? off.map(o => offerCard(o)).join('') : T`<section class="card"><h3>Aucune demande en ce moment</h3><p class="sm mut">Un nouveau client se présente toutes les 30 secondes environ.</p></section>`;
+    let h = '<div class="two">';
+    h += '<div>'; if (S.ch === 1) h += off.length ? off.map(o => offerCard(o)).join('') : T`<section class="card"><h3>Aucune demande en ce moment</h3><p class="sm mut">Un nouveau client se présente toutes les 30 secondes environ.</p></section>`;
     else h += T`<section class="card list"><div class="r sp"><h2>Demandes</h2><span class="sm ${slots() ? 'mut' : 'warnc'}">${slots() ? T('touchez pour négocier') : T('tous vos créneaux sont pris')}</span></div>${off.length ? off.map(offRow).join('') : T('<p class="sm mut">Aucune pour l\u2019instant. Un client se présente toutes les 30 secondes environ.</p>')}</section>`;
-    h += T`<section class="card list"><div class="r sp"><h2>Contrats en cours : ${n} / ${D.m.cslots}</h2>${cut ? `<span class="sm bad"><b>${cut + T(' en coupure')}</b></span>` : btn('sheet', 'rep', T`réputation ${D.L} ›`, 'more')}</div>${n ? list.map(x => conRow(x[0], x[1], x[2])).join('') : T('<p class="sm mut">Aucun contrat signé.</p>')}</section>`;
+    h += T`</div><section class="card list"><div class="r sp"><h2>Contrats en cours : ${n} / ${D.m.cslots}</h2>${cut ? `<span class="sm bad"><b>${cut + T(' en coupure')}</b></span>` : btn('sheet', 'rep', T`réputation ${D.L} ›`, 'more')}</div>${n ? list.map(x => conRow(x[0], x[1], x[2])).join('') : T('<p class="sm mut">Aucun contrat signé.</p>')}</section>`;
     return h + '</div>';
   }
   function need(o, act) {
@@ -380,15 +385,15 @@
   function vRech() {
     const st = r => E.resState(S, r, D.L), open = E.RES.filter(r => st(r) === 'open').sort((a, b) => a.cost - b.cost), docs = open.filter(r => r.alt), rest = open.filter(r => !r.alt);
     const next = E.RES.filter(r => st(r) === 'locked').sort((a, b) => a.rep - b.rep).slice(0, 4), have = E.RES.filter(r => st(r) === 'have'), all = E.RES.filter(r => r.ch <= S.ch).length - E.RES.filter(r => r.ch <= S.ch && r.alt).length / 2;
-    let h = T`<section class="card head"><div class="r sp"><h2>Laboratoire</h2><span class="sm mut">${have.length} / ${all} recherches</span></div>${trk(have.length / all)}</section><div class="cols">`; const seen = {};
+    let h = T`<section class="card head"><div class="r sp"><h2>Laboratoire</h2><span class="sm mut">${have.length} / ${all} recherches</span></div>${trk(have.length / all)}</section><div class="two"><div>`; const seen = {};
     docs.forEach(r => {
       if (seen[r.doc]) return; seen[r.doc] = 1; const p = [r, E.resById[r.alt]], can = p.some(x => S.cash >= x.cost);
       h += T`<section class="card ${can ? 'key' : ''}"><div class="r sp"><h2>Doctrine : ${r.doc.toLowerCase()}</h2><span class="sm mut">choix définitif</span></div><div class="duel">${p.map(x => { const a = arm === 'res' + x.id; return `<div class="opt">${ico(x)}<b>${x.name}</b><span class="sm mut">${x.eff}</span>${btn('res', x.id, a ? T('<span class="n">Confirmer ?</span>') : price(x, T('choisir')), 'pill' + (a ? ' d' : S.cash >= x.cost ? ' k' : ''), S.cash < x.cost)}</div>`; }).join(T('<i>ou</i>'))}</div></section>`;
     });
     h += `<section class="card list"><h2>${T('À lancer')}</h2>${rest.length ? rest.map(r => `<div class="li res">${ico(r)}<span class="gr"><b>${r.name}</b><span class="sm mut">${r.eff}</span></span>${btn('res', r.id, price(r, T('lancer')), 'pill' + (S.cash >= r.cost ? ' k' : ''), S.cash < r.cost, ` aria-label="${esc(r.name)}, ${eur(r.cost)}"`)}</div>`).join('') : T`<p class="sm mut">${docs.length ? T('Rien d\u2019autre pour l\u2019instant.') : T('Tout est recherché pour l\u2019instant.')}</p>`}</section>`;
-    if (next.length) h += T`<section class="card list"><h2>À venir</h2>${next.map(r => `<div class="li res soon">${ico(r)}<span class="gr"><b>${r.alt ? T('Doctrine : ') + r.name : r.name}</b><span class="sm mut">${r.eff}</span></span><span class="sm mut rt">${T('réputation ')}<b class="n">${r.rep}</b></span></div>`).join('')}</section>`;
+    h += '</div><div>'; if (next.length) h += T`<section class="card list"><h2>À venir</h2>${next.map(r => `<div class="li res soon">${ico(r)}<span class="gr"><b>${r.alt ? T('Doctrine : ') + r.name : r.name}</b><span class="sm mut">${r.eff}</span></span><span class="sm mut rt">${T('réputation ')}<b class="n">${r.rep}</b></span></div>`).join('')}</section>`;
     if (have.length) h += `<section class="card list">${btn('past', '', T`<span class="gr"><b>Acquis</b><span class="sm mut">${have.length} recherche${have.length > 1 ? 's' : ''}</span></span><span aria-hidden="true">${past ? '−' : '+'}</span>`, 'li go', false, ` aria-expanded="${past}"`)}${past ? have.map(r => `<div class="li res">${ico(r)}<span class="gr"><b>${r.name}</b><span class="sm mut">${r.eff}</span></span></div>`).join('') : ''}</section>`;
-    return h + '</div>';
+    return h + '</div></div>';
   }
 
   /* ---------- Parcours ---------- */
@@ -415,20 +420,20 @@
   const q = (a, i) => `[data-a="${a}"]` + (i == null ? '' : `[data-i="${i}"]`);
   const TAB = id => `.tabs [data-i="${id}"]`;
   // acheter un serveur : le bouton s'il est à l'écran, sinon le chemin pour y aller
-  const buyPath = (act, id) => { const b = E.byId[id]; return [q(act, id), q('sub', b && b.g !== 'srv' ? b.g : 'srv'), TAB('salle')]; };
+  const buyPath = (act, id) => { const b = E.byId[id]; return [q('shop', act + ':' + id), q(act, id), q('pick', id), q('sub', b && b.g !== 'srv' ? b.g : 'srv'), TAB('salle')]; };
   const advBuy = () => { const t = S._adv && S._adv.tip; return t && (t.act === 'buy' || t.act === 'swap') ? t : null; };
   const TUTO = [
     { t: T('Votre premier revenu'), x: () => T`Touchez « Lancer un job » : ${Math.min(10, S.clicks)} sur 10.`, done: () => S.obj.o1, to: () => [q('job'), TAB('home')] },
-    { t: T('Un serveur travaille seul'), x: () => T('Achetez un Serveur 1U. Il rapporte chaque seconde, sans rien toucher.'), done: () => D.nsrv >= 1, to: () => buyPath('buy', 'web1') },
+    { t: T('Un serveur travaille seul'), x: () => T('Installez un Serveur 1U dans la salle. Il rapporte chaque seconde, sans rien toucher.'), done: () => D.nsrv >= 1, to: () => buyPath('buy', 'web1') },
     { t: T('Courant, froid, baies'), x: () => T('En haut, trois jauges. Un serveur consomme du courant et chauffe. Au-delà de 100\u00a0%, tout ralentit. Les baies sont vos places.'), to: () => ['.top .gs'] },
     { t: T('Agrandissez la salle'), x: () => T`Installez 5 serveurs : ${Math.min(5, D.nsrv)} sur 5.`, done: () => S.obj.o2, to: () => buyPath('buy', 'web1') },
     { t: T('Votre assistant'), x: () => T('Sur l\u2019onglet Ensemble, cette carte dit ce qui vous freine et propose le bon geste. En cas de doute, suivez-la.'), to: () => ['#home .adv', TAB('home')] },
     { t: T('Montez à 15 kW'), x: () => T('Ajoutez des serveurs. Quand une jauge approche 100\u00a0%, achetez de l\u2019énergie ou du froid (onglet Salle).'), done: () => S.obj.o3, to: () => {
       const g = D.kw > D.supply * 0.85 ? ['power', 'pw1'] : D.kw > D.cool * 0.85 ? ['cool', 'cl1'] : null, t = advBuy();
-      return t ? buyPath(t.act, t.id) : g ? [q('buy', g[1]), q('sub', g[0]), TAB('salle')] : buyPath('buy', 'web1'); } },
+      return t ? buyPath(t.act, t.id) : g ? buyPath('buy', g[1]) : buyPath('buy', 'web1'); } },
     { t: T('La recherche'), x: () => T('Une recherche est une amélioration permanente. Ouvrez l\u2019onglet et lancez-en une.'), done: () => S.obj.o4, to: () => [q('res'), TAB('rech')] },
     { t: T('Le marché se sature'), x: () => T('Le marché n\u2019achète pas à l\u2019infini : chaque serveur de plus rapporte un peu moins. Dans Salle, « État » montre ce qui reste invendu.'), to: () => ['#view .fam', q('sub', 'etat'), TAB('salle')] },
-    { t: T('Plus de puissance'), x: () => T`Atteignez 60 de capacité Web : ${Math.min(60, Math.floor(D.cap.web))} sur 60.`, done: () => S.obj.o5, to: () => { const t = advBuy(); return t ? buyPath(t.act, t.id) : [q('buy', 'web2'), q('buy', 'web1'), q('swap', 'web2'), q('sub', 'srv'), TAB('salle')]; } },
+    { t: T('Plus de puissance'), x: () => T`Atteignez 60 de capacité Web : ${Math.min(60, Math.floor(D.cap.web))} sur 60.`, done: () => S.obj.o5, to: () => { const t = advBuy(); return t ? buyPath(t.act, t.id) : [q('shop', 'buy:web2'), q('shop', 'buy:web1'), q('shop', 'swap:web2'), q('buy', 'web2'), q('buy', 'web1'), q('swap', 'web2'), q('sub', 'srv'), TAB('salle')]; } },
     { t: T('Votre premier client'), x: () => T('Un contrat paie mieux que le marché. Ouvrez Contrats et signez une demande. Si aucune ne tient, attendez la suivante.'), done: () => S.con.length > 0 || S.st.honored > 0, to: () => [q('sign'), TAB('clients')] },
     { t: T('Tenir sa promesse'), x: () => T('Un contrat réserve de la capacité. Gardez-la jusqu\u2019au bout : sinon le client part et vous payez une pénalité.'), to: () => [TAB('home')] },
     { t: T('Le grand chantier'), x: () => T('Votre but : financer le campus en trois tranches. Chacune donne un avantage immédiat. Votre première panne sera un exercice guidé.'), to: () => ['.goal'] }
@@ -486,7 +491,7 @@
     let el = null, key = ''; short = false; const g = guide();
     if (g && g.s.to && !S.inc && !sheet) {
       // d'abord un bouton utilisable ; sinon on manque d'argent ; sinon on montre le chemin
-      const nav = x => x.startsWith(q('sub')) || x.startsWith(q('tab')) || x.startsWith('.tabs') || x.startsWith('[data-a="sub"]');
+      const nav = x => x.startsWith(q('sub')) || x.startsWith(q('tab')) || x.startsWith('.tabs') || x.startsWith('[data-a="pick"]') || x.startsWith('[data-a="sub"]');
       const list = g.s.to(), seen = sel => Array.from(document.querySelectorAll(sel)).filter(x => x.offsetParent);
       const pick = f => { for (const sel of list) { const x = f(sel); if (x) { el = x; key = g.key + sel; return true; } } return false; };
       if (!pick(sel => !nav(sel) && seen(sel).find(x => !x.disabled))) {
@@ -600,7 +605,7 @@ b = `<div class="map n1 hero"><span class="tile">${window.Scene.plot({ site: 'ho
       b = T`<div class="r cand"><span class="fi big-fi t-star">${svg('fast', 24)}</span><div class="gr"><h3>+${dur(awayR.got)} en banque</h3><p class="sm mut">${awayR.full ? T('La banque est pleine : dépensez avant de repartir.') : T('Votre absence devient du temps de jeu en accéléré.')}</p></div></div>${trk(S.bank / E.BANK_MAX)}<div class="r sp sm mut" style="margin:4px 0 10px"><span>${dur(S.bank)}</span><span>maximum ${dur(E.BANK_MAX)}</span></div>` +
         (p ? T`<div class="aim"><p class="sm mut">Vous étiez en train de</p><h3>${o.name}</h3>${trk(Math.max(0, p[0] / p[1]))}</div>` : '') + T`<p class="sm mut" style="margin-top:10px">Rien ne s\u2019est passé sans vous : ni panne, ni contrat perdu. En accéléré, le jeu va ${E.FAST} fois plus vite et ralentit tout seul en cas de panne.</p>` + btn('fast', '1', T`Accélérer ×${E.FAST}`, 'b k c');
     } else if (k === 'news') {
-t = T('Version 0.13'); b = T('<ul><li><b>Le temps en banque.</b> Vos absences deviennent du temps accéléré, jusqu’à 4 heures. Touchez la double flèche en haut de l’écran.</li><li><b>Des guides courts</b> à chaque nouveauté des chapitres 2 à 5. Ils se coupent dans les réglages.</li><li><b>L’aide</b> se trouve maintenant dans les réglages.</li><li><b>Recherche et Équipe refaites.</b> Une icône par amélioration, un portrait par responsable, et les doctrines en face-à-face.</li><li><b>Une icône pour Racktopia.</b> Pour la voir sur l’écran d’accueil, ajoutez-y le jeu de nouveau après avoir gardé votre partie dans un fichier.</li><li><b>Vos campus sur une carte.</b> L’écran Ensemble montre chaque site, et le chantier du chapitre qui monte avec vos tranches.</li><li><b>Contrats sur une ligne.</b> Touchez un client pour négocier, déplacer ou rompre.</li><li><b>Un curseur pour le niveau de service.</b> Le prix, les risques et la pénalité changent sous vos yeux.</li><li><b>La salle reste visible</b> pendant que vous achetez, et les anciens modèles se rangent à part.</li><li><b>Touchez un équipement</b> pour sa fiche et la revente.</li><li><b>La taille du texte</b> suit maintenant celle de votre iPhone ou iPad.</li><li><b>Salle Blanche s’appelle Racktopia.</b> Votre partie continue normalement.</li></ul>');
+t = T('Version 0.14'); b = T('<ul><li><b>Les serveurs s’achètent au curseur.</b> Un métier, un modèle, un seul bouton. Les jauges montrent l’effet avant l’achat. Même geste pour l’énergie et le froid.</li><li><b>Remplacer par dix ou au maximum</b> marche aussi.</li><li><b>Le temps en banque.</b> Vos absences deviennent du temps accéléré, jusqu’à 4 heures. Touchez la double flèche en haut de l’écran.</li><li><b>Des guides courts</b> à chaque nouveauté des chapitres 2 à 5. Ils se coupent dans les réglages.</li><li><b>L’aide</b> se trouve maintenant dans les réglages.</li><li><b>Recherche et Équipe refaites.</b> Une icône par amélioration, un portrait par responsable, et les doctrines en face-à-face.</li><li><b>Une icône pour Racktopia.</b> Pour la voir sur l’écran d’accueil, ajoutez-y le jeu de nouveau après avoir gardé votre partie dans un fichier.</li><li><b>Vos campus sur une carte.</b> L’écran Ensemble montre chaque site, et le chantier du chapitre qui monte avec vos tranches.</li><li><b>Contrats sur une ligne.</b> Touchez un client pour négocier, déplacer ou rompre.</li><li><b>Un curseur pour le niveau de service.</b> Le prix, les risques et la pénalité changent sous vos yeux.</li><li><b>La salle reste visible</b> pendant que vous achetez, et les anciens modèles se rangent à part.</li><li><b>Touchez un équipement</b> pour sa fiche et la revente.</li><li><b>La taille du texte</b> suit maintenant celle de votre iPhone ou iPad.</li><li><b>Salle Blanche s’appelle Racktopia.</b> Votre partie continue normalement.</li></ul>');
     } else if (k === 'end') {
       const e = S.done; t = T('Horizon est achevé'); close = T('Continuer en partie libre');
       b = T`<div class="medal m${e.medal}">${svg('trophy', 44)}<h3>Médaille d${e.medal === 3 ? T('\u2019or') : e.medal === 2 ? T('\u2019argent') : T('e bronze')}</h3></div><p>D\u2019une salle presque vide au calcul du siècle : vous avez terminé Racktopia.${e.won >= 3 ? T(' Ostral vous félicite, un peu vexé.') : T(' Ostral a couru plus vite, mais c\u2019est votre résultat qui a tenu.')}</p>` + kv(T('Phases finies avant Ostral'), e.won + ' / 5') + kv(T('Retours en arrière'), e.back) + kv(T('Contrats pris à Ostral'), e.take) + kv(T('Temps de jeu'), dur(e.play)) + kv(T('dont chapitre 5'), dur(e.ch5)) + kv(T('Contrats honorés'), e.honored) + kv(T('Contrats perdus'), e.lost) + kv(T('Pannes absorbées'), e.absorbed) + kv(T('Total gagné'), eur(e.earned)) +
@@ -624,7 +629,7 @@ t = T('Version 0.13'); b = T('<ul><li><b>Le temps en banque.</b> Vos absences de
   }
 
   /* ---------- Actions ---------- */
-  function setTab(t) { tab = t; document.body.dataset.tab = t; $('view').scrollTop = 0; $('home').scrollTop = 0; }
+  function setTab(t) { tab = t; shop.aim = true; document.body.dataset.tab = t; $('view').scrollTop = 0; $('home').scrollTop = 0; }
   function confirmArm(k) { if (arm === k) { arm = null; return true; } arm = k; setTimeout(() => { if (arm === k) { arm = null; render(); } }, 4000); return false; }
   function ok(r, snd) { if (r) SND.play(snd || 'buy'); return r; }
   const ACT = {
@@ -633,25 +638,27 @@ t = T('Version 0.13'); b = T('<ul><li><b>Le temps en banque.</b> Vos absences de
     treplay: () => { if (S.ch === 1) S.tuto = 0; else S.gd = {}; S._gw = 0; S.guide = true; closeSheet(); setTab('home'); save(); },
     gdoff: () => { if (S.gd.off) delete S.gd.off; else S.gd.off = 1; save(); },
     fast: i => { fast = i ? true : !fast; if (fast && S.bank < 1) fast = false; SND.play('ping'); if (i) closeSheet(); },
-    tab: i => setTab(i), sub: i => { sub = i; }, qty: i => { qty = +i; }, margin: i => { S.auto.margin = +i; }, auto: i => { S.auto[i] = !S.auto[i]; },
+    tab: i => setTab(i), sub: i => { sub = i; shop.aim = true; },
+    fam: i => { shop.f = i; shop.srv = null; const t = tipB(); if (t && t.f === i) choose(t); }, pick: i => choose(E.byId[i]), gen: i => { const p = i.split(':'), b = range(p[0], shop.f)[+p[1]]; if (b && shop[p[0]] !== b.id) { choose(b); SND.play('tick'); } }, aim: () => { const t = tipB(); if (t) { sub = t.g; choose(t); shop.aim = false; } },
+    shop: i => { const [k, id] = i.split(':'), b = E.byId[id], d = E.derive(S); if (k === 'buy') ok(E.buy(S, id, qty === 0 ? Math.max(1, E.maxBuy(S, b, d)) : Math.min(qty, Math.max(1, E.room(S, b, d))))); else { const p = E.swapPlan(S, id, qty === 0 ? 100 : qty, d); let n = 0; for (let j = 0; p && j < p.n; j++) if (E.swap(S, id)) n++; ok(n > 0); } }, qty: i => { qty = +i; }, margin: i => { S.auto.margin = +i; }, auto: i => { S.auto[i] = !S.auto[i]; },
     focus: i => { E.focus(S, +i); arm = null; }, work: i => ok(E.build(S, i), 'good'),
     voc1: i => { E.focus(S, +i); openSheet('voc'); }, voc: i => { if (confirmArm('voc' + i) && ok(E.chooseVoc(S, i), 'good')) closeSheet(); },
     mvto: i => { const p = i.split(':'); if (ok(E.transfer(S, +p[0], +p[1]), 'good')) closeSheet(); },
     test: () => { if ((E.testOk(S) || confirmArm('test')) && E.test(S)) SND.play('ping'); },
     drill: () => { const x = E.drillTest(S, A); if ((x && x.ok || confirmArm('drill')) && E.drill(S)) { SND.play('ping'); closeSheet(); } }, stopdrill: () => E.stopDrill(S),
     expand: () => { if (site) { const f = !net(); if (E.expand(S, site)) { SND.play('good'); setTab('home'); sub = 'srv'; if (f) openSheet('ch3'); else openSheet('voc'); save(); } } },
-    go: i => { if (i === 'infra') { sub = 'power'; setTab('salle'); } else { if (i === 'salle') sub = 'srv'; setTab(i); } },
+    go: i => { if (i === 'infra') { const t = tipB(); sub = t && t.g === 'cool' ? 'cool' : 'power'; setTab('salle'); } else { if (i === 'salle') sub = 'srv'; setTab(i); } },
     train: i => { if (confirmArm('train' + i) && ok(E.train(S, +i), 'good')) { const c = S.team.find(x => x.id === +i); toast(c.name + T(' gagne une étoile')); save(); } },
     room: () => { closeSheet(); sub = 'etat'; setTab('salle'); },
     sheet: i => openSheet(i), close: () => closeSheet(), sound: () => { SND.toggle(); SND.play('good'); },
-    buy: i => { const b = E.byId[i], d = E.derive(S), n = tab === 'home' && !wide.matches ? 1 : qty === 0 ? Math.max(1, E.maxBuy(S, b, d)) : Math.min(qty, Math.max(1, E.room(S, b, d))); ok(E.buy(S, i, n)); },
+buy: i => ok(E.buy(S, i, 1)),
     swap: i => ok(E.swap(S, i)), sell: i => { if (confirmArm('sell' + i)) E.sell(S, i); },
     res: i => { if (E.resById[i].alt && !confirmArm('res' + i)) return; ok(E.research(S, i), 'good'); },
     put: i => { const p = i.split(':'); put[p[0]] = +p[1]; }, lvl: i => { const p = i.split(':'); if (lvls[p[0]] !== +p[1]) SND.play('tick'); lvls[p[0]] = +p[1]; }, more: i => { more[i] = true; },
     sign: i => { const p = i.split(':'), o = S.offers.find(x => x.id === +p[0]); if (!o) return; const k = S.cur, at = siteOf(o); if (net()) E.focus(S, at); if (ok(E.sign(S, +p[0], p[1]), 'good')) { if (sheet) closeSheet(); if (net()) toast(o.client + T(' : signé, ') + nm(S.site)); } if (net()) E.focus(S, k); }, decline: i => { E.decline(S, +i); if (sheet) closeSheet(); },
     quit: i => { if (!confirmArm('quit' + i)) return; const p = i.split(':').map(Number); inCamp(p[0], () => E.quit(S, p[1])); closeSheet(); }, mvopen: i => { const p = i.split(':'); if (net()) E.focus(S, +p[0]); openSheet('mv:' + p[1]); },
     works: () => { const w = document.querySelector('#home .works'); if (w) w.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); },
-    olds: () => { olds = !olds; }, past: () => { past = !past; },
+    past: () => { past = !past; },
     show: () => { hid = null; },
     hide: () => { if (S.inc) hid = { c: S.inc, hurt: E.incHurts(S, E.derive(S)), casc: S.inc.casc }; }, repair: () => ok(E.repair(S)), soften: () => ok(E.soften(S)), risk: () => { const r = E.risk(S); if (r === 'ok') { SND.play('good'); toast(T('Réparation réussie')); } else if (r) { SND.play('alert'); toast(T('Réparation ratée : la panne repart')); } },
     spec: i => { const p = i.split(':'); if (ok(E.chooseSpec(S, p[0], p[1]), 'good')) closeSheet(); }, site: i => { site = i; },
