@@ -188,7 +188,7 @@
       mast: {}, obj: {}, con: [], offers: [], offerIn: 20, seq: 0, inc: null, evIn: 100, surge: null,
       tuto: 0, guide: true, mkt: { web: 1, sto: 1, ia: 1, sci: 1 }, tr: { web: 0, sto: 0, ia: 0, sci: 0 }, mktIn: 20,
       auto: { inf: true, srv: true, con: true, green: false, bat: true, margin: 0.2 }, autoT: 0, legacy: 0, ach: {},
-      st: { honored: 0, lost: 0, absorbed: 0, handled: 0, crit: 0, cascades: 0, green: 0, geo: 0, greenNet: 0, relayed: 0, drills: 0, shed: 0, streak: 0, trained: 0 }, done: null, camps: null, cur: 0, voc: null, chon: 0, drillIn: 0, dr: 0, hz: null, ng: 0, perk: 0, medal: 0, bat: 0, chg: 0, bmode: 'idle', pk: 0, pkd: 0, clock: 0, team: [], cands: [], candIn: 0, streak: 0, hist: [], histIn: 0, bank: 0, gd: {}
+      st: { honored: 0, lost: 0, absorbed: 0, handled: 0, crit: 0, cascades: 0, green: 0, geo: 0, greenNet: 0, relayed: 0, drills: 0, shed: 0, streak: 0, trained: 0, dos: 0 }, done: null, camps: null, cur: 0, voc: null, chon: 0, drillIn: 0, dr: 0, hz: null, ng: 0, perk: 0, medal: 0, bat: 0, chg: 0, bmode: 'idle', pk: 0, pkd: 0, clock: 0, team: [], cands: [], candIn: 0, streak: 0, hist: [], histIn: 0, bank: 0, gd: {}, dos: null, dosIn: 150, dosL: [], fx: []
     };
   }
 
@@ -225,6 +225,7 @@
         else m[k] *= v;
       }
     }
+    for (const x of s.fx || []) m[x.k] *= x.v;       // effets passagers des dossiers
     const st = SITES[s.site];
     if (s.ch > 1 && s.ups.rack1) m.slots -= 12;       // l'agrandissement de l'ancienne salle ne suit pas
     m.slots = Math.round(m.slots * st.slots); m.cool *= st.cool; m.con *= st.con; m.bill *= st.bill;
@@ -911,7 +912,7 @@
     const L0 = repLevel(s); let busy = false; each(s, () => { if (s.inc) busy = true; }); if (s.hz && s.hz.fin) busy = true;
     stepMarket(s, dt);
     each(s, i => { const was = !!s.inc; stepInc(s, dt, ds[i], busy); if (!was && s.inc) busy = true; stepContracts(s, dt, ds[i]); if (s.ch > 3) stepEnergy(s, dt, ds[i]); });
-    stepOffers(s, dt); stepHz(s, dt, ds);
+    stepOffers(s, dt); stepHz(s, dt, ds); stepDos(s, dt);
     if (s.ch > 3) { s.clock += dt; stepTeam(s, dt, m); }
     s.autoT += dt; if (s.autoT >= 1) { s.autoT = 0; const w = {}; each(s, i => { if (s.ch > 3) stepChiefs(s); autoStep(s, base(s)); w[i] = s._why; }); s._why = w[s.camps ? s.cur : 0]; }
     const L1 = repLevel(s); if (L1 > L0) push(s, { t: 'rep', l: L1 });
@@ -922,11 +923,90 @@
     return d;
   }
 
+  /* ---------- Dossiers : une situation, deux ou trois réponses, un pari dont les chances sont affichées ----------
+     Effets : cash (en secondes de revenu), rep (en part de niveau), inc (panne), et des effets passagers [clé, facteur, durée].
+     Sur le contrat concerné : cpay (paiement), cdur (temps restant), cend (départ sans pénalité). Sans réponse, rien ne se passe. */
+  const DOS_T = 100, DOS_WAIT = [240, 300], FX = ['con', 'cap', 'cool', 'bill', 'build', 'depth', 'sev'];
+  const o = (l, sure, p, win, lose, cost) => ({ l, sure: sure || [], p: p == null ? null : p, win: win || [], lose: lose || [], cost: cost || 0 });
+  const DOS = [
+    { id: 'remise', cat: 'client', con: 90, name: T('Une remise contre la durée'), txt: x => x.n + T(' prolonge son contrat si vous baissez le prix.'), opt: () => [
+      o(T('Accepter la remise'), [['cpay', 0.85], ['cdur', 2]]), o(T('Proposer la moitié'), 0, 0.6, [['cpay', 0.93], ['cdur', 2]]), o(T('Demander plus cher'), 0, 0.35, [['cpay', 1.15]], [['cend']])] },
+    { id: 'pic', cat: 'client', con: 60, name: T('Un pic de trafic'), txt: x => x.n + T(' lance une promotion et réclame de la puissance en plus pendant deux minutes.'), opt: () => [
+      o(T('Dépanner'), [['cash', 45], ['cap', 0.92, 120]]), o(T('Facturer au prix fort'), 0, 0.55, [['cash', 100], ['cap', 0.92, 120]], [['rep', -0.06]])] },
+    { id: 'temoin', cat: 'client', name: T('Un client satisfait'), txt: x => x.n + T(' accepte de parler de vous en public.'), opt: () => [
+      o(T('Lui offrir un mois'), [['rep', 0.15]], null, 0, 0, 40), o(T('Demander simplement'), 0, 0.5, [['rep', 0.15]])] },
+    { id: 'retard', cat: 'client', name: T('Une facture en retard'), txt: x => x.n + T(' n\u2019a pas réglé sa dernière facture.'), opt: () => [
+      o(T('Accepter un échéancier'), [['cash', 30]]), o(T('Relancer fermement'), 0, 0.65, [['cash', 70]], [['rep', -0.05]]), o(T('Effacer la dette'), [['rep', 0.08]])] },
+    { id: 'groupe', cat: 'client', name: T('Un groupement d\u2019acheteurs'), txt: () => T('Des dizaines de petites entreprises cherchent un hébergeur commun.'), opt: () => [
+      o(T('Leur ouvrir le marché libre'), [['depth', 1.15, 300]]), o(T('En faire une référence'), [['con', 1.15, 300]])] },
+    { id: 'lot', cat: 'four', name: T('Un lot d\u2019occasion'), txt: () => T('Un confrère ferme et brade ses machines. Vous paieriez vos équipements moins cher pendant un moment.'), opt: () => [
+      o(T('Acheter sans vérifier'), [['build', 0.7, 150]], 0.65, 0, [['inc', 'srv']]), o(T('Faire contrôler le lot'), [['build', 0.82, 150]], null, 0, 0, 20)] },
+    { id: 'douane', cat: 'four', name: T('Une livraison bloquée'), txt: () => T('Vos équipements attendent en douane. Le fournisseur propose un geste.'), opt: () => [
+      o(T('Prendre l\u2019avoir'), [['cash', 30]]), o(T('Exiger une remise'), 0, 0.5, [['build', 0.8, 180]])] },
+    { id: 'tarif', cat: 'four', name: T('Un tarif négocié'), txt: () => T('Votre fournisseur d\u2019électricité cherche des clients stables.'), opt: () => [
+      o(T('Signer tout de suite'), [['bill', 0.85, 360]]), o(T('Faire jouer la concurrence'), 0, 0.5, [['bill', 0.7, 360]], [['bill', 1.1, 180]])] },
+    { id: 'fluide', cat: 'four', name: T('Un nouveau fluide'), txt: () => T('Un fabricant cherche une salle pour essayer son liquide de refroidissement.'), opt: () => [
+      o(T('Prêter une baie de test'), [['cash', 25]]), o(T('L\u2019essayer en production'), 0, 0.75, [['cool', 1.25, 360], ['cash', 40]], [['inc', 'cool']])] },
+    { id: 'energie', cat: 'audit', name: T('Un contrôle énergie'), txt: x => T('Un inspecteur veut vérifier votre électricité. La vôtre est décarbonée à ') + Math.floor(x.d.green * 100) + T(' %, il en attend 80.'), opt: x => [
+      o(T('Lui ouvrir les portes'), 0, x.d.green >= GREEN_MIN ? 0.95 : 0.35, [['rep', 0.2]], [['cash', -30], ['rep', -0.06]]), o(T('Se faire accompagner'), [['rep', 0.12]], null, 0, 0, 35)] },
+    { id: 'certif', cat: 'audit', name: T('Une certification'), txt: x => T('Un organisme vient tester votre réserve. ') + (x.safe ? T('Elle absorberait une panne grave.') : T('Elle n\u2019absorberait pas une panne grave.')), opt: x => [
+      o(T('Passer l\u2019examen'), 0, x.safe ? 0.95 : 0.4, [['con', 1.12, 300], ['rep', 0.1]], [['rep', -0.06]]), x.safe ? o(T('Se préparer d\u2019abord'), [['con', 1.12, 300], ['rep', 0.1]], null, 0, 0, 30) : o(T('Se préparer d\u2019abord'), 0, 0.7, [['con', 1.12, 300], ['rep', 0.1]], 0, 30)] },
+    { id: 'secours', cat: 'audit', name: T('Un exercice de secours'), txt: () => T('Le prestataire des groupes électrogènes est disponible aujourd\u2019hui.'), opt: () => [
+      o(T('Exercice complet'), [['cap', 0.88, 60], ['sev', 0.7, 480]]), o(T('Version courte'), 0, 0.5, [['sev', 0.7, 480]])] },
+    { id: 'faille', cat: 'secu', name: T('Une faille annoncée'), txt: () => T('Un correctif est disponible. Bien géré, il protège aussi des prochaines pannes.'), opt: () => [
+      o(T('Corriger maintenant'), [['cap', 0.9, 90], ['sev', 0.75, 480]]), o(T('Corriger cette nuit'), 0, 0.7, [['sev', 0.75, 480]], [['inc', 'cyber']])] },
+    { id: 'intrus', cat: 'secu', name: T('Un test d\u2019intrusion'), txt: () => T('Des chercheurs proposent d\u2019attaquer votre réseau, pour votre bien.'), opt: () => [
+      o(T('Leur laisser carte blanche'), 0, 0.65, [['rep', 0.2]], [['inc', 'cyber']]), o(T('Encadrer le test'), [['rep', 0.1]], null, 0, 0, 25)] },
+    { id: 'courriel', cat: 'secu', name: T('Un faux courriel'), txt: () => T('Un message piégé circule dans vos équipes. Personne n\u2019a encore cliqué.'), opt: () => [
+      o(T('Former tout le monde'), [['sev', 0.8, 480]], null, 0, 0, 20), o(T('Envoyer un faux piège'), 0, 0.55, [['sev', 0.8, 480], ['rep', 0.06]], [['rep', -0.05]])] }
+  ];
+  const conOf = (s, q) => q && q.cid != null ? ((s.camps && q.k !== s.cur ? (s.camps[q.k] || {}).con : s.con) || []).find(c => c.id === q.cid) : null;
+  // le dossier en cours, avec ses montants : ils sont figés à son arrivée, les chances suivent l'état du moment
+  function dosNow(s, d) {
+    const q = s.dos, f = q && DOS.find(x => x.id === q.id); if (!f) return null; d = d || derive(s);
+    const x = { n: q.n, d, safe: Math.min(d.mp, d.mc) >= 1 / (1 - 0.55 * d.m.sev) - 1 };
+    const eff = l => l.map(z => z[0] === 'cash' ? ['cash', Math.round(z[1] * q.u)] : z[0] === 'rep' ? ['rep', Math.round(z[1] * q.r * 10) / 10] : z);
+    return { id: f.id, cat: f.cat, name: f.name, txt: f.txt(x), t: q.t, con: conOf(s, q), opts: f.opt(x).map(y => ({ l: y.l, p: y.p, cost: Math.round(y.cost * q.u), sure: eff(y.sure), win: eff(y.win), lose: eff(y.lose) })) };
+  }
+  function dosNew(s) {
+    const live = []; each(s, i => s.con.forEach(c => { if (!(c.grace > 0)) live.push({ k: i, c, left: c.dur - c.t }); }));
+    const pool = DOS.filter(f => !s.dosL.includes(f.id) && (!f.con || live.some(z => z.left > f.con))); if (!pool.length) { s.dosL = []; s.dosIn = 30; return; }
+    const f = pick(pool), z = f.con ? pick(live.filter(y => y.left > f.con)) : null;
+    s.dos = { id: f.id, t: DOS_T, u: Math.max(20, netOf(s, s.camps ? null : derive(s)) || 0), r: repNeed(repLevel(s)), n: z ? z.c.client : pick(CLIENTS[pick(FAM)]), cid: z ? z.c.id : null, k: z ? z.k : 0 };
+    s.dosL.push(f.id); if (s.dosL.length > 7) s.dosL.shift(); push(s, { t: 'dos', name: f.name });
+  }
+  function dosEnd(s) { s.dos = null; s.dosIn = rnd(DOS_WAIT[0], DOS_WAIT[1]); }
+  // les dossiers suivent le temps réel : en accéléré, ils n'arrivent pas cinq fois plus vite
+  function stepDos(s, dt) {
+    for (let i = s.fx.length - 1; i >= 0; i--) { s.fx[i].t -= dt; if (s.fx[i].t <= 0) s.fx.splice(i, 1); }
+    if (s.ch < 2 || s._rush) return;
+    if (s.dos) { if (!s._read) s.dos.t -= dt; if (s.dos.t <= 0 || s.dos.cid != null && !conOf(s, s.dos)) dosEnd(s); return; }
+    let busy = !!(s.hz && s.hz.fin); each(s, () => { if (s.inc) busy = true; });
+    s.dosIn -= dt; if (s.dosIn <= 0 && !busy && !gateReady(s)) dosNew(s);
+  }
+  function dosDo(s, z, q) {
+    const [k, v, t] = z, c = conOf(s, q);
+    if (k === 'cash') gain(s, v); else if (k === 'rep') s.rep = Math.max(0, s.rep + v);
+    else if (k === 'cpay') { if (c) c.pay *= v; } else if (k === 'cdur') { if (c) { const add = (c.dur - c.t) * (v - 1); c.max *= 1 + add / c.dur; c.dur += add; } }
+    else if (k === 'cend') each(s, () => { const i = s.con.indexOf(c); if (i >= 0) s.con.splice(i, 1); });
+    else if (k === 'inc') { const d = derive(s); if (!s.inc) { s.inc = { id: v, sev: rnd(0.25, 0.45) * d.m.sev, f: pick(FAM.filter(f => d.cap[f] > 0).concat(d.nsrv ? [] : ['web'])), t: 45, dur: 45, cost: Math.max(20, Math.round(d.net * 20)), mode: null, tried: false, casc: false, hurt: 0 }; push(s, { t: 'inc', id: v }); } }
+    else if (FX.includes(k)) { const i = s.fx.findIndex(x => x.k === k); if (i >= 0) s.fx.splice(i, 1); s.fx.push({ k, v, t, T: t }); }   // un même effet se remplace, il ne se cumule pas
+  }
+  // réponse au dossier : renvoie ce qui s'est passé, ou null si elle est impossible
+  function dosPick(s, i, luck) {
+    const n = dosNow(s), y = n && n.opts[i], q = s.dos; if (!y || y.cost > s.cash) return null;
+    s.cash -= y.cost; const ok = y.p == null ? null : (luck == null ? Math.random() : luck) < y.p, l = y.sure.concat(ok === null ? [] : ok ? y.win : y.lose);
+    dosEnd(s); l.forEach(z => dosDo(s, z, q)); s.st.dos++; return { name: n.name, cat: n.cat, l: y.l, ok, eff: l, cost: y.cost };
+  }
+  function dosSkip(s) { if (!s.dos) return false; dosEnd(s); return true; }
+  // combien de contrats une baisse passagère de capacité mettrait en coupure
+  function dosCut(s, v) { const t = load(serialize(s)), bad = q => { const ds = network(q); let n = 0; each(q, i => q.con.forEach(c => { if (!(c.grace > 0) && ds[i].ratio[c.id] < 0.999) n++; })); return n; }, a = bad(t); t.fx.push({ k: 'cap', v, t: 9, T: 9 }); return Math.max(0, bad(t) - a); }
+
   /* ---------- Absence : le temps passé hors du jeu est mis en banque, puis dépensé en accélérant ---------- */
   const BANK_MAX = 4 * 3600, FAST = 5;
   function away(s, secs) { if (!(secs >= 60)) return null; const got = Math.max(0, Math.min(secs, BANK_MAX - s.bank)); s.bank += got; return { secs, got, full: s.bank >= BANK_MAX }; }
   // une seconde réelle en accéléré : FAST secondes de jeu, dont FAST - 1 prises dans la banque
-  function rush(s, dt) { const n = Math.min(FAST, 1 + s.bank / dt); s.bank = Math.max(0, s.bank - (FAST - 1) * dt); tick(s, dt); for (let i = 1; i < n; i++) tick(s, dt * Math.min(1, n - i)); return s.bank > 0; }
+  function rush(s, dt) { const n = Math.min(FAST, 1 + s.bank / dt); s.bank = Math.max(0, s.bank - (FAST - 1) * dt); tick(s, dt); s._rush = true; for (let i = 1; i < n; i++) tick(s, dt * Math.min(1, n - i)); s._rush = false; return s.bank > 0; }
 
   /* ---------- Conseil : ce qui freine, et quoi faire ---------- */
   function advice(s, d) {
@@ -1043,6 +1123,9 @@
     s.ch = o.ch >= 3 && Array.isArray(o.camps) && o.camps.length ? (o.ch >= 5 && o.hz && o.hz.V > 0 ? 5 : o.ch >= 4 ? 4 : 3) : o.ch >= 2 ? 2 : 1; s.site = SITES[o.site] ? o.site : 'home'; s.legacy = Math.min(3, Math.max(0, Math.floor(N(o.legacy, 0))));
     const own = src => { const r = {}; for (const k in src || {}) if (byId[k] && src[k] > 0) r[k] = Math.floor(src[k]); return r; };
     s.bank = Math.min(BANK_MAX, s.bank); for (const k in o.gd || {}) if (/^[a-z]{2,8}$/.test(k)) s.gd[k] = Math.max(-1, Math.min(9, Math.floor(N(o.gd[k], 0))));
+    s.fx = (Array.isArray(o.fx) ? o.fx : []).filter(x => x && FX.includes(x.k) && x.v > 0.5 && x.v < 1.5 && x.t > 0).slice(0, 7).map(x => ({ k: x.k, v: x.v, t: Math.min(600, x.t), T: Math.min(600, N(x.T, x.t)) }));
+    s.dosIn = Math.max(0, Math.min(300, N(o.dosIn, 60))); s.dosL = (Array.isArray(o.dosL) ? o.dosL : []).filter(x => DOS.some(f => f.id === x)).slice(-7);
+    if (o.dos && DOS.some(f => f.id === o.dos.id) && o.dos.t > 0 && o.dos.u > 0 && o.dos.r > 0) s.dos = { id: o.dos.id, t: Math.min(DOS_T, o.dos.t), u: N(o.dos.u, 20), r: N(o.dos.r, 5), n: String(o.dos.n || '').replace(/[<>&"]/g, '').slice(0, 60), cid: typeof o.dos.cid === 'number' ? o.dos.cid : null, k: Math.max(0, Math.floor(N(o.dos.k, 0))) };
     s.owned = own(o.owned); if (FAMILIES[o.voc]) s.voc = o.voc;
     // parties commencées avant le tutoriel : il reste fermé, mais peut être rouvert depuis l'aide
     s.tuto = typeof o.tuto === 'number' && isFinite(o.tuto) ? Math.floor(o.tuto) : -1; s.guide = o.guide === true;
@@ -1082,6 +1165,6 @@
   // Héritage d'une partie 2.x : 1 bronze, 2 argent (5 Tiers), 3 or (Projet Horizon réalisé)
   function legacyOf(old) { if (!old || old.v !== 2 || !(old.earnedAll > 1000 || old.tier > 0)) return 0; return old.end ? 3 : old.tier >= 5 ? 2 : 1; }
 
-  root.Engine3 = { infraBest, BANK_MAX, FAST, rush, FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swapPlan, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, current, gateReady, move, finish, click, clickValue, tick, drain, away, advice, serialize, load, legacyOf };
+  root.Engine3 = { DOS, DOS_T, dosNow, dosPick, dosSkip, dosCut, dosNew, infraBest, BANK_MAX, FAST, rush, FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swapPlan, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, current, gateReady, move, finish, click, clickValue, tick, drain, away, advice, serialize, load, legacyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine3;
 })(typeof window !== 'undefined' ? window : globalThis);

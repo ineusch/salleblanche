@@ -1,13 +1,50 @@
 name: Tests
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
 permissions:
   contents: read
 jobs:
   tests:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      mode: ${{ steps.pages.outputs.mode }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: for f in *.js beta/*.js v2/*.js; do node --check "$f"; done
       - run: node tests/sauvegarde.test.js
       - run: node tests/salle.test.js
       - run: node tests/moteur.test.js
+      # la mise en ligne ne passe par ici que si Settings > Pages > Source vaut « GitHub Actions »
+      - id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "mode=$(gh api "repos/${{ github.repository }}/pages" --jq .build_type 2>/dev/null || echo inconnu)" >> "$GITHUB_OUTPUT"
+  # le jeu n'est mis en ligne que si tous les tests passent ; sinon la version précédente reste en place
+  publier:
+    needs: tests
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.tests.outputs.mode == 'workflow'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          mkdir _site
+          cp -r *.html *.js *.css *.webmanifest CNAME beta v2 confidentialite mentions-legales fonts icons _site/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v5

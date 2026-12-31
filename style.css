@@ -353,3 +353,14 @@ button.row { display: flex; align-items: center; gap: 12px; width: 100%; backgro
   .ov { padding: 10px; } .sheet { padding: 14px 18px; } .sheet > h2 { font-size: 19px; } .sheet.w .ach { font-size: 12px; gap: 6px 20px; } .steps li { padding: 4px 0; font-size: 13px; }
 }
 .shop .bs .b:disabled { opacity: 1; } .shop .bs .b:disabled .n { font-weight: 500; }
+
+/* Dossiers à trancher */
+.incm.dosl { background: var(--surface); border: 2px solid var(--accent); color: var(--ink); }
+.tabs .dosb { grid-auto-flow: column; gap: 7px; align-items: center; justify-content: center; background: var(--sun) !important; color: #0f2b3d !important; padding: 0 12px; } .tabs .dosb .n { font-weight: 700; min-width: 4ch; font-size: 14px; }
+@media (max-width: 1250px) { .tabs .dosb .lb { display: none; } }
+.cen { display: block; margin: 6px auto; } .cat { gap: 10px; margin-bottom: 8px; } .cat .tag { background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 700; border-radius: 10px; padding: 3px 10px; } .dopt { margin-top: 12px; padding: 12px 14px 14px; border-radius: 18px; background: var(--surface2); } .dopt ul, .dres ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; font-size: 13.5px; } .dopt .b { margin-top: 10px; }
+.gd::before { content: "\25B2  "; color: var(--good); font-size: 10px; } .bd::before { content: "\25BC  "; color: var(--crit); font-size: 10px; }
+.odds { height: 8px; border-radius: 4px; background: var(--crit); overflow: hidden; margin: 8px 0 6px; } .odds i { display: block; height: 100%; background: var(--good); border-right: 2px solid var(--surface2); }
+.odds.nl { background: var(--cell); } .dopts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin: 12px 0 4px; } .dopts .dopt { margin: 0; display: flex; flex-direction: column; } .dopts .dopt .b { margin-top: auto; } .dopt > ul, .dopt > .duo, .dopt > p { margin-bottom: 12px; }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .duo b { font-size: 17px; }
+.dres { padding: 14px 16px; border-radius: 18px; background: var(--surface2); border-left: 6px solid var(--line); } .dres.ok { border-color: var(--good); } .dres.ko { border-color: var(--crit); }
