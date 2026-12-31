@@ -1,0 +1,15 @@
+{
+  "appId": "com.neuschwander.racktopia",
+  "appName": "Racktopia",
+  "webDir": "www",
+  "zoomEnabled": false,
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#dcedf5",
+    "allowsLinkPreview": false,
+    "scrollEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": false }
+  }
+}

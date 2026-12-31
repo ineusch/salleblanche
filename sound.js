@@ -19,6 +19,7 @@
   // iPhone : le son ne démarre qu'après un premier toucher
   ['pointerdown', 'touchend', 'keydown'].forEach(function (ev) { window.addEventListener(ev, function () { if (!off) unlock(); }, true); });
   function play(name) {
+    if (window.Native) window.Native.haptic(name);
     if (off || !ctx || ctx.state !== 'running' || document.hidden) return;
     var now = ctx.currentTime;
     if (lastAt[name] != null && now - lastAt[name] < (name === 'tick' ? 0.06 : 0.25)) return;

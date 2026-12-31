@@ -1,0 +1,69 @@
+name: App
+# L'app iPhone et iPad, compilée et essayée sur un Mac de GitHub. Le site ne dépend pas de ce travail.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['app/**', '*.js', '*.css', 'index.html', 'fonts/**', 'icons/**', '.github/workflows/app.yml']
+permissions:
+  contents: read
+concurrency:
+  group: app
+  cancel-in-progress: true
+jobs:
+  pont:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node www.mjs
+      - run: npm i --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.61.0
+      - run: node pont.test.mjs
+        timeout-minutes: 5
+  mac:
+    needs: pont
+    runs-on: macos-26
+    timeout-minutes: 60
+    continue-on-error: true   # le temps de la mise au point
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: xcodebuild -version && xcrun simctl list devices available | grep -E "iPhone|iPad|--"
+      # la version livrée : compilée pour de vrais appareils, sans signature
+      - name: Compiler la version finale
+        run: |
+          V=$(node www.mjs) && npx cap sync ios
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build/r CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=$V CURRENT_PROJECT_VERSION=${{ github.run_number }} build | tail -40
+          A=build/r/Build/Products/Release-iphoneos/App.app; plutil -p $A/Info.plist | grep -E "Version|Identifier|MinimumOS|Orientation|Encryption|Locali" ; test ! -e $A/public/essai.js; test -e $A/PrivacyInfo.xcprivacy; du -sh $A
+      # la version d'essai : la même, plus essai.js qui parcourt les écrans
+      - name: Compiler la version d'essai
+        run: |
+          V=$(ESSAI=1 node www.mjs) && npx cap sync ios
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/s CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=$V build | tail -20
+      - name: iPhone
+        run: ./simulateur.sh "$PWD/build/s/Build/Products/Debug-iphonesimulator/App.app" "iPhone 17 Pro" "$PWD/captures/iphone" "chapitre 5" fr light relance
+        timeout-minutes: 15
+      - name: iPad à la verticale
+        if: ${{ !cancelled() }}
+        run: ./simulateur.sh "$PWD/build/s/Build/Products/Debug-iphonesimulator/App.app" "iPad Pro 11-inch (M5)" "$PWD/captures/ipad-vertical" "chapitre 4" en dark tout
+        timeout-minutes: 15
+      # le simulateur ne se tourne pas par script : une compilation qui n'accepte que l'horizontale donne le même écran
+      - name: iPad à l'horizontale
+        if: ${{ !cancelled() }}
+        run: |
+          for i in 0 0; do /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations~ipad:0" ios/App/App/Info.plist; done
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/s CODE_SIGNING_ALLOWED=NO build | tail -3
+          ./simulateur.sh "$PWD/build/s/Build/Products/Debug-iphonesimulator/App.app" "iPad Pro 11-inch (M5)" "$PWD/captures/ipad-horizontal" "chapitre 5" fr light tout
+        timeout-minutes: 20
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: captures
+          path: app/captures
+          retention-days: 14
