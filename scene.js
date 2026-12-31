@@ -107,11 +107,19 @@
     return `<svg class="plot" viewBox="0 0 120 106" aria-hidden="true">${h}</svg>`;
   }
 
+  /* ---------- Portraits des responsables : casque du métier, traits tirés du nom ---------- */
+  const SKIN = ['#f6d3b3', '#eab68e', '#cf9468', '#9a6340', '#6f4429'], HAIR = ['#2a1d17', '#5a3a22', '#a8642c', '#d9b36a', '#1b1b24'], TINT = { tech: '#ffe9a8', energy: '#bff0dc', sales: '#dcd2ff', arch: '#d3e6f1' };
+  function portrait(role, name) {
+    let n = 0; for (const c of String(name || '')) n = (n * 31 + c.charCodeAt(0)) % 9973; const sk = SKIN[n % 5], ha = HAIR[(n >> 3) % 5], LONG = ['Inès', 'Sofia', 'Aiko', 'Priya', 'Amina', 'Chloé', 'Carmen', 'Nora'], st = LONG.indexOf(String(name || '').split(' ')[0]) < 0 ? 0 : 1 + (n >> 5) % 2, hat = HAT[role] || HAT.tech;
+    const back = ['', '<path d="M12.500 18h23c2.500 7 2.500 13 .500 17h-24c-2-4-2-10 .500-17z"/>', '<path d="M13 18h22v11c-1 2-3 2.500-5 2.500H18c-2 0-4-.500-5-2.500z"/>'][st], front = st ? '<path d="M15 17h18v5l-2-2.500H17L15 22z"/>' : '<path d="M14.500 17h19v6.500L32 20H16l-1.500 3.500z"/>';
+    return `<svg class="face" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="${TINT[role] || TINT.tech}"/><g fill="${ha}">${back}</g><path d="M7 45c1-9 8-12 17-12s16 3 17 12a24 24 0 0 1-34 0z" fill="#ff7a2f"/><path d="M15 34l3 12M33 34l-3 12" stroke="#ffe08a" stroke-width="3"/><path d="M20 27h8v7a4 4 0 0 1-8 0z" fill="${sk}"/><path d="M20 30c2.500 2 5.500 2 8 0v2c-2.500 2-5.500 2-8 0z" fill="#000" opacity=".12"/><rect x="15" y="13" width="18" height="18" rx="8.500" fill="${sk}"/><g fill="${ha}">${front}</g><path d="M20.500 22.500v1.200M27.500 22.500v1.200" stroke="#2a1d17" stroke-width="2" stroke-linecap="round"/><path d="M21 27c2 1.600 4 1.600 6 0" fill="none" stroke="#7a3f2a" stroke-width="1.500" stroke-linecap="round"/><path d="M12.500 18a11.500 11.500 0 0 1 23 0z" fill="${hat}"/><path d="M10.500 18h27" stroke="${hat}" stroke-width="3" stroke-linecap="round"/><path d="M10.500 19.200h27" stroke="#0f2b3d" stroke-opacity=".18" stroke-width="1"/><path d="M24 7v9" stroke="#0f2b3d" stroke-opacity=".15" stroke-width="3"/></svg>`;
+  }
+
   /* ---------- Ostral, le rival : son humeur suit la course ---------- */
   function rival(m) {
     const br = m === 'win' ? 'M14.500 15.500l7-.8M26 14.700l7 .8' : m === 'lose' ? 'M14.500 13.500l7 2.600M26 16.100l7-2.600' : 'M14.500 14.800h7M26 14.800h7', mo = m === 'win' ? 'M19 27.500c3.500 3 8 2.500 11-1' : m === 'lose' ? 'M19.500 29c3-2.400 7-2.200 9.500.2' : 'M20.500 28c2.500.8 5 .5 7.500-.5';
     return `<svg class="face" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#c9bdf2"/><path d="M6 44c2-10 9-13 18-13s16 3 18 13A24 24 0 0 1 6 44z" fill="#3a2a5e"/><path d="M19 30.500l5 8 5-8z" fill="#fff"/><path d="M23 33.500h2l2 11h-6z" fill="#e0452f"/><rect x="20" y="26" width="8" height="8" rx="3" fill="#dfa985"/><path d="M14 17c0-7 4-10 10-10s10 3 10 10c0 9-4 14.500-10 14.500S14 26 14 17z" fill="#f0c3a0"/><path d="M12 19C10 8 17 3 26 4c8 1 11 7 10 15-2-1-2-5-4-7-6 1-13 0-16-2-2 2-2 6-4 9z" fill="#e8ecf5"/><path d="M15 18.500h7V22a2.500 2.500 0 0 1-2.500 2.500h-2A2.500 2.500 0 0 1 15 22zM26 18.500h7V22a2.500 2.500 0 0 1-2.500 2.500h-2A2.500 2.500 0 0 1 26 22zM22 19.500h4" fill="#1b2440" stroke="#1b2440"/><path d="${br}" fill="none" stroke="#a9aec2" stroke-width="1.800" stroke-linecap="round"/><path d="${mo}" fill="none" stroke="#9a5a3c" stroke-width="1.600" stroke-linecap="round"/></svg>`;
   }
-  root.Scene = { draw, thumb, plot, rival, person: r => `<svg class="face" viewBox="-14 -32 28 28" aria-hidden="true"><circle cx="0" cy="-18" r="14" class="pf"/>${person(r, 15)}<path d="M-2.500-22v.600M2.500-22v.600" stroke="#4a2f20" stroke-width="1.700" stroke-linecap="round"/></svg>`, reset: () => { prev = {}; } };
+  root.Scene = { draw, thumb, plot, rival, portrait, reset: () => { prev = {}; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Scene;
 })(typeof window !== 'undefined' ? window : globalThis);
