@@ -1,7 +1,7 @@
 /* Racktopia : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.23.1', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
+  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.23.2', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
   let ls = null; try { ls = window.localStorage; } catch (e) { /* stockage interdit */ }
   const DB = window.Store(ls || { getItem: () => null, setItem: () => { throw new Error('stockage'); }, removeItem: () => {}, key: () => null, length: 0 }, E), KEY = DB.KEY;
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
@@ -928,11 +928,11 @@ buy: i => ok(E.buy(S, i, 1)),
   let fitK = '';
   function fitStage() {
     const v = $('view'); if (!wide.matches || tab !== 'salle' && tab !== 'home') return;
-    const k = [innerWidth, innerHeight, S.ch, net(), showInfra(), !!D.m.abSrv, !!D.m.abInf, !!S.bat, !!E.chief(S, 'energy'), getComputedStyle(document.documentElement).getPropertyValue('--tz')].join(); if (k === fitK) return;
+    const k = [innerWidth, innerHeight, S.ch, net(), showInfra(), !!D.m.abSrv, !!D.m.abInf, !!S.bat, !!E.chief(S, 'energy'), Math.round(v.getBoundingClientRect().top), document.fonts ? document.fonts.status : '', getComputedStyle(document.documentElement).getPropertyValue('--tz')].join(); if (k === fitK) return;
     const keep = sub, cs = getComputedStyle(v), p = document.createElement('div'); p.className = v.className + ' probe'; p.setAttribute('aria-hidden', 'true'); p.style.width = v.clientWidth + 'px'; v.parentNode.appendChild(p); let need = 0;
     for (const q of showInfra() ? ['etat', 'srv', 'power', 'cool'].concat(S.ch > 3 ? ['bat'] : []) : ['srv']) { sub = q; p.innerHTML = typo(vSalle()); const a = p.querySelector('.stage'), z = p.lastElementChild; if (a && z !== a) need = Math.max(need, z.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom); }
     p.remove(); sub = keep; if (!need) return; fitK = k;
-    const room = innerHeight - v.getBoundingClientRect().top - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - need;
+    const room = innerHeight - v.getBoundingClientRect().top - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - parseFloat(getComputedStyle($('app')).paddingBottom) - need;
     v.style.setProperty('--sh', Math.round(Math.max(innerHeight < 700 ? 74 : 112, Math.min(room, innerHeight * 0.46, v.clientWidth * 0.78))) + 'px');
   }
   let locked = false;   // une autre fenêtre a repris la partie, ou les données viennent d'être supprimées

@@ -450,3 +450,7 @@ button.row { display: flex; align-items: center; gap: 12px; width: 100%; backgro
 .band .bad { color: color-mix(in srgb, var(--crit) 82%, var(--ink)); }
 .sq { position: relative; } .crew { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
 .chap .r.sp > span { white-space: nowrap; } .chap .r.sp > span:first-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* 0.23.2 : vus dans l'app iPhone et iPad. Fenêtres hors de la caméra et de la barre d'accueil, en-tête jusqu'en haut de l'écran, barre du bas moins haute */
+.ov { padding-top: max(14px, env(safe-area-inset-top)) !important; padding-bottom: max(14px, calc(env(safe-area-inset-bottom) - 8px)) !important; } .sheet:focus { outline: none; }
+@media (min-width: 740px) { .top { clip-path: inset(-100px -100vmax 0); } .app { padding-bottom: env(safe-area-inset-bottom); } } @media (min-width: 740px) and (max-height: 860px) { .ov { padding-top: max(10px, env(safe-area-inset-top)) !important; padding-bottom: max(10px, env(safe-area-inset-bottom)) !important; } }
+@media (max-width: 739px) { .tabs { padding-bottom: max(4px, calc(env(safe-area-inset-bottom) - 12px)) !important; } }
