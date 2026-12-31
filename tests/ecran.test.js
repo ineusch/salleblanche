@@ -46,7 +46,7 @@ const close = async p => { for (let i = 0; i < 3 && await p.locator('.sheet').co
         await p.goto(url); await p.waitForSelector('#tabs button', { state: 'attached' }); await look(p, at + ', ouverture', en); await close(p);
         const tabs = await p.locator('#tabs [data-a=tab]').evaluateAll(l => l.filter(e => e.offsetParent).map(e => e.dataset.i));
         for (const t of tabs) {
-          await p.locator(`#tabs [data-i="${t}"]`).click(); if (t === 'home' && j.width > 739) continue;
+          await close(p); await p.locator(`#tabs [data-i="${t}"]`).click(); if (t === 'home' && j.width > 739) continue;
           const subs = await p.locator('[data-a=sub], [data-a=hsub]').evaluateAll(l => l.map(e => e.dataset.i));
           for (const u of subs.length ? subs : ['']) {
             if (u) await p.locator(`:is([data-a=sub], [data-a=hsub])[data-i="${u}"]`).click(); where = `${at}, ${t} ${u}`; await look(p, where, en);
