@@ -26,7 +26,7 @@ jobs:
   mac:
     needs: pont
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 90
     continue-on-error: true   # le temps de la mise au point
     defaults: { run: { working-directory: app } }
     steps:
@@ -48,11 +48,11 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/s CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=$V build | tail -20
       - name: iPhone
         run: ./simulateur.sh "$PWD/build/s/Build/Products/Debug-iphonesimulator/App.app" "iPhone 17 Pro" "$PWD/captures/iphone" "chapitre 5" fr light relance
-        timeout-minutes: 15
+        timeout-minutes: 25
       - name: iPad à la verticale
         if: ${{ !cancelled() }}
         run: ./simulateur.sh "$PWD/build/s/Build/Products/Debug-iphonesimulator/App.app" "iPad Pro 11-inch (M5)" "$PWD/captures/ipad-vertical" "chapitre 4" en dark tout
-        timeout-minutes: 15
+        timeout-minutes: 25
       # le simulateur ne se tourne pas par script : une compilation qui n'accepte que l'horizontale donne le même écran
       - name: iPad à l'horizontale
         if: ${{ !cancelled() }}
@@ -60,7 +60,7 @@ jobs:
           for i in 0 0; do /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations~ipad:0" ios/App/App/Info.plist; done
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/s CODE_SIGNING_ALLOWED=NO build | tail -3
           ./simulateur.sh "$PWD/build/s/Build/Products/Debug-iphonesimulator/App.app" "iPad Pro 11-inch (M5)" "$PWD/captures/ipad-horizontal" "chapitre 5" fr light tout
-        timeout-minutes: 20
+        timeout-minutes: 25
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}
         with:

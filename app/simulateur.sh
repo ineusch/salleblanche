@@ -8,13 +8,14 @@ U=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require
 echo "$MODELE : $U"; xcrun simctl boot "$U" 2>/dev/null || true; xcrun simctl bootstatus "$U" -b > /dev/null
 xcrun simctl ui "$U" appearance "$FOND"; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100 || true
 xcrun simctl uninstall "$U" $ID 2>/dev/null || true; xcrun simctl install "$U" "$APP"
+for i in 1 2; do xcrun simctl io "$U" screenshot "$OUT/00-accueil.png" > /dev/null 2>&1 || true; done   # le premier écran d'un simulateur est très lent
 L="$(xcrun simctl get_app_container "$U" $ID data)/Library"; mkdir -p "$L"
 lance() { # mode
   rm -f "$L"/essai-*; echo "$1" > "$L/essai-mode.txt"; xcrun simctl terminate "$U" $ID 2>/dev/null || true
   local a=(-AppleLanguages "($LANGUE)" -AppleLocale "$([ "$LANGUE" = fr ] && echo fr_FR || echo en_US)")
   xcrun simctl launch "$U" $ID "${a[@]}" > /dev/null; sleep 0.8; [ "$1" = tout ] && xcrun simctl io "$U" screenshot "$OUT/00-lancement.png" > /dev/null 2>&1 || true
   local vu="" n=0
-  while [ $n -lt 900 ]; do n=$((n + 1)); local e; e=$(cat "$L/essai-etape.txt" 2>/dev/null || true)
+  while [ $n -lt 4000 ]; do n=$((n + 1)); local e; e=$(cat "$L/essai-etape.txt" 2>/dev/null || true)
     if [ -n "$e" ] && [ "$e" != "$vu" ]; then vu=$e; [ "$e" = fin ] && break; sleep 0.4; xcrun simctl io "$U" screenshot "$OUT/$1-$e.png" > /dev/null 2>&1; echo "$e" > "$L/essai-ok.txt"; fi; sleep 0.2; done
   if [ "$vu" != fin ]; then echo "l'app ne répond pas, dernier écran : « $vu »"; xcrun simctl io "$U" screenshot "$OUT/$1-bloque.png" || true; ls -la "$L"; xcrun simctl spawn "$U" log show --last 3m --style compact --predicate 'process == "App"' | tail -80; exit 1; fi
   cp "$L/essai-fin.json" "$OUT/$1-fin.json"; cat "$OUT/$1-fin.json"; echo

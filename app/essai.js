@@ -10,7 +10,7 @@
     if (go && !go()) return; await wait(1300);
     ['.top', '#home', '#view', '#tabs', '.sheet'].forEach(function (s) { var e = q(s); if (e && e.scrollWidth > e.clientWidth + 1) bad.push(name + ' : déborde, ' + s); });
     seen.push(name); await put('essai-etape.txt', name);
-    for (var i = 0; i < 60; i++) { await wait(250); try { if ((await F('readFile', { path: 'essai-ok.txt' })).data.trim() === name) return; } catch (e) { /* pas encore */ } }
+    for (var i = 0; i < 360; i++) { await wait(250); try { if ((await F('readFile', { path: 'essai-ok.txt' })).data.trim() === name) return; } catch (e) { /* pas encore */ } }
     bad.push(name + ' : capture sans réponse');
   }
   async function run() {

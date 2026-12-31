@@ -3,10 +3,10 @@
 (function () {
   'use strict';
   var C = window.Capacitor, ls = window.localStorage, PRE = 'salle-blanche', KEY = PRE + '-3-beta', STAMP = KEY + '-t', VIB = PRE + '-vibrations';
-  var DIR = 'LIBRARY', FILES = ['racktopia-a.json', 'racktopia-b.json'], turn = 0, last = 0, busy = null, off = false;
+  var DIR = 'LIBRARY', FILES = ['racktopia-a.json', 'racktopia-b.json'], turn = 0, last = 0, busy = null, off = false, blind = false;   // blind : fichiers présents mais illisibles pour l'instant, on n'y touche pas
   function call(plugin, method, opt) {
     if (!C || !C.nativePromise) return Promise.reject(new Error('hors de l’app'));
-    return Promise.race([C.nativePromise(plugin, method, opt || {}), new Promise(function (r, ko) { if (plugin === 'Filesystem') setTimeout(function () { ko(new Error('trop long')); }, 4000); })]);
+    return C.nativePromise(plugin, method, opt || {});
   }
   /* ---------- Partie en fichiers : deux fichiers écrits à tour de rôle, il en reste toujours un bon ---------- */
   function dump() {
@@ -14,21 +14,25 @@
     return o;
   }
   function save(now) {
-    if (off || busy || !now && Date.now() - last < 9000) return busy || Promise.resolve(); if (!ls.getItem(KEY)) return Promise.resolve();
+    if (off || blind || busy || !now && Date.now() - last < 9000) return busy || Promise.resolve(); if (!ls.getItem(KEY)) return Promise.resolve();
     last = Date.now(); var f = FILES[turn]; turn = 1 - turn;
     busy = call('Filesystem', 'writeFile', { path: f, directory: DIR, encoding: 'utf8', data: JSON.stringify({ v: 1, t: last, keys: dump() }) }).catch(function (e) { console.warn('sauvegarde en fichier', e && e.message); }).then(function () { busy = null; });
     return busy;
   }
   function read(f) {
-    return call('Filesystem', 'readFile', { path: f, directory: DIR, encoding: 'utf8' }).then(function (r) { var o = JSON.parse(r.data); return o && o.keys && typeof o.keys[KEY] === 'string' ? o : null; }).catch(function () { return null; });
+    return call('Filesystem', 'readFile', { path: f, directory: DIR, encoding: 'utf8' }).then(function (r) { try { var o = JSON.parse(r.data); return o && o.keys && typeof o.keys[KEY] === 'string' ? o : null; } catch (e) { return null; } },
+      // pas de fichier : normal au premier lancement. Toute autre erreur : une partie existe peut-être, on ne l'écrase pas
+      function (e) { if (!/0008|not exist|no such|absent/i.test((e && e.code || '') + ' ' + (e && e.message || ''))) blind = true; return null; });
   }
   // au lancement : le fichier ne reprend la main que si le stockage web est vide ou plus ancien
   function restore() {
-    return Promise.all(FILES.map(read)).then(function (l) {
-      var i = !l[1] || l[0] && l[0].t >= l[1].t ? 0 : 1, b = l[i], here = ls.getItem(KEY); if (!b) return 'aucun fichier'; turn = 1 - i;
+    var slow = new Promise(function (r) { setTimeout(function () { r(null); }, 20000); });
+    return Promise.race([Promise.all(FILES.map(read)), slow]).then(function (l) {
+      if (!l) { blind = true; return 'lecture trop longue'; }
+      var i = !l[1] || l[0] && l[0].t >= l[1].t ? 0 : 1, b = l[i], here = ls.getItem(KEY); if (!b) return blind ? 'fichier illisible' : 'aucun fichier'; turn = 1 - i;
       if (here && +(ls.getItem(STAMP) || 0) >= +(b.keys[STAMP] || 0)) return 'stockage web à jour';
       Object.keys(b.keys).forEach(function (k) { if (k.indexOf(PRE) === 0 && typeof b.keys[k] === 'string') ls.setItem(k, b.keys[k]); }); return 'partie reprise du fichier';
-    }).catch(function () { return 'lecture impossible'; });
+    }).catch(function () { blind = true; return 'lecture impossible'; });
   }
   function wipe() { off = true; return Promise.resolve(busy).then(function () { return Promise.all(FILES.map(function (f) { return call('Filesystem', 'deleteFile', { path: f, directory: DIR }).catch(function () {}); })); }); }
   /* ---------- Vibrations : iPhone seulement, iPad et Mac n'ont pas de moteur ---------- */
@@ -51,7 +55,7 @@
   /* ---------- Démarrage : la partie d'abord, le jeu ensuite, puis l'écran de lancement s'efface ---------- */
   var list = (document.currentScript.getAttribute('data-suite') || '').split(' ').filter(Boolean);
   var show = function () { call('SplashScreen', 'hide', { fadeOutDuration: 250 }).catch(function () {}); };
-  setTimeout(show, 6000);   // quoi qu'il arrive, l'écran de lancement ne reste pas
+  setTimeout(show, 22000);   // quoi qu'il arrive, l'écran de lancement ne reste pas
   restore().then(function (r) {
     window.Native.start = r; bars();
     list.forEach(function (src, i) { var s = document.createElement('script'); s.src = src; s.async = false; if (i === list.length - 1) s.onload = function () { requestAnimationFrame(function () { requestAnimationFrame(show); }); }; document.body.appendChild(s); });
