@@ -1,7 +1,7 @@
 /* Racktopia : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.14.0', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
+  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.14.1', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
   let ls = null; try { ls = window.localStorage; } catch (e) { /* stockage interdit */ }
   const DB = window.Store(ls || { getItem: () => null, setItem: () => { throw new Error('stockage'); }, removeItem: () => {}, key: () => null, length: 0 }, E), KEY = DB.KEY;
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
