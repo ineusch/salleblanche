@@ -1,7 +1,7 @@
 /* Racktopia : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.23.2', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
+  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.23.3', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
   let ls = null; try { ls = window.localStorage; } catch (e) { /* stockage interdit */ }
   const DB = window.Store(ls || { getItem: () => null, setItem: () => { throw new Error('stockage'); }, removeItem: () => {}, key: () => null, length: 0 }, E), KEY = DB.KEY;
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
@@ -188,7 +188,7 @@
     return h;
   }
   /* ---------- Chapitre 5 : Horizon ---------- */
-  const MEDAL = ['', T('bronze'), T('argent'), T('or')];
+  const MEDAL = ['', T('bronze'), T('argent'), T('or')], MEDM = ['', T('de bronze'), T('d\u2019argent'), T('d\u2019or')];
   const hzTab = () => wide.matches && S.ch > 4 && !S.done && !!S.hz;
   // résumé dans la colonne de gauche ; le détail est dans l'onglet Horizon
   // sur téléphone, Ensemble se partage en deux au dernier chapitre : le résumé, et Horizon
@@ -778,7 +778,7 @@ t = T('Version 0.23'); b = T('<ul><li><b>iPad à la verticale.</b> La vue d\u201
     } else if (k === 'end') {
       const e = S.done; t = T('Horizon est achevé'); close = T('Continuer en partie libre');
       b = T`<div class="medal m${e.medal}">${svg('trophy', 44)}<h3>Médaille d${e.medal === 3 ? T('\u2019or') : e.medal === 2 ? T('\u2019argent') : T('e bronze')}</h3></div><p>D\u2019une salle presque vide au calcul du siècle : vous avez terminé Racktopia.${e.won >= 3 ? T(' Ostral vous félicite, un peu vexé.') : T(' Ostral a couru plus vite, mais c\u2019est votre résultat qui a tenu.')}</p>` + kv(T('Phases finies avant Ostral'), e.won + ' / 5') + kv(T('Retours en arrière'), e.back) + kv(T('Contrats pris à Ostral'), e.take) + kv(T('Difficulté'), E.DIFF[e.low || 'std'].name) + kv(T('Temps de jeu'), dur(e.play)) + kv(T('dont chapitre 5'), dur(e.ch5)) + kv(T('Contrats honorés'), e.honored) + kv(T('Contrats perdus'), e.lost) + kv(T('Pannes absorbées'), e.absorbed) + kv(T('Total gagné'), eur(e.earned)) +
-        T`<p class="sm mut">Or : 4 phases gagnées et 3 retours en arrière au plus. Argent : 2 phases gagnées.</p>` + btn('share', '', T('Partager mon score'), 'b o c') + T`<p class="sm mut">${esc(shareMsg)}</p><div class="aim" style="margin-bottom:10px"><h3>Nouvelle partie +</h3><p class="sm">Vous repartez du chapitre 1 avec <b>+${pct(E.PERK[e.medal])} de capacité</b> pour toujours (médaille ${MEDAL[e.medal]}), en plus de vos succès. En échange, les pannes sont plus graves et Ostral plus rapide.</p><p class="sm warnc">Elle remplace cette partie. Pour la garder, exportez-la d\u2019abord.</p>${btn('sheet', 'save', T('Exporter ma partie'), 'b o c')}${btn('again', '', arm === 'again' ? T('Confirmer : tout recommencer') : T('Commencer une Nouvelle partie +'), arm === 'again' ? 'b d c' : 'b k c')}</div>`;
+        T`<p class="sm mut">Or : 4 phases gagnées et 3 retours en arrière au plus. Argent : 2 phases gagnées.</p>` + btn('share', '', T('Partager mon score'), 'b o c') + T`<p class="sm mut">${esc(shareMsg)}</p><div class="aim" style="margin-bottom:10px"><h3>Nouvelle partie +</h3><p class="sm">Vous repartez du chapitre 1 avec <b>+${pct(E.PERK[e.medal])} de capacité</b> pour toujours (médaille ${MEDM[e.medal]}), en plus de vos succès. En échange, les pannes sont plus graves et Ostral plus rapide.</p><p class="sm warnc">Elle remplace cette partie. Pour la garder, exportez-la d\u2019abord.</p>${btn('sheet', 'save', T('Exporter ma partie'), 'b o c')}${btn('again', '', arm === 'again' ? T('Confirmer : tout recommencer') : T('Commencer une Nouvelle partie +'), arm === 'again' ? 'b d c' : 'b k c')}</div>`;
     }
     return `<div class="ov" data-a="back"><div class="sheet${wid ? ' w' : ''}" role="dialog" aria-modal="true" aria-label="${esc(t)}"><h2>${t}</h2>${b}${btn('close', '', close, 'b c')}</div></div>`;
   }
@@ -878,7 +878,7 @@ buy: i => ok(E.buy(S, i, 1)),
   let back = null;
   function closeSheet() { if (sheet === 'other') { location.reload(); return; } sheet = null; morph($('modal'), ''); if (back && back.isConnected) back.focus({ preventScroll: true }); }
   function share() {
-    const u = APP ? '' : 'https://salleblanche.neuschwander.com/', t = S.done && S.ch > 4 ? T`Racktopia : Horizon achevé, médaille ${MEDAL[S.done.medal] + lowTag(S.done.low)}, en ${dur(S.done.play)} de jeu. ${S.done.won} phases sur 5 gagnées. Tu fais mieux ? ${u}` : T`Racktopia : réputation ${E.repLevel(S) + lowTag(S.low)} en ${dur(S.play)} de jeu, ${S.st.honored} contrats honorés. Tu fais mieux ? ${u}`;
+    const u = APP ? '' : 'https://salleblanche.neuschwander.com/', t = S.done && S.ch > 4 ? T`Racktopia : Horizon achevé, médaille ${MEDM[S.done.medal] + lowTag(S.done.low)}, en ${dur(S.done.play)} de jeu. ${S.done.won} phases sur 5 gagnées. Tu fais mieux ? ${u}` : T`Racktopia : réputation ${E.repLevel(S) + lowTag(S.low)} en ${dur(S.play)} de jeu, ${S.st.honored} contrats honorés. Tu fais mieux ? ${u}`;
     const copy = () => { const ko = () => { shareMsg = t; render(); }; try { navigator.clipboard.writeText(t).then(() => { shareMsg = T('Score copié : collez-le dans un message.'); render(); }, ko); } catch (e) { ko(); } };
     if (APP) { APP.shareText(t.trim()).catch(copy); return; }
     if (navigator.share) navigator.share({ text: t }).catch(e => { if (!e || e.name !== 'AbortError') copy(); }); else copy();
