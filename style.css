@@ -391,7 +391,6 @@ button.row { display: flex; align-items: center; gap: 12px; width: 100%; backgro
 .card.list > p:last-child { padding-bottom: 9px; } .view .card.list:has(> .li.go:only-child) { padding-top: 7px; padding-bottom: 7px; }
 @media (min-width: 860px) { .two.eq { align-items: stretch; } .two.eq > div { display: grid; } }
 .dfx { margin: 6px 2px 10px; min-height: 2.6em; }
-@media (min-width: 860px) { .duoset { columns: 2; column-gap: 34px; } .duoset > .card { break-inside: avoid; border-top: 0; padding: 0 0 16px; } }
 /* 0.20 : le but dans le bandeau, une carte à faire, le reste en lignes */
 .aimg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 8px; font-size: 12px; } .aimg > span > .r { display: flex; justify-content: space-between; gap: 6px; } .aimg .trk { margin-top: 4px; height: 7px; background: color-mix(in srgb, var(--surface) 70%, transparent); } .aimg .trk i.a { background: var(--bar); }
 .nxt { margin: 7px 0 4px; font-size: 12.5px; color: var(--muted); } .nxt b { color: var(--ink); }
@@ -412,3 +411,13 @@ button.row { display: flex; align-items: center; gap: 12px; width: 100%; backgro
 @media (min-width: 860px) { .bil { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 22px; align-items: start; } .bhero { height: 300px; margin: 0; } .bplot { width: 260px; } @keyframes bfall { to { transform: translateY(340px) rotate(720deg); } } }
 .aimg { grid-template-columns: 1fr 1.25fr 1.05fr; gap: 11px; } @media (min-width: 860px) and (max-height: 860px) { .lex > div { padding: 5px 0; } .lex dd { font-size: 12px; line-height: 1.35; } .lex dt { font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { .bplot, .bhero i { animation: none; } .bhero i { display: none; } }
+/* Réglages : groupes à la manière d'iPadOS */
+.sset { display: grid; margin-top: 12px; gap: 18px 24px; align-items: start; } .sgrp { min-width: 0; } .sgrp h3 { margin: 0 0 7px 14px; font-size: 13px; font-weight: 600; color: var(--muted); } .sgrp > p { margin: 8px 14px 0; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.sbox { border-radius: 18px; background: var(--surface2); overflow: hidden; } .sbox > * { position: relative; padding: 8px 14px; min-height: 54px; } .sbox > * + *::before { content: ''; position: absolute; top: 0; left: 14px; right: 0; height: 1px; background: var(--line); }
+.sbox .tog { border: 0; font-size: 15px; } .srow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 15px; } .srow > span { flex: 1 0 88px; } .srow p { flex-basis: 100%; margin: 2px 0 4px; font-size: 13px; color: var(--muted); }
+.srow .seg { flex: 0 1 290px; margin: 0 !important; background: var(--surface); } .srow .seg button { min-height: 36px; }
+.sgo { display: flex; justify-content: space-between; align-items: center; width: 100%; border: 0; background: none; color: var(--ink); font-size: 15px; text-align: left; } .sgo.del { color: var(--crit); } .sgo.del.on { background: var(--crit); color: #fff; font-weight: 700; } .sgo:focus-visible, .sbox .tog:focus-visible { outline-offset: -3px; border-radius: 16px; }
+@media (max-width: 500px) { .srow .seg { flex: 1 1 100%; } .srow { padding-bottom: 10px; } }
+@media (min-width: 860px) { .sset { grid-template-columns: 1fr 1fr; } .sset .wd { grid-column: 1 / -1; } .sset .wd .sbox { display: grid; grid-template-columns: 1fr 1fr; } .sset .wd .sbox > * + *::before { top: 10px; bottom: 10px; left: 0; right: auto; width: 1px; height: auto; } }
+/* fenêtres larges : le bouton de fermeture n'a pas à traverser l'écran */
+@media (min-width: 860px) { .sheet.w > .b[data-a="close"] { width: auto; min-width: 220px; margin: 18px auto 0; } }

@@ -1,7 +1,7 @@
 /* Racktopia : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.22.0', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
+  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.22.1', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
   let ls = null; try { ls = window.localStorage; } catch (e) { /* stockage interdit */ }
   const DB = window.Store(ls || { getItem: () => null, setItem: () => { throw new Error('stockage'); }, removeItem: () => {}, key: () => null, length: 0 }, E), KEY = DB.KEY;
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
@@ -522,9 +522,20 @@
   // niveau de difficulté : à la présentation d'une nouvelle partie, puis dans les réglages
   const vDiff = () => `<p class="sm" style="margin-top:10px">${T('Difficulté')}</p>${seg('diff', S.diff, E.DIFFS.map(k => [k, E.DIFF[k].name]), T('Difficulté'))}<p class="sm mut dfx">${E.DIFF[S.diff].desc}</p>`;
   const lowTag = k => k === 'std' ? '' : ' (' + E.DIFF[k].name + ')';
-  const vSet = () => `<section class="card"><h2>${T('Son et affichage')}</h2>${btn('sound', '', T('<span>Effets sonores</span><i></i>'), 'tog', false, ` aria-pressed="${!SND.muted()}"`)}<p class="sm" style="margin-top:10px">${T('Apparence')}</p>${seg('theme', PREFS.get('theme'), [['auto', T('Automatique')], ['light', T('Clair')], ['dark', T('Sombre')]], T('Apparence'))}<p class="sm" style="margin-top:10px">Langue · Language</p>${seg('lang', PREFS.get('lang'), [['auto', T('Automatique')], ['fr', 'Français'], ['en', 'English']], 'Langue · Language')}${PREFS.ios ? T('<p class="sm mut" style="margin-top:12px">La taille du texte suit celle de votre appareil : Réglages, Luminosité et affichage, Taille du texte.</p>') : ''}</section>
-      <section class="card"><h2>${T('Partie')}</h2>${vDiff()}${S.play < 60 ? '' : T('<p class="sm mut">Vous pouvez changer à tout moment. Votre score retiendra le niveau le plus facile utilisé.</p>')}${btn('gdoff', '', T('<span>Guides à chaque nouveauté</span><i></i>'), 'tog', false, ` aria-pressed="${!S.gd.off}"`)}</section>
-      <section class="card"><h2>${T('Sauvegarde')}</h2>${btn('sheet', 'save', T('Ouvrir la sauvegarde'), 'b o c')}${btn('wipe', '', arm === 'wipe' ? T('Confirmer : tout supprimer de cet appareil') : T('Supprimer toutes mes données'), arm === 'wipe' ? 'b d c' : 'lnk')}</section>`;
+  // réglages en groupes : le nom à gauche, le réglage à droite, une note sous le groupe
+  const sgrp = (t, rows, note, c) => `<section class="sgrp ${c || ''}"><h3>${t}</h3><div class="sbox">${rows.join('')}</div>${note ? `<p>${note}</p>` : ''}</section>`;
+  const srow = (t, act, cur, list, more) => `<div class="srow"><span>${t}</span>${seg(act, cur, list, t)}${more ? `<p>${more}</p>` : ''}</div>`;
+  const vSet = () => `<div class="sset">${sgrp(T('Son et affichage'), [
+    btn('sound', '', T('<span>Effets sonores</span><i></i>'), 'tog', false, ` aria-pressed="${!SND.muted()}"`),
+    srow(T('Apparence'), 'theme', PREFS.get('theme'), [['auto', T('Automatique')], ['light', T('Clair')], ['dark', T('Sombre')]]),
+    srow(T('Langue'), 'lang', PREFS.get('lang'), [['auto', T('Automatique')], ['fr', 'Français'], ['en', 'English']])
+  ], PREFS.ios ? T('La taille du texte suit celle de votre appareil : Réglages, Luminosité et affichage, Taille du texte.') : '')}${sgrp(T('Partie'), [
+    srow(T('Difficulté'), 'diff', S.diff, E.DIFFS.map(k => [k, E.DIFF[k].name]), E.DIFF[S.diff].desc),
+    btn('gdoff', '', T('<span>Guides à chaque nouveauté</span><i></i>'), 'tog', false, ` aria-pressed="${!S.gd.off}"`)
+  ], S.play < 60 ? '' : T('La difficulté peut changer à tout moment. Votre score retiendra le niveau le plus facile utilisé.'))}${sgrp(T('Sauvegarde'), [
+    btn('sheet', 'save', `<span>${T('Copies, fichier et transfert')}</span><span aria-hidden="true">›</span>`, 'sgo'),
+    btn('wipe', '', `<span>${arm === 'wipe' ? T('Confirmer : tout supprimer de cet appareil') : T('Supprimer toutes mes données')}</span>`, 'sgo del' + (arm === 'wipe' ? ' on' : ''))
+  ], '', 'wd')}</div>`;
 
   /* ---------- Tutoriel du chapitre 1 : une bulle, un bouton mis en évidence, une action à la fois ---------- */
   const q = (a, i) => `[data-a="${a}"]` + (i == null ? '' : `[data-i="${i}"]`);
@@ -731,7 +742,7 @@
     } else if (k === 'path') { wid = 1; t = T('Votre parcours'); b = vPath();
     } else if (k === 'aide') { wid = 1; t = T('Aide'); b = vAide();
     } else if (k === 'save') { t = T('Sauvegarde'); b = vSave();
-    } else if (k === 'set') { t = T('Réglages'); wid = 1; b = '<div class="duoset">' + vSet() + '</div>';
+    } else if (k === 'set') { t = T('Réglages'); wid = 1; b = vSet();
     } else if (k === 'other') { t = T('Partie ouverte ailleurs'); close = T('Reprendre ici'); b = T('<p class="sm">Le jeu vient d’avancer dans une autre fenêtre. Celle-ci est en pause, pour ne rien écraser.</p>');
     } else if (k === 'man') {
       const c = S.team.find(x => x.id === +id), P = E.posts(S); t = c ? esc(c.name) : T('Responsable');

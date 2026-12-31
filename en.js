@@ -1,6 +1,5 @@
 /* English. Fichier produit à partir des phrases françaises du code : chaque clé est la phrase française exacte. */
 window.T.add('en', {
-"<p class=\"sm mut\">Vous pouvez changer à tout moment. Votre score retiendra le niveau le plus facile utilisé.</p>":"<p class=\"sm mut\">You can change it at any time. Your score will keep the easiest level used.</p>",
 "Pannes plus fréquentes et plus graves, réparations plus chères, Ostral plus rapide.":"More frequent and more severe outages, pricier repairs, a faster Ostral.",
 "Le jeu tel qu’il a été pensé.":"The game as it was designed.",
 "Pannes plus rares et moins graves, réparations moins chères, Ostral moins pressé.":"Rarer and milder outages, cheaper repairs, a less hurried Ostral.",
@@ -947,7 +946,6 @@ window.T.add('en', {
 "Clair":"Light",
 "Sombre":"Dark",
 "Apparence":"Appearance",
-"<p class=\"sm mut\" style=\"margin-top:12px\">La taille du texte suit celle de votre appareil : Réglages, Luminosité et affichage, Taille du texte.</p>":"<p class=\"sm mut\" style=\"margin-top:12px\">Text size follows your device: Settings, Display & Brightness, Text Size.</p>",
 "<span>Guides à chaque nouveauté</span><i></i>":"<span>Guides for each new feature</span><i></i>",
 "Confirmer : tout supprimer de cet appareil":"Confirm: delete everything from this device",
 "Supprimer toutes mes données":"Delete all my data",
@@ -1420,10 +1418,13 @@ window.T.add('en', {
 "Défi":"Challenge",
 "Son et affichage":"Sound and display",
 "Partie":"Game",
-"Ouvrir la sauvegarde":"Open the save",
 " terminé":" completed",
 "Version 0.22":"Version 0.22",
 "<ul><li><b>Un bilan à la fin de chaque chapitre.</b> Votre temps, vos contrats, vos pannes absorbées et le score contre Ostral, avant de passer à la suite.</li><li><b>Un bouton « ? » pour l’aide.</b> Il réunit les règles du jeu, un lexique des mots du métier, vos succès et votre maîtrise.</li><li><b>Des réglages plus simples,</b> avec la sauvegarde. Les liens du bas ont disparu.</li></ul>":"<ul><li><b>A summary at the end of each chapter.</b> Your time, your contracts, your absorbed outages and the score against Ostral, before moving on.</li><li><b>A “?” button for help.</b> It brings together the rules, a glossary of the trade, your achievements and your mastery.</li><li><b>Simpler settings,</b> with your save. The links at the bottom are gone.</li></ul>",
-"Tutoriel fermé. Il reste disponible dans l’aide, bouton « ? » en haut.":"Tutorial closed. You can still find it in Help, the “?” button at the top."
+"Tutoriel fermé. Il reste disponible dans l’aide, bouton « ? » en haut.":"Tutorial closed. You can still find it in Help, the “?” button at the top.",
+"Langue":"Language",
+"La taille du texte suit celle de votre appareil : Réglages, Luminosité et affichage, Taille du texte.":"Text size follows your device: Settings, Display & Brightness, Text Size.",
+"La difficulté peut changer à tout moment. Votre score retiendra le niveau le plus facile utilisé.":"You can change the difficulty at any time. Your score will keep the easiest level used.",
+"Copies, fichier et transfert":"Copies, file and transfer"
 });
 window.T.use(window.Prefs.lang());
