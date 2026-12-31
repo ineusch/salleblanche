@@ -1,0 +1,8 @@
+:root { color-scheme: light dark; --bg: #e8edf0; --surface: #f9fbfc; --ink: #13202a; --muted: #55656f; --line: #d2dbe1; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0c1217; --surface: #141c23; --ink: #e5ecf0; --muted: #93a4af; --line: #283742; } }
+:root[data-theme="dark"] { color-scheme: dark; --bg: #0c1217; --surface: #141c23; --ink: #e5ecf0; --muted: #93a4af; --line: #283742; }
+:root[data-theme="light"] { color-scheme: light; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: calc(16px * var(--tz, 1)); }
+main { max-width: 640px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 18px 48px; }
+h1 { font-size: 1.6em; line-height: 1.2; margin: 12px 0 6px; } h2 { font-size: 1.1em; margin: 28px 0 6px; } p, ul { margin: 0 0 12px; } ul { padding-left: 20px; } li { margin-bottom: 6px; }
+a { color: inherit; text-underline-offset: 3px; } .back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; } .mut { color: var(--muted); font-size: .9em; }

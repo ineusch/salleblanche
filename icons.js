@@ -1,6 +1,7 @@
 /* Icônes de ligne 24×24 (trait currentColor). */
 (function () {
   var P = {
+    gear: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',
     srv1: '<rect x="3" y="8" width="18" height="8" rx="2"/><circle cx="7" cy="12" r=".8" fill="currentColor"/><path d="M11 12h6"/>',
     srv2: '<rect x="3" y="7" width="18" height="10" rx="1.5"/><circle cx="9.5" cy="12" r="3"/><circle cx="9.5" cy="12" r=".7" fill="currentColor"/><path d="M15.5 10h2.5M15.5 14h2.5M6 17v2M10 17v2M14 17v2"/>',
     srv3: '<rect x="7" y="7" width="10" height="10" rx="1.5"/><rect x="10" y="10" width="4" height="4" rx=".6"/><path d="M9.5 3v4M12 3v4M14.5 3v4M9.5 17v4M12 17v4M14.5 17v4M3 9.5h4M3 12h4M3 14.5h4M17 9.5h4M17 12h4M17 14.5h4"/>',

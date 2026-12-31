@@ -1,0 +1,12 @@
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: for f in *.js beta/*.js v2/*.js; do node --check "$f"; done
+      - run: node tests/sauvegarde.test.js
+      - run: node tests/moteur.test.js

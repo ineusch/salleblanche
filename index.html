@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Salle Blanche</title>
 <meta name="theme-color" content="#14202b">
@@ -13,22 +15,25 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=4.1.0">
+<script src="boot.js?v=0.9.0"></script>
+<link rel="stylesheet" href="style.css?v=0.9.0">
 </head>
 <body>
 <div class="app" id="app">
   <header class="top" id="top"></header>
   <main class="home" id="home" aria-label="Vue d’ensemble"></main>
   <main class="view" id="view"></main>
-  <div id="alert" aria-live="polite"></div>
+  <div id="alert"></div>
   <nav class="tabs" id="tabs" aria-label="Sections"></nav>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
+<div class="vh" id="say" role="status"></div>
 <div id="modal"></div>
-<script src="icons.js?v=4.1.0"></script>
-<script src="sound.js?v=4.1.0"></script>
-<script src="engine.js?v=4.1.0"></script>
-<script src="ui.js?v=4.1.0"></script>
-<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});</script>
+<script src="icons.js?v=0.9.0"></script>
+<script src="sound.js?v=0.9.0"></script>
+<script src="lang.js?v=0.9.0"></script>
+<script src="engine.js?v=0.9.0"></script>
+<script src="save.js?v=0.9.0"></script>
+<script src="ui.js?v=0.9.0"></script>
 </body>
 </html>

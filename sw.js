@@ -1,6 +1,6 @@
-/* Salle Blanche 3 : réseau d'abord, cache en secours. Ne touche qu'à ses propres caches. */
-var PREFIX = 'salle-blanche-', CACHE = PREFIX + '4.1.0';
-var FILES = ['./', 'index.html', 'style.css', 'engine.js', 'ui.js', 'sound.js', 'icons.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'beta/'];
+/* Salle Blanche : réseau d'abord, cache en secours. Ne touche qu'à ses propres caches. */
+var PREFIX = 'salle-blanche-', CACHE = PREFIX + '0.9.0';
+var FILES = ['./', 'index.html', 'style.css', 'boot.js', 'lang.js', 'engine.js', 'save.js', 'ui.js', 'pages.css', 'confidentialite/', 'mentions-legales/', 'sound.js', 'icons.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'beta/', 'beta/go.js'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf(PREFIX) === 0 && k !== CACHE; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));

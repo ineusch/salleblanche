@@ -1,59 +1,60 @@
 /* Salle Blanche 3 : moteur pur (aucune dépendance au DOM). */
 (function (root) {
   'use strict';
+  const T = root.T || ((s, ...v) => typeof s === 'string' ? s : s.reduce((a, x, i) => a + v[i - 1] + x));   // traduction, voir lang.js
   const FAM = ['web', 'sto', 'ia', 'sci'];
   const FAMILIES = {
-    web: { name: 'Web', long: 'Web', price: 0.30, desc: 'Sites et applis. Polyvalent.' },
-    sto: { name: 'Stockage', long: 'Stockage', price: 0.22, desc: 'Peu gourmand en énergie, payé moins cher.' },
-    ia: { name: 'IA', long: 'IA', price: 0.55, desc: 'Très bien payé, consomme et chauffe beaucoup.' },
-    sci: { name: 'Science', long: 'Calcul scientifique', price: 0.42, desc: 'Bien payé, consommation moyenne.' }
+    web: { name: T('Web'), long: T('Web'), price: 0.30, desc: T('Sites et applis. Polyvalent.') },
+    sto: { name: T('Stockage'), long: T('Stockage'), price: 0.22, desc: T('Peu gourmand en énergie, payé moins cher.') },
+    ia: { name: 'IA', long: 'IA', price: 0.55, desc: T('Très bien payé, consomme et chauffe beaucoup.') },
+    sci: { name: T('Science'), long: T('Calcul scientifique'), price: 0.42, desc: T('Bien payé, consommation moyenne.') }
   };
   // rep : niveau de réputation qui débloque le modèle
   const SERVERS = [
-    { id: 'web1', f: 'web', gen: 1, name: 'Serveur 1U', cost: 15, cap: 1, kw: 1, ch: 1, rep: 0 },
-    { id: 'web2', f: 'web', gen: 2, name: 'Lame haute densité', cost: 260, cap: 9, kw: 7, ch: 1, rep: 0, earned: 250 },
-    { id: 'web3', f: 'web', gen: 3, name: 'Châssis microservices', cost: 26000, cap: 260, kw: 150, ch: 2, rep: 6 },
-    { id: 'web4', f: 'web', gen: 4, name: 'Baie hyperconvergée', cost: 1500000, cap: 6500, kw: 2800, ch: 2, rep: 14 },
-    { id: 'sto1', f: 'sto', gen: 1, name: 'Baie de disques', cost: 420, cap: 20, kw: 4, ch: 2, rep: 0 },
-    { id: 'sto2', f: 'sto', gen: 2, name: 'Baie NVMe', cost: 24000, cap: 520, kw: 80, ch: 2, rep: 7 },
-    { id: 'sto3', f: 'sto', gen: 3, name: 'Stockage objet', cost: 1400000, cap: 13000, kw: 1500, ch: 2, rep: 15 },
-    { id: 'ia1', f: 'ia', gen: 1, name: 'Nœud GPU', cost: 900, cap: 14, kw: 22, ch: 2, rep: 0 },
-    { id: 'ia2', f: 'ia', gen: 2, name: 'Cluster IA', cost: 45000, cap: 330, kw: 380, ch: 2, rep: 8 },
-    { id: 'ia3', f: 'ia', gen: 3, name: 'Usine à modèles', cost: 2600000, cap: 8000, kw: 7000, ch: 2, rep: 16 },
-    { id: 'sci1', f: 'sci', gen: 1, name: 'Nœud HPC', cost: 700, cap: 12, kw: 12, ch: 2, rep: 0 },
-    { id: 'sci2', f: 'sci', gen: 2, name: 'Supercalculateur', cost: 36000, cap: 290, kw: 220, ch: 2, rep: 9 },
-    { id: 'sci3', f: 'sci', gen: 3, name: 'Baie exascale', cost: 2000000, cap: 7000, kw: 4200, ch: 2, rep: 17 },
-    { id: 'web5', f: 'web', gen: 5, name: 'Maillage périphérique', cost: 90000000, cap: 80000, kw: 26000, ch: 3, rep: 18 },
-    { id: 'sto4', f: 'sto', gen: 4, name: 'Coffre holographique', cost: 100000000, cap: 160000, kw: 14000, ch: 3, rep: 20 },
-    { id: 'ia4', f: 'ia', gen: 4, name: 'Grappe neuromorphique', cost: 170000000, cap: 100000, kw: 62000, ch: 3, rep: 22 },
-    { id: 'sci4', f: 'sci', gen: 4, name: 'Module quantique', cost: 150000000, cap: 88000, kw: 38000, ch: 3, rep: 24 },
-    { id: 'web6', f: 'web', gen: 6, name: 'Essaim de microcentres', cost: 6000000000, cap: 800000, kw: 210000, ch: 4, rep: 29 },
-    { id: 'sto5', f: 'sto', gen: 5, name: 'Archive ADN', cost: 6500000000, cap: 1600000, kw: 110000, ch: 4, rep: 31 },
-    { id: 'ia5', f: 'ia', gen: 5, name: 'Cortex photonique', cost: 11000000000, cap: 1000000, kw: 480000, ch: 4, rep: 33 },
-    { id: 'sci5', f: 'sci', gen: 5, name: 'Réseau quantique', cost: 9500000000, cap: 880000, kw: 300000, ch: 4, rep: 35 },
-    { id: 'web7', f: 'web', gen: 7, name: 'Maille orbitale', cost: 420000000000, cap: 8000000, kw: 1700000, ch: 5, rep: 45 },
-    { id: 'sto6', f: 'sto', gen: 6, name: 'Cristal temporel', cost: 440000000000, cap: 16000000, kw: 900000, ch: 5, rep: 44 },
-    { id: 'ia6', f: 'ia', gen: 6, name: 'Esprit de ruche', cost: 740000000000, cap: 10000000, kw: 3900000, ch: 5, rep: 47 },
-    { id: 'sci6', f: 'sci', gen: 6, name: 'Oracle quantique', cost: 650000000000, cap: 8800000, kw: 2400000, ch: 5, rep: 49 }
+    { id: 'web1', f: 'web', gen: 1, name: T('Serveur 1U'), cost: 15, cap: 1, kw: 1, ch: 1, rep: 0 },
+    { id: 'web2', f: 'web', gen: 2, name: T('Lame haute densité'), cost: 260, cap: 9, kw: 7, ch: 1, rep: 0, earned: 250 },
+    { id: 'web3', f: 'web', gen: 3, name: T('Châssis microservices'), cost: 26000, cap: 260, kw: 150, ch: 2, rep: 6 },
+    { id: 'web4', f: 'web', gen: 4, name: T('Baie hyperconvergée'), cost: 1500000, cap: 6500, kw: 2800, ch: 2, rep: 14 },
+    { id: 'sto1', f: 'sto', gen: 1, name: T('Baie de disques'), cost: 420, cap: 20, kw: 4, ch: 2, rep: 0 },
+    { id: 'sto2', f: 'sto', gen: 2, name: T('Baie NVMe'), cost: 24000, cap: 520, kw: 80, ch: 2, rep: 7 },
+    { id: 'sto3', f: 'sto', gen: 3, name: T('Stockage objet'), cost: 1400000, cap: 13000, kw: 1500, ch: 2, rep: 15 },
+    { id: 'ia1', f: 'ia', gen: 1, name: T('Nœud GPU'), cost: 900, cap: 14, kw: 22, ch: 2, rep: 0 },
+    { id: 'ia2', f: 'ia', gen: 2, name: T('Cluster IA'), cost: 45000, cap: 330, kw: 380, ch: 2, rep: 8 },
+    { id: 'ia3', f: 'ia', gen: 3, name: T('Usine à modèles'), cost: 2600000, cap: 8000, kw: 7000, ch: 2, rep: 16 },
+    { id: 'sci1', f: 'sci', gen: 1, name: T('Nœud HPC'), cost: 700, cap: 12, kw: 12, ch: 2, rep: 0 },
+    { id: 'sci2', f: 'sci', gen: 2, name: T('Supercalculateur'), cost: 36000, cap: 290, kw: 220, ch: 2, rep: 9 },
+    { id: 'sci3', f: 'sci', gen: 3, name: T('Baie exascale'), cost: 2000000, cap: 7000, kw: 4200, ch: 2, rep: 17 },
+    { id: 'web5', f: 'web', gen: 5, name: T('Maillage périphérique'), cost: 90000000, cap: 80000, kw: 26000, ch: 3, rep: 18 },
+    { id: 'sto4', f: 'sto', gen: 4, name: T('Coffre holographique'), cost: 100000000, cap: 160000, kw: 14000, ch: 3, rep: 20 },
+    { id: 'ia4', f: 'ia', gen: 4, name: T('Grappe neuromorphique'), cost: 170000000, cap: 100000, kw: 62000, ch: 3, rep: 22 },
+    { id: 'sci4', f: 'sci', gen: 4, name: T('Module quantique'), cost: 150000000, cap: 88000, kw: 38000, ch: 3, rep: 24 },
+    { id: 'web6', f: 'web', gen: 6, name: T('Essaim de microcentres'), cost: 6000000000, cap: 800000, kw: 210000, ch: 4, rep: 29 },
+    { id: 'sto5', f: 'sto', gen: 5, name: T('Archive ADN'), cost: 6500000000, cap: 1600000, kw: 110000, ch: 4, rep: 31 },
+    { id: 'ia5', f: 'ia', gen: 5, name: T('Cortex photonique'), cost: 11000000000, cap: 1000000, kw: 480000, ch: 4, rep: 33 },
+    { id: 'sci5', f: 'sci', gen: 5, name: T('Réseau quantique'), cost: 9500000000, cap: 880000, kw: 300000, ch: 4, rep: 35 },
+    { id: 'web7', f: 'web', gen: 7, name: T('Maille orbitale'), cost: 420000000000, cap: 8000000, kw: 1700000, ch: 5, rep: 45 },
+    { id: 'sto6', f: 'sto', gen: 6, name: T('Cristal temporel'), cost: 440000000000, cap: 16000000, kw: 900000, ch: 5, rep: 44 },
+    { id: 'ia6', f: 'ia', gen: 6, name: T('Esprit de ruche'), cost: 740000000000, cap: 10000000, kw: 3900000, ch: 5, rep: 47 },
+    { id: 'sci6', f: 'sci', gen: 6, name: T('Oracle quantique'), cost: 650000000000, cap: 8800000, kw: 2400000, ch: 5, rep: 49 }
   ];
   // carbon : part carbonée (null = dépend du réseau local) ; price : prix relatif de l'électricité produite
   const INFRA = [
-    { id: 'pw1', g: 'power', name: 'Raccordement basse tension', cost: 40, kw: 6, carbon: null, price: 1, rep: 0 },
-    { id: 'pw2', g: 'power', name: 'Panneaux solaires', cost: 900, kw: 60, carbon: 0, price: 0.1, rep: 0, earned: 400 },
-    { id: 'pw3', g: 'power', name: 'Poste haute tension', cost: 24000, kw: 900, carbon: null, price: 0.9, rep: 4 },
-    { id: 'pw4', g: 'power', name: 'Turbine à gaz', cost: 230000, kw: 10000, carbon: 1, price: 0.5, rep: 9 },
-    { id: 'pw5', g: 'power', name: 'Mini-réacteur SMR', cost: 5000000, kw: 90000, carbon: 0.03, price: 0.6, rep: 14 },
-    { id: 'pw6', g: 'power', name: 'Parc éolien en mer', cost: 60000000, kw: 1100000, carbon: 0, price: 0.45, rep: 18 },
-    { id: 'pw7', g: 'power', name: 'Réacteur à fusion', cost: 4000000000, kw: 14000000, carbon: 0, price: 0.4, rep: 30 },
-    { id: 'pw8', g: 'power', name: 'Étoile captive', cost: 270000000000, kw: 180000000, carbon: 0, price: 0.35, rep: 44 },
-    { id: 'cl1', g: 'cool', name: 'Ventilateurs', cost: 30, kw: 5, ovh: 0.6, rep: 0 },
-    { id: 'cl2', g: 'cool', name: 'Climatisation de salle', cost: 800, kw: 60, ovh: 0.5, rep: 0, earned: 400 },
-    { id: 'cl3', g: 'cool', name: 'Free cooling', cost: 21000, kw: 900, ovh: 0.2, rep: 4 },
-    { id: 'cl4', g: 'cool', name: 'Refroidissement liquide', cost: 260000, kw: 10000, ovh: 0.12, rep: 9 },
-    { id: 'cl5', g: 'cool', name: 'Immersion diphasique', cost: 4500000, kw: 80000, ovh: 0.05, rep: 14 },
-    { id: 'cl6', g: 'cool', name: 'Boucle géothermique', cost: 55000000, kw: 1000000, ovh: 0.04, rep: 18 },
-    { id: 'cl7', g: 'cool', name: 'Refroidissement radiatif', cost: 3800000000, kw: 13000000, ovh: 0.03, rep: 30 },
-    { id: 'cl8', g: 'cool', name: 'Puits cryogénique', cost: 255000000000, kw: 170000000, ovh: 0.02, rep: 44 }
+    { id: 'pw1', g: 'power', name: T('Raccordement basse tension'), cost: 40, kw: 6, carbon: null, price: 1, rep: 0 },
+    { id: 'pw2', g: 'power', name: T('Panneaux solaires'), cost: 900, kw: 60, carbon: 0, price: 0.1, rep: 0, earned: 400 },
+    { id: 'pw3', g: 'power', name: T('Poste haute tension'), cost: 24000, kw: 900, carbon: null, price: 0.9, rep: 4 },
+    { id: 'pw4', g: 'power', name: T('Turbine à gaz'), cost: 230000, kw: 10000, carbon: 1, price: 0.5, rep: 9 },
+    { id: 'pw5', g: 'power', name: T('Mini-réacteur SMR'), cost: 5000000, kw: 90000, carbon: 0.03, price: 0.6, rep: 14 },
+    { id: 'pw6', g: 'power', name: T('Parc éolien en mer'), cost: 60000000, kw: 1100000, carbon: 0, price: 0.45, rep: 18 },
+    { id: 'pw7', g: 'power', name: T('Réacteur à fusion'), cost: 4000000000, kw: 14000000, carbon: 0, price: 0.4, rep: 30 },
+    { id: 'pw8', g: 'power', name: T('Étoile captive'), cost: 270000000000, kw: 180000000, carbon: 0, price: 0.35, rep: 44 },
+    { id: 'cl1', g: 'cool', name: T('Ventilateurs'), cost: 30, kw: 5, ovh: 0.6, rep: 0 },
+    { id: 'cl2', g: 'cool', name: T('Climatisation de salle'), cost: 800, kw: 60, ovh: 0.5, rep: 0, earned: 400 },
+    { id: 'cl3', g: 'cool', name: T('Free cooling'), cost: 21000, kw: 900, ovh: 0.2, rep: 4 },
+    { id: 'cl4', g: 'cool', name: T('Refroidissement liquide'), cost: 260000, kw: 10000, ovh: 0.12, rep: 9 },
+    { id: 'cl5', g: 'cool', name: T('Immersion diphasique'), cost: 4500000, kw: 80000, ovh: 0.05, rep: 14 },
+    { id: 'cl6', g: 'cool', name: T('Boucle géothermique'), cost: 55000000, kw: 1000000, ovh: 0.04, rep: 18 },
+    { id: 'cl7', g: 'cool', name: T('Refroidissement radiatif'), cost: 3800000000, kw: 13000000, ovh: 0.03, rep: 30 },
+    { id: 'cl8', g: 'cool', name: T('Puits cryogénique'), cost: 255000000000, kw: 170000000, ovh: 0.02, rep: 44 }
   ];
   const GROW = 1.085, GROW_I = 1.10;
   const byId = {};
@@ -62,94 +63,94 @@
   INFRA.forEach(b => { byId[b.id] = b; });
 
   const SITES = {
-    home: { name: 'Salle d\u2019origine', tz: 1, desc: '', grid: 0.4, bill: 1, slots: 1, cool: 1, solar: 1, con: 1, heat: 1, pue: 1 },
-    paris: { name: 'Paris', tz: 1, plus: 'Énergie nucléaire peu chère et décarbonée. Contrats +15 %.', minus: 'Foncier cher : 15 % de baies en moins.', grid: 0.05, bill: 0.7, slots: 0.85, cool: 1, solar: 1, con: 1.15, heat: 1, pue: 1, dem: { web: 1.4, sto: 1, ia: 1, sci: 1.2 } },
-    norway: { name: 'Norvège', tz: 1, plus: 'Hydroélectricité propre, froid naturel +40 %, canicules rares.', minus: 'Loin des clients : contrats \u221212 %.', grid: 0.03, bill: 0.8, slots: 1, cool: 1.4, solar: 0.5, con: 0.88, heat: 0.3, pue: 0.6, dem: { web: 0.8, sto: 1, ia: 1.6, sci: 1.4 } },
-    andalusia: { name: 'Andalousie', tz: 1, plus: 'Solaire ×3 et grands terrains : +20 % de baies.', minus: 'Pannes de froid trois fois plus fréquentes.', grid: 0.35, bill: 1, slots: 1.2, cool: 1, solar: 3, con: 1, heat: 3, pue: 1.2, dem: { web: 1.2, sto: 1.7, ia: 1, sci: 0.8 } },
-    singapore: { name: 'Singapour', tz: 8, ch: 3, plus: 'Marché géant : demande +50 % en Web et en IA. Contrats +10 %.', minus: 'Un quart de baies en moins, électricité chère et carbonée, canicules fréquentes.', grid: 0.6, bill: 1.5, slots: 0.75, cool: 0.85, solar: 1.2, con: 1.1, heat: 2, pue: 1.4, dem: { web: 1.9, sto: 1.2, ia: 1.9, sci: 1 } },
-    quebec: { name: 'Québec', tz: -5, ch: 3, plus: 'Hydroélectricité abondante, grands terrains : +15 % de baies. Science et stockage recherchés.', minus: 'Peu de demande Web et IA sur place.', grid: 0.02, bill: 0.6, slots: 1.15, cool: 1.25, solar: 0.7, con: 1, heat: 0.4, pue: 0.7, dem: { web: 0.7, sto: 1.6, ia: 0.8, sci: 1.9 } }
+    home: { name: T('Salle d\u2019origine'), tz: 1, desc: '', grid: 0.4, bill: 1, slots: 1, cool: 1, solar: 1, con: 1, heat: 1, pue: 1 },
+    paris: { name: T('Paris'), tz: 1, plus: T('Énergie nucléaire peu chère et décarbonée. Contrats +15 %.'), minus: T('Foncier cher : 15 % de baies en moins.'), grid: 0.05, bill: 0.7, slots: 0.85, cool: 1, solar: 1, con: 1.15, heat: 1, pue: 1, dem: { web: 1.4, sto: 1, ia: 1, sci: 1.2 } },
+    norway: { name: T('Norvège'), tz: 1, plus: T('Hydroélectricité propre, froid naturel +40 %, canicules rares.'), minus: T('Loin des clients : contrats \u221212 %.'), grid: 0.03, bill: 0.8, slots: 1, cool: 1.4, solar: 0.5, con: 0.88, heat: 0.3, pue: 0.6, dem: { web: 0.8, sto: 1, ia: 1.6, sci: 1.4 } },
+    andalusia: { name: T('Andalousie'), tz: 1, plus: T('Solaire ×3 et grands terrains : +20 % de baies.'), minus: T('Pannes de froid trois fois plus fréquentes.'), grid: 0.35, bill: 1, slots: 1.2, cool: 1, solar: 3, con: 1, heat: 3, pue: 1.2, dem: { web: 1.2, sto: 1.7, ia: 1, sci: 0.8 } },
+    singapore: { name: T('Singapour'), tz: 8, ch: 3, plus: T('Marché géant : demande +50 % en Web et en IA. Contrats +10 %.'), minus: T('Un quart de baies en moins, électricité chère et carbonée, canicules fréquentes.'), grid: 0.6, bill: 1.5, slots: 0.75, cool: 0.85, solar: 1.2, con: 1.1, heat: 2, pue: 1.4, dem: { web: 1.9, sto: 1.2, ia: 1.9, sci: 1 } },
+    quebec: { name: T('Québec'), tz: -5, ch: 3, plus: T('Hydroélectricité abondante, grands terrains : +15 % de baies. Science et stockage recherchés.'), minus: T('Peu de demande Web et IA sur place.'), grid: 0.02, bill: 0.6, slots: 1.15, cool: 1.25, solar: 0.7, con: 1, heat: 0.4, pue: 0.7, dem: { web: 0.7, sto: 1.6, ia: 0.8, sci: 1.9 } }
   };
 
   // alt : recherche concurrente. Choisir l'une ferme l'autre.
   const RES = [
-    { id: 'firm', ch: 1, name: 'Firmware optimisé', eff: 'Capacité Web +50 %', cost: 180, fx: { fam: { web: 1.5 } } },
-    { id: 'job', ch: 1, name: 'Planificateur de jobs', eff: 'Lance un job par seconde', cost: 350, fx: { job: 1 } },
-    { id: 'aisle', ch: 1, name: 'Allées froides et chaudes', eff: 'Refroidissement +30 %', cost: 900, fx: { cool: 1.3 } },
-    { id: 'psu', ch: 1, name: 'Alimentations Titanium', eff: 'Consommation des serveurs \u221212 %', cost: 1800, fx: { kw: 0.88 } },
-    { id: 'rack1', ch: 1, name: 'Agrandir la salle', eff: '+12 baies', cost: 3500, fx: { slots: 12 } },
-    { id: 'abinf', ch: 1, name: 'Provisionnement automatique', eff: 'Maintient seul la marge d\u2019énergie et de froid', cost: 5000, fx: { abInf: 1 } },
-    { id: 'vol', ch: 2, rep: 4, alt: 'lux', doc: 'Politique commerciale', name: 'Vendre du volume', eff: 'Marché libre 30 % plus profond', cost: 15000, fx: { depth: 1.3 } },
-    { id: 'lux', ch: 2, rep: 4, alt: 'vol', doc: 'Politique commerciale', name: 'Haut de gamme', eff: 'Contrats payés 20 % de plus', cost: 15000, fx: { con: 1.2 } },
-    { id: 'con4', ch: 2, rep: 3, name: 'Service client', eff: '1 contrat simultané de plus', cost: 12000, fx: { cslots: 1 } },
-    { id: 'rack2', ch: 2, rep: 3, name: 'Deuxième salle', eff: '+20 baies', cost: 30000, fx: { slots: 20 } },
-    { id: 'isl1', ch: 2, rep: 4, name: 'Locaux techniques agrandis', eff: '+15 emplacements d\u2019énergie et de froid', cost: 40000, fx: { islots: 15 } },
-    { id: 'virt', ch: 2, rep: 5, name: 'Virtualisation', eff: 'Capacité de tous les serveurs +25 %', cost: 80000, fx: { cap: 1.25 } },
-    { id: 'sales', ch: 2, rep: 4, name: 'Force de vente', eff: 'Deux fois plus de demandes clients, et des contrats à la taille de votre capacité libre', cost: 100000, fx: { sales: 1 } },
-    { id: 'ppa', ch: 2, rep: 6, name: 'Contrat énergie verte', eff: 'Facture \u221225 %, réseau 70 % moins carboné', cost: 150000, fx: { bill: 0.75, green: 0.3 } },
-    { id: 'bulk', ch: 2, rep: 7, name: 'Achats groupés', eff: 'Équipements \u221212 %', cost: 220000, fx: { build: 0.88 } },
-    { id: 'absrv', ch: 2, rep: 7, name: 'Autoscaling', eff: 'Achète et remplace les serveurs courants. La dernière génération reste à la main', cost: 250000, fx: { abSrv: 1 } },
-    { id: 'eco', ch: 2, rep: 9, alt: 'solid', doc: 'Culture technique', name: 'Sobriété', eff: 'Consommation des serveurs \u221218 %', cost: 700000, fx: { kw: 0.82 } },
-    { id: 'solid', ch: 2, rep: 9, alt: 'eco', doc: 'Culture technique', name: 'Résilience', eff: 'Pannes 40 % moins graves', cost: 700000, fx: { sev: 0.6 } },
-    { id: 'rack3', ch: 2, rep: 9, name: 'Nouvelle aile', eff: '+30 baies', cost: 900000, fx: { slots: 30 } },
-    { id: 'con5', ch: 2, rep: 10, name: 'Direction commerciale', eff: '1 contrat simultané de plus', cost: 1200000, fx: { cslots: 1 } },
-    { id: 'aisle2', ch: 2, rep: 10, name: 'Confinement d\u2019allée', eff: 'Refroidissement +35 %', cost: 1500000, fx: { cool: 1.35 } },
-    { id: 'orch', ch: 2, rep: 12, name: 'Orchestrateur', eff: 'Capacité de tous les serveurs +30 %', cost: 4000000, fx: { cap: 1.3 } },
-    { id: 'isl2', ch: 2, rep: 12, name: 'Galerie technique', eff: '+20 emplacements d\u2019énergie et de froid', cost: 3000000, fx: { islots: 20 } },
-    { id: 'expert', ch: 2, rep: 13, alt: 'indus', doc: 'Modèle d\u2019équipe', name: 'Équipes expertes', eff: 'Maîtrise acquise 75 % plus vite', cost: 8000000, fx: { xp: 1.75 } },
-    { id: 'indus', ch: 2, rep: 13, alt: 'expert', doc: 'Modèle d\u2019équipe', name: 'Industrialisation', eff: 'Équipements \u221220 %', cost: 8000000, fx: { build: 0.8 } },
-    { id: 'rack4', ch: 2, rep: 15, name: 'Bâtiment B', eff: '+40 baies', cost: 25000000, fx: { slots: 40 } },
-    { id: 'opt', ch: 2, rep: 16, name: 'Interconnexion optique', eff: 'Capacité de tous les serveurs +40 %', cost: 50000000, fx: { cap: 1.4 } },
-    { id: 'relay', ch: 3, rep: 14, name: 'Interconnexion des campus', eff: 'Un contrat à court de capacité est secouru par la capacité libre des autres campus. Débloque le niveau Continuité et les exercices de bascule', cost: 20000000, fx: { relay: 1 } },
-    { id: 'abgen', ch: 3, rep: 14, name: 'Autoscaling complet', eff: 'L\u2019autoscaling achète aussi la dernière génération, sur tous les campus', cost: 60000000, fx: { abGen: 1 } },
-    { id: 'isl3', ch: 3, rep: 15, name: 'Énergie mutualisée', eff: '+20 emplacements d\u2019énergie et de froid par campus', cost: 90000000, fx: { islots: 20 } },
-    { id: 'deep', ch: 3, rep: 16, alt: 'wide', doc: 'Stratégie de réseau', name: 'Campus spécialisés', eff: 'Le bonus de vocation passe de 35 à 70 %', cost: 200000000, fx: { voc: 0.35 } },
-    { id: 'wide', ch: 3, rep: 16, alt: 'deep', doc: 'Stratégie de réseau', name: 'Présence mondiale', eff: 'Clients placés sur leur site préféré : +50 % au lieu de +25 %', cost: 200000000, fx: { pref: 0.25 } },
-    { id: 'con6', ch: 3, rep: 19, name: 'Bureau international', eff: '1 contrat simultané de plus', cost: 1500000000, fx: { cslots: 1 } },
-    { id: 'cool3', ch: 3, rep: 20, name: 'Chaleur revendue en ville', eff: 'Refroidissement +30 %, facture \u221220 %', cost: 3000000000, fx: { cool: 1.3, bill: 0.8 } },
-    { id: 'cap3', ch: 3, rep: 21, name: 'Ordonnanceur global', eff: 'Capacité de tous les serveurs +35 %', cost: 9000000000, fx: { cap: 1.35 } },
-    { id: 'depth3', ch: 3, rep: 23, name: 'Réseau de partenaires', eff: 'Marché libre 30 % plus profond partout', cost: 30000000000, fx: { depth: 1.3 } },
-    { id: 'bat2', ch: 4, rep: 28, name: 'Batteries à l\u2019état solide', eff: 'Batteries : énergie stockée +60 %', cost: 20000000000, fx: { store: 1.6 } },
-    { id: 'school', ch: 4, rep: 29, name: 'École interne', eff: 'Vos responsables progressent deux fois plus vite', cost: 30000000000, fx: { learn: 2 } },
-    { id: 'pilot', ch: 4, rep: 30, alt: 'flex', doc: 'Métier d\u2019opérateur', name: 'Culture d\u2019équipe', eff: 'Effet des responsables +50 %', cost: 50000000000, fx: { mgr: 1.5 } },
-    { id: 'flex', ch: 4, rep: 30, alt: 'pilot', doc: 'Métier d\u2019opérateur', name: 'Acteur du réseau électrique', eff: 'Récompenses des effacements doublées', cost: 50000000000, fx: { shed: 2 } },
-    { id: 'post3', ch: 4, rep: 31, name: 'Organisation par campus', eff: 'Un troisième poste de responsable sur chaque campus', cost: 80000000000, fx: { posts: 1 } },
-    { id: 'rack5', ch: 4, rep: 32, name: 'Baies sur deux niveaux', eff: '+30 baies par campus', cost: 130000000000, fx: { slots: 30 } },
-    { id: 'con7', ch: 4, rep: 33, name: 'Grands comptes', eff: '1 contrat simultané de plus', cost: 200000000000, fx: { cslots: 1 } },
-    { id: 'cap4', ch: 4, rep: 35, name: 'Compilateur universel', eff: 'Capacité de tous les serveurs +40 %', cost: 350000000000, fx: { cap: 1.4 } },
-    { id: 'hzcp', ch: 5, rep: 44, name: 'Sauvegardes rapprochées', eff: 'Horizon : un point de sauvegarde tous les 10 % au lieu de 20 %', cost: 200000000000, fx: { hzcp: 0.5 } },
-    { id: 'sprint', ch: 5, rep: 45, alt: 'open', doc: 'Face à Ostral', name: 'Foncer', eff: 'Horizon avance 25 % plus vite', cost: 400000000000, fx: { hz: 1.25 } },
-    { id: 'open', ch: 5, rep: 45, alt: 'sprint', doc: 'Face à Ostral', name: 'Science ouverte', eff: 'Chaque contrat pris à Ostral le retarde deux fois plus', cost: 400000000000, fx: { rival: 2 } },
-    { id: 'bat3', ch: 5, rep: 45, name: 'Batteries à fusion froide', eff: 'Batteries quatre fois plus puissantes et plus grandes', cost: 300000000000, fx: { store: 4, brate: 4 } },
-    { id: 'con8', ch: 5, rep: 46, name: 'Diplomatie des données', eff: '1 contrat simultané de plus', cost: 800000000000, fx: { cslots: 1 } },
-    { id: 'rack6', ch: 5, rep: 47, name: 'Salles souterraines', eff: '+30 baies par campus', cost: 1500000000000, fx: { slots: 30 } },
-    { id: 'cap5', ch: 5, rep: 49, name: 'Compilateur Horizon', eff: 'Capacité de tous les serveurs +40 %', cost: 3000000000000, fx: { cap: 1.4 } }
+    { id: 'firm', ch: 1, name: T('Firmware optimisé'), eff: T('Capacité Web +50 %'), cost: 180, fx: { fam: { web: 1.5 } } },
+    { id: 'job', ch: 1, name: T('Planificateur de jobs'), eff: T('Lance un job par seconde'), cost: 350, fx: { job: 1 } },
+    { id: 'aisle', ch: 1, name: T('Allées froides et chaudes'), eff: T('Refroidissement +30 %'), cost: 900, fx: { cool: 1.3 } },
+    { id: 'psu', ch: 1, name: T('Alimentations Titanium'), eff: T('Consommation des serveurs \u221212 %'), cost: 1800, fx: { kw: 0.88 } },
+    { id: 'rack1', ch: 1, name: T('Agrandir la salle'), eff: T('+12 baies'), cost: 3500, fx: { slots: 12 } },
+    { id: 'abinf', ch: 1, name: T('Provisionnement automatique'), eff: T('Maintient seul la marge d\u2019énergie et de froid'), cost: 5000, fx: { abInf: 1 } },
+    { id: 'vol', ch: 2, rep: 4, alt: 'lux', doc: T('Politique commerciale'), name: T('Vendre du volume'), eff: T('Marché libre 30 % plus profond'), cost: 15000, fx: { depth: 1.3 } },
+    { id: 'lux', ch: 2, rep: 4, alt: 'vol', doc: T('Politique commerciale'), name: T('Haut de gamme'), eff: T('Contrats payés 20 % de plus'), cost: 15000, fx: { con: 1.2 } },
+    { id: 'con4', ch: 2, rep: 3, name: T('Service client'), eff: T('1 contrat simultané de plus'), cost: 12000, fx: { cslots: 1 } },
+    { id: 'rack2', ch: 2, rep: 3, name: T('Deuxième salle'), eff: T('+20 baies'), cost: 30000, fx: { slots: 20 } },
+    { id: 'isl1', ch: 2, rep: 4, name: T('Locaux techniques agrandis'), eff: T('+15 emplacements d\u2019énergie et de froid'), cost: 40000, fx: { islots: 15 } },
+    { id: 'virt', ch: 2, rep: 5, name: T('Virtualisation'), eff: T('Capacité de tous les serveurs +25 %'), cost: 80000, fx: { cap: 1.25 } },
+    { id: 'sales', ch: 2, rep: 4, name: T('Force de vente'), eff: T('Deux fois plus de demandes clients, et des contrats à la taille de votre capacité libre'), cost: 100000, fx: { sales: 1 } },
+    { id: 'ppa', ch: 2, rep: 6, name: T('Contrat énergie verte'), eff: T('Facture \u221225 %, réseau 70 % moins carboné'), cost: 150000, fx: { bill: 0.75, green: 0.3 } },
+    { id: 'bulk', ch: 2, rep: 7, name: T('Achats groupés'), eff: T('Équipements \u221212 %'), cost: 220000, fx: { build: 0.88 } },
+    { id: 'absrv', ch: 2, rep: 7, name: T('Autoscaling'), eff: T('Achète et remplace les serveurs courants. La dernière génération reste à la main'), cost: 250000, fx: { abSrv: 1 } },
+    { id: 'eco', ch: 2, rep: 9, alt: 'solid', doc: T('Culture technique'), name: T('Sobriété'), eff: T('Consommation des serveurs \u221218 %'), cost: 700000, fx: { kw: 0.82 } },
+    { id: 'solid', ch: 2, rep: 9, alt: 'eco', doc: T('Culture technique'), name: T('Résilience'), eff: T('Pannes 40 % moins graves'), cost: 700000, fx: { sev: 0.6 } },
+    { id: 'rack3', ch: 2, rep: 9, name: T('Nouvelle aile'), eff: T('+30 baies'), cost: 900000, fx: { slots: 30 } },
+    { id: 'con5', ch: 2, rep: 10, name: T('Direction commerciale'), eff: T('1 contrat simultané de plus'), cost: 1200000, fx: { cslots: 1 } },
+    { id: 'aisle2', ch: 2, rep: 10, name: T('Confinement d\u2019allée'), eff: T('Refroidissement +35 %'), cost: 1500000, fx: { cool: 1.35 } },
+    { id: 'orch', ch: 2, rep: 12, name: T('Orchestrateur'), eff: T('Capacité de tous les serveurs +30 %'), cost: 4000000, fx: { cap: 1.3 } },
+    { id: 'isl2', ch: 2, rep: 12, name: T('Galerie technique'), eff: T('+20 emplacements d\u2019énergie et de froid'), cost: 3000000, fx: { islots: 20 } },
+    { id: 'expert', ch: 2, rep: 13, alt: 'indus', doc: T('Modèle d\u2019équipe'), name: T('Équipes expertes'), eff: T('Maîtrise acquise 75 % plus vite'), cost: 8000000, fx: { xp: 1.75 } },
+    { id: 'indus', ch: 2, rep: 13, alt: 'expert', doc: T('Modèle d\u2019équipe'), name: T('Industrialisation'), eff: T('Équipements \u221220 %'), cost: 8000000, fx: { build: 0.8 } },
+    { id: 'rack4', ch: 2, rep: 15, name: T('Bâtiment B'), eff: T('+40 baies'), cost: 25000000, fx: { slots: 40 } },
+    { id: 'opt', ch: 2, rep: 16, name: T('Interconnexion optique'), eff: T('Capacité de tous les serveurs +40 %'), cost: 50000000, fx: { cap: 1.4 } },
+    { id: 'relay', ch: 3, rep: 14, name: T('Interconnexion des campus'), eff: T('Un contrat à court de capacité est secouru par la capacité libre des autres campus. Débloque le niveau Continuité et les exercices de bascule'), cost: 20000000, fx: { relay: 1 } },
+    { id: 'abgen', ch: 3, rep: 14, name: T('Autoscaling complet'), eff: T('L\u2019autoscaling achète aussi la dernière génération, sur tous les campus'), cost: 60000000, fx: { abGen: 1 } },
+    { id: 'isl3', ch: 3, rep: 15, name: T('Énergie mutualisée'), eff: T('+20 emplacements d\u2019énergie et de froid par campus'), cost: 90000000, fx: { islots: 20 } },
+    { id: 'deep', ch: 3, rep: 16, alt: 'wide', doc: T('Stratégie de réseau'), name: T('Campus spécialisés'), eff: T('Le bonus de vocation passe de 35 à 70 %'), cost: 200000000, fx: { voc: 0.35 } },
+    { id: 'wide', ch: 3, rep: 16, alt: 'deep', doc: T('Stratégie de réseau'), name: T('Présence mondiale'), eff: T('Clients placés sur leur site préféré : +50 % au lieu de +25 %'), cost: 200000000, fx: { pref: 0.25 } },
+    { id: 'con6', ch: 3, rep: 19, name: T('Bureau international'), eff: T('1 contrat simultané de plus'), cost: 1500000000, fx: { cslots: 1 } },
+    { id: 'cool3', ch: 3, rep: 20, name: T('Chaleur revendue en ville'), eff: T('Refroidissement +30 %, facture \u221220 %'), cost: 3000000000, fx: { cool: 1.3, bill: 0.8 } },
+    { id: 'cap3', ch: 3, rep: 21, name: T('Ordonnanceur global'), eff: T('Capacité de tous les serveurs +35 %'), cost: 9000000000, fx: { cap: 1.35 } },
+    { id: 'depth3', ch: 3, rep: 23, name: T('Réseau de partenaires'), eff: T('Marché libre 30 % plus profond partout'), cost: 30000000000, fx: { depth: 1.3 } },
+    { id: 'bat2', ch: 4, rep: 28, name: T('Batteries à l\u2019état solide'), eff: T('Batteries : énergie stockée +60 %'), cost: 20000000000, fx: { store: 1.6 } },
+    { id: 'school', ch: 4, rep: 29, name: T('École interne'), eff: T('Vos responsables progressent deux fois plus vite'), cost: 30000000000, fx: { learn: 2 } },
+    { id: 'pilot', ch: 4, rep: 30, alt: 'flex', doc: T('Métier d\u2019opérateur'), name: T('Culture d\u2019équipe'), eff: T('Effet des responsables +50 %'), cost: 50000000000, fx: { mgr: 1.5 } },
+    { id: 'flex', ch: 4, rep: 30, alt: 'pilot', doc: T('Métier d\u2019opérateur'), name: T('Acteur du réseau électrique'), eff: T('Récompenses des effacements doublées'), cost: 50000000000, fx: { shed: 2 } },
+    { id: 'post3', ch: 4, rep: 31, name: T('Organisation par campus'), eff: T('Un troisième poste de responsable sur chaque campus'), cost: 80000000000, fx: { posts: 1 } },
+    { id: 'rack5', ch: 4, rep: 32, name: T('Baies sur deux niveaux'), eff: T('+30 baies par campus'), cost: 130000000000, fx: { slots: 30 } },
+    { id: 'con7', ch: 4, rep: 33, name: T('Grands comptes'), eff: T('1 contrat simultané de plus'), cost: 200000000000, fx: { cslots: 1 } },
+    { id: 'cap4', ch: 4, rep: 35, name: T('Compilateur universel'), eff: T('Capacité de tous les serveurs +40 %'), cost: 350000000000, fx: { cap: 1.4 } },
+    { id: 'hzcp', ch: 5, rep: 44, name: T('Sauvegardes rapprochées'), eff: T('Horizon : un point de sauvegarde tous les 10 % au lieu de 20 %'), cost: 200000000000, fx: { hzcp: 0.5 } },
+    { id: 'sprint', ch: 5, rep: 45, alt: 'open', doc: T('Face à Ostral'), name: T('Foncer'), eff: T('Horizon avance 25 % plus vite'), cost: 400000000000, fx: { hz: 1.25 } },
+    { id: 'open', ch: 5, rep: 45, alt: 'sprint', doc: T('Face à Ostral'), name: T('Science ouverte'), eff: T('Chaque contrat pris à Ostral le retarde deux fois plus'), cost: 400000000000, fx: { rival: 2 } },
+    { id: 'bat3', ch: 5, rep: 45, name: T('Batteries à fusion froide'), eff: T('Batteries quatre fois plus puissantes et plus grandes'), cost: 300000000000, fx: { store: 4, brate: 4 } },
+    { id: 'con8', ch: 5, rep: 46, name: T('Diplomatie des données'), eff: T('1 contrat simultané de plus'), cost: 800000000000, fx: { cslots: 1 } },
+    { id: 'rack6', ch: 5, rep: 47, name: T('Salles souterraines'), eff: T('+30 baies par campus'), cost: 1500000000000, fx: { slots: 30 } },
+    { id: 'cap5', ch: 5, rep: 49, name: T('Compilateur Horizon'), eff: T('Capacité de tous les serveurs +40 %'), cost: 3000000000000, fx: { cap: 1.4 } }
   ];
   /* Grands chantiers : la fin de chaque chapitre se paie par tranches, et chaque tranche rapporte tout de suite. */
   const WORKS = [
-    { id: 'w1a', ch: 1, name: 'Étude commerciale', eff: 'Contrats payés 15 % de plus', cost: 2500, fx: { con: 1.15 } },
-    { id: 'w1b', ch: 1, name: 'Réservation du terrain', eff: 'Deux jobs automatiques de plus par seconde', cost: 4500, fx: { job: 2 } },
-    { id: 'w1c', ch: 1, name: 'Permis de construire', eff: 'Marché libre 15 % plus profond', cost: 8000, fx: { depth: 1.15 } },
-    { id: 'w2a', ch: 2, rep: 9, name: 'Terrain du deuxième campus', eff: 'Contrats payés 10 % de plus', cost: 25000000, fx: { con: 1.1 } },
-    { id: 'w2b', ch: 2, rep: 11, name: 'Raccordement électrique', eff: 'Facture d\u2019électricité \u221220 %', cost: 75000000, fx: { bill: 0.8 } },
-    { id: 'w2c', ch: 2, rep: 13, name: 'Gros \u0153uvre', eff: 'Marché libre 15 % plus profond', cost: 100000000, fx: { depth: 1.15 } },
-    { id: 'w3a', ch: 3, rep: 19, name: 'Câble sous-marin', eff: 'Marché libre 20 % plus profond partout', cost: 5000000000, fx: { depth: 1.2 } },
-    { id: 'w3b', ch: 3, rep: 22, name: 'Salle de crise', eff: 'Pannes 30 % moins graves', cost: 15000000000, fx: { sev: 0.7 } },
-    { id: 'w3c', ch: 3, rep: 25, name: 'Agences régionales', eff: '1 contrat simultané de plus', cost: 35000000000, fx: { cslots: 1 } },
-    { id: 'w3d', ch: 3, rep: 27, name: 'Centre de pilotage mondial', eff: 'Capacité de tous les serveurs +20 %', cost: 80000000000, fx: { cap: 1.2 } },
-    { id: 'w4a', ch: 4, rep: 31, name: 'Centre de formation', eff: 'Effet des responsables +20 %', cost: 50000000000, fx: { mgr: 1.2 } },
-    { id: 'w4b', ch: 4, rep: 35, name: 'Salle des marchés de l\u2019énergie', eff: 'Facture d\u2019électricité \u221230 %', cost: 150000000000, fx: { bill: 0.7 } },
-    { id: 'w4c', ch: 4, rep: 38, name: 'Siège mondial', eff: 'Contrats payés 20 % de plus', cost: 200000000000, fx: { con: 1.2 } },
-    { id: 'w4d', ch: 4, rep: 41, name: 'Licence d\u2019opérateur mondial', eff: 'Marché libre 30 % plus profond partout', cost: 300000000000, fx: { depth: 1.3 } }
+    { id: 'w1a', ch: 1, name: T('Étude commerciale'), eff: T('Contrats payés 15 % de plus'), cost: 2500, fx: { con: 1.15 } },
+    { id: 'w1b', ch: 1, name: T('Réservation du terrain'), eff: T('Deux jobs automatiques de plus par seconde'), cost: 4500, fx: { job: 2 } },
+    { id: 'w1c', ch: 1, name: T('Permis de construire'), eff: T('Marché libre 15 % plus profond'), cost: 8000, fx: { depth: 1.15 } },
+    { id: 'w2a', ch: 2, rep: 9, name: T('Terrain du deuxième campus'), eff: T('Contrats payés 10 % de plus'), cost: 25000000, fx: { con: 1.1 } },
+    { id: 'w2b', ch: 2, rep: 11, name: T('Raccordement électrique'), eff: T('Facture d\u2019électricité \u221220 %'), cost: 75000000, fx: { bill: 0.8 } },
+    { id: 'w2c', ch: 2, rep: 13, name: T('Gros \u0153uvre'), eff: T('Marché libre 15 % plus profond'), cost: 100000000, fx: { depth: 1.15 } },
+    { id: 'w3a', ch: 3, rep: 19, name: T('Câble sous-marin'), eff: T('Marché libre 20 % plus profond partout'), cost: 5000000000, fx: { depth: 1.2 } },
+    { id: 'w3b', ch: 3, rep: 22, name: T('Salle de crise'), eff: T('Pannes 30 % moins graves'), cost: 15000000000, fx: { sev: 0.7 } },
+    { id: 'w3c', ch: 3, rep: 25, name: T('Agences régionales'), eff: T('1 contrat simultané de plus'), cost: 35000000000, fx: { cslots: 1 } },
+    { id: 'w3d', ch: 3, rep: 27, name: T('Centre de pilotage mondial'), eff: T('Capacité de tous les serveurs +20 %'), cost: 80000000000, fx: { cap: 1.2 } },
+    { id: 'w4a', ch: 4, rep: 31, name: T('Centre de formation'), eff: T('Effet des responsables +20 %'), cost: 50000000000, fx: { mgr: 1.2 } },
+    { id: 'w4b', ch: 4, rep: 35, name: T('Salle des marchés de l\u2019énergie'), eff: T('Facture d\u2019électricité \u221230 %'), cost: 150000000000, fx: { bill: 0.7 } },
+    { id: 'w4c', ch: 4, rep: 38, name: T('Siège mondial'), eff: T('Contrats payés 20 % de plus'), cost: 200000000000, fx: { con: 1.2 } },
+    { id: 'w4d', ch: 4, rep: 41, name: T('Licence d\u2019opérateur mondial'), eff: T('Marché libre 30 % plus profond partout'), cost: 300000000000, fx: { depth: 1.3 } }
   ];
   const resById = {};
   RES.concat(WORKS).forEach(r => { resById[r.id] = r; });
 
   /* Niveaux de service : plus c'est exigeant, mieux c'est payé, et plus une panne coûte cher. */
   const SLA = {
-    std: { name: 'Standard', target: 0.88, pay: 1, pen: 60, rep: 1, loss: 1 },
-    pre: { name: 'Premium', target: 0.95, pay: 1.3, pen: 180, rep: 1.5, loss: 3 },
-    cri: { name: 'Critique', target: 0.985, pay: 1.7, pen: 400, rep: 2.2, loss: 7 },
-    geo: { name: 'Continuité', target: 0.997, pay: 2.2, pen: 600, rep: 2.6, loss: 10 }
+    std: { name: T('Standard'), target: 0.88, pay: 1, pen: 60, rep: 1, loss: 1 },
+    pre: { name: T('Premium'), target: 0.95, pay: 1.3, pen: 180, rep: 1.5, loss: 3 },
+    cri: { name: T('Critique'), target: 0.985, pay: 1.7, pen: 400, rep: 2.2, loss: 7 },
+    geo: { name: T('Continuité'), target: 0.997, pay: 2.2, pen: 600, rep: 2.6, loss: 10 }
   };
   const CLIENTS = {
     web: ['Billetterie Entracte', 'Boutique Mirabelle', 'Presse du Matin', 'Voyages Azimut', 'Radio Tangente'],
@@ -158,12 +159,12 @@
     sci: ['Institut du Climat', 'Labo Protéines', 'Observatoire du Causse', 'Aéro Simulation', 'Sismologie Alpine']
   };
   const INC = {
-    power: { name: 'Panne d\u2019énergie', icon: 'grid', fix: 'Groupes électrogènes' },
-    cool: { name: 'Panne de froid', icon: 'heat', fix: 'Refroidissement d\u2019urgence' },
-    srv: { name: 'Panne de serveurs', icon: 'warn', fix: 'Intervention sur site' },
-    cyber: { name: 'Cyberattaque', icon: 'cyber', fix: 'Isolement et restauration' },
-    drill: { name: 'Exercice de bascule', icon: 'grid', fix: '' },
-    test: { name: 'Test de résilience', icon: 'grid', fix: '' }
+    power: { name: T('Panne d\u2019énergie'), icon: 'grid', fix: T('Groupes électrogènes') },
+    cool: { name: T('Panne de froid'), icon: 'heat', fix: T('Refroidissement d\u2019urgence') },
+    srv: { name: T('Panne de serveurs'), icon: 'warn', fix: T('Intervention sur site') },
+    cyber: { name: T('Cyberattaque'), icon: 'cyber', fix: T('Isolement et restauration') },
+    drill: { name: T('Exercice de bascule'), icon: 'grid', fix: '' },
+    test: { name: T('Test de résilience'), icon: 'grid', fix: '' }
   };
   const REPAIR_T = 12, RISK_PRICE = 0.35, RISK_ODDS = 0.6, GREEN_MIN = 0.8, ECO_MIN = 0.7;
   const KWP = 0.05, UPKEEP = 0.012, BASE_KW = 8, MAX_MAST = 50;
@@ -173,10 +174,10 @@
   const HOUR = 20, EP = 40, PEAK = [18, 21], BAT = { cost: 2e9, rate: 2500000, store: 300000000 }, SHED_REP = 3, POSTS = 2, CANDS = 3, CAND_T = 240, MAX_LVL = 5;
   const CURVE = [[0, 0.5], [5, 0.35], [8, 1.2], [12, 0.8], [15, 0.8], [18, 1.7], [19.5, 2.3], [21, 1.6], [24, 0.5]];
   const ROLES = {
-    tech: { name: 'Responsable technique', short: 'Technique', auto: 'Répare seul, à moitié prix, les pannes qui touchent vos clients', fx: 'pannes moins graves de', k: 2 },
-    sales: { name: 'Responsable commercial', short: 'Commercial', auto: 'Signe seul les contrats que ce campus peut tenir', fx: 'nouveaux contrats payés', k: 1 },
-    energy: { name: 'Responsable énergie', short: 'Énergie', auto: 'Charge, vide et agrandit seul les batteries', fx: 'facture d\u2019électricité réduite de', k: 2 },
-    arch: { name: 'Architecte', short: 'Architecte', auto: 'Optimise la capacité des serveurs du campus', fx: 'capacité', k: 1 }
+    tech: { name: T('Responsable technique'), short: T('Technique'), auto: T('Répare seul, à moitié prix, les pannes qui touchent vos clients'), fx: T('pannes moins graves de'), k: 2 },
+    sales: { name: T('Responsable commercial'), short: T('Commercial'), auto: T('Signe seul les contrats que ce campus peut tenir'), fx: T('nouveaux contrats payés'), k: 1 },
+    energy: { name: T('Responsable énergie'), short: T('Énergie'), auto: T('Charge, vide et agrandit seul les batteries'), fx: T('facture d\u2019électricité réduite de'), k: 2 },
+    arch: { name: T('Architecte'), short: T('Architecte'), auto: T('Optimise la capacité des serveurs du campus'), fx: T('capacité'), k: 1 }
   };
   const PEOPLE = ['Inès Morel', 'Malik Benali', 'Sofia Lindqvist', 'Théo Garnier', 'Aiko Tanaka', 'Noah Tremblay', 'Priya Raman', 'Lucas Ferreira', 'Amina Diallo', 'Erik Solberg', 'Chloé Bertin', 'Wei Lin', 'Carmen Ortega', 'Samuel Roy', 'Nora Haddad', 'Hugo Lemaire'];
   const MOVE_COST = 15000;
@@ -607,53 +608,53 @@
   const works = ch => WORKS.filter(w => w.ch === ch);
   const paid = (s, ch) => [works(ch).filter(w => s.ups[w.id]).length, works(ch).length];
   const OBJ = [
-    { id: 'o1', ch: 1, name: 'Lancer 10 jobs', tip: 'Touchez « Lancer un job » : c\u2019est votre premier revenu.', p: s => [s.clicks, 10], cash: 10 },
-    { id: 'o2', ch: 1, name: 'Installer 5 serveurs', tip: 'Onglet Salle : un serveur vend sa capacité en continu.', p: (s, d) => [d.nsrv, 5], cash: 40 },
-    { id: 'o3', ch: 1, name: 'Alimenter 15 kW à plein rendement', tip: 'Un serveur sans courant ou sans froid ne vend rien. Suivez les deux jauges.', p: (s, d) => [d.eff > 0.999 ? d.kw : 0, 15], cash: 80 },
-    { id: 'o4', ch: 1, name: 'Terminer une recherche', tip: 'Onglet Recherche : des améliorations permanentes.', p: s => [Object.keys(s.ups).length, 1], cash: 150 },
-    { id: 'o5', ch: 1, name: 'Atteindre 60 de capacité Web', tip: 'Au-delà, le marché libre se sature : chaque serveur de plus rapporte moins.', p: (s, d) => [d.cap.web, 60], cash: 300 },
-    { id: 'o6', ch: 1, name: 'Honorer 2 contrats', tip: 'Onglet Contrats : un contrat paie mieux que le marché, tant que vous tenez la capacité.', p: s => [s.st.honored, 2], cash: 800 },
-    { id: 'o7', ch: 1, name: 'Traverser 2 pannes', tip: 'Une réserve d\u2019énergie et de froid absorbe les pannes. Sinon, à vous de décider.', p: s => [s.st.handled, 2], cash: 2000 },
-    { id: 'o8', ch: 1, name: 'Financer un vrai campus', tip: 'Trois tranches, 15 k € en tout. Chacune donne un avantage immédiat.', p: s => paid(s, 1), cash: 0, gate: true },
-    { id: 'c1', ch: 2, name: 'Servir 2 types de charge', tip: 'Chaque serveur a sa spécialité. Diversifier évite de saturer un seul marché.', p: (s, d) => [fams(d), 2], cash: 3000 },
-    { id: 'c2', ch: 2, name: 'Honorer 5 contrats sur le campus', tip: 'Chaque contrat honoré augmente la réputation, qui agrandit le marché.', p: s => [s.st.honored - (s.h0 || 0), 5], cash: 15000 },
-    { id: 'c6', ch: 2, name: 'Atteindre le niveau de maîtrise 20', tip: 'Un modèle utilisé progresse. Au niveau 20, vous choisissez sa spécialité.', p: s => [bestMast(s), 20], cash: 20000 },
-    { id: 'c3', ch: 2, name: 'Absorber 2 pannes sans coupure', tip: 'Gardez une réserve d\u2019énergie et de froid : c\u2019est la redondance.', p: s => [s.st.absorbed - (s.a0 || 0), 2], cash: 40000 },
-    { id: 'c4', ch: 2, name: 'Réputation 6', tip: 'Les nouvelles générations de serveurs se débloquent avec la réputation.', p: s => [repLevel(s), 6], cash: 100000 },
-    { id: 'c5', ch: 2, name: 'Honorer un contrat critique', tip: 'Presque aucune interruption tolérée. Prévoyez la redondance d\u2019abord.', p: s => [s.st.crit, 1], cash: 250000 },
-    { id: 'c7', ch: 2, name: 'Tenir 5 minutes à 80 % décarboné', tip: 'Le label améliore les prix et attire des clients exigeants.', p: s => [s.st.green, 300], cash: 1e6, time: true },
-    { id: 'c8', ch: 2, name: 'Servir les 4 types de charge, réputation 11', tip: 'Un portefeuille complet pour devenir incontournable.', p: (s, d) => [Math.min(fams(d) / 4, repLevel(s) / 11) * 11, 11], cash: 1e7 },
-    { id: 'c9', ch: 2, name: 'Absorber 15 pannes sans coupure', tip: 'Un test de résilience réussi compte aussi.', p: s => [s.st.absorbed, 15], cash: 4e7 },
-    { id: 'c10', ch: 2, name: 'Financer un deuxième campus', tip: 'Trois tranches de travaux et la réputation ' + FINAL.rep + '. Le chapitre 3 commence ensuite.', p: s => [paid(s, 2)[0] + (repLevel(s) >= FINAL.rep ? 1 : 0), 4], cash: 0, gate: true },
-    { id: 'd1', ch: 3, name: 'Donner une vocation à chaque campus', tip: 'Une vocation augmente de 35 % la capacité d\u2019un métier sur ce campus. Le choix est définitif.', p: s => [camp(s, c => c.voc ? 1 : 0), camps(s)], cash: 2e7 },
-    { id: 'd2', ch: 3, name: 'Relier vos campus', tip: 'Recherche « Interconnexion des campus » : la capacité libre de l\u2019un secourt les contrats de l\u2019autre.', p: s => [s.ups.relay ? 1 : 0, 1], cash: 4e7 },
-    { id: 'd3', ch: 3, name: 'Honorer 2 contrats sur chaque campus', tip: 'Placez chaque client sur le campus qui a la capacité, ou sur celui qu\u2019il préfère.', p: s => [camp(s, c => Math.min(2, c.chon)), 2 * camps(s)], cash: 1e8 },
-    { id: 'd4', ch: 3, name: 'Réussir un exercice de bascule', tip: 'Coupez un campus exprès : les autres doivent tenir ses contrats pendant 25 secondes.', p: s => [s.st.drills, 1], cash: 2e8 },
-    { id: 'd5', ch: 3, name: 'Honorer 3 contrats Continuité', tip: 'Le niveau le mieux payé. Il exige une capacité de secours sur un autre campus.', p: s => [s.st.geo, 3], cash: 4e8 },
-    { id: 'd6', ch: 3, name: 'Ouvrir un troisième campus', tip: 'Réputation ' + CAMP_REP + ' et 2 Md €, depuis l\u2019onglet Ensemble.', p: s => [camps(s), 3], cash: 3e8 },
-    { id: 'd7', ch: 3, name: 'Exercice de bascule réussi sur les 3 campus', tip: 'Chaque campus doit pouvoir s\u2019arrêter sans qu\u2019aucun client ne le remarque.', p: s => [camp(s, c => c.dr > 0 ? 1 : 0), 3], cash: 3e9 },
-    { id: 'd8', ch: 3, name: 'Honorer 20 contrats Continuité', tip: 'Équilibrez la capacité libre entre les campus, métier par métier.', p: s => [s.st.geo, 20], cash: 8e9 },
-    { id: 'd10', ch: 3, name: 'Tenir 10 minutes avec tout le réseau à 80 % décarboné', tip: 'Chaque campus doit atteindre 80 %. Le détail se lit en touchant la jauge Énergie.', p: s => [s.st.greenNet, 600], cash: 2e10, time: true },
-    { id: 'd9', ch: 3, name: 'Bâtir le centre de pilotage mondial', tip: 'Quatre tranches de travaux et la réputation ' + FINAL3.rep + '. Le chapitre 4 commence ensuite.', p: s => [paid(s, 3)[0] + (repLevel(s) >= FINAL3.rep ? 1 : 0), 5], cash: 0, gate: true },
-    { id: 'e1', ch: 4, name: 'Recruter un responsable', tip: 'Il agit seul sur son campus. Onglet Équipe.', p: s => [s.team.length, 1], cash: 1e10 },
-    { id: 'e2', ch: 4, name: 'Installer une batterie sur chaque campus', tip: 'Chargez-la la nuit, quand l\u2019électricité est peu chère. Videz-la à la pointe du soir.', p: s => [camp(s, c => c.bat > 0 ? 1 : 0), camps(s)], cash: 2e10 },
-    { id: 'e3', ch: 4, name: 'Réussir un effacement', tip: 'De 18 h à 21 h, heure du campus, la batterie doit couvrir 80 % de la consommation.', p: s => [s.st.shed, 1], cash: 4e10 },
-    { id: 'e5', ch: 4, name: 'Honorer 30 contrats en tant qu\u2019opérateur', tip: 'Un responsable commercial peut les signer pour vous.', p: s => [s.st.honored - (s.h4 || 0), 30], cash: 4e10 },
-    { id: 'e6', ch: 4, name: 'Réussir 5 effacements d\u2019affilée', tip: 'Un seul raté remet la série à zéro. Vérifiez la batterie de chaque campus.', p: s => [s.st.streak, 5], cash: 6e10 },
-    { id: 'e4', ch: 4, name: 'Réunir les quatre métiers de responsable', tip: 'Technique, commercial, énergie, architecte. De nouveaux candidats se présentent régulièrement.', p: s => [new Set(s.team.map(t => t.role)).size, 4], cash: 4e10 },
-    { id: 'e7', ch: 4, name: 'Former un responsable au niveau 5', tip: 'Un responsable en poste progresse avec le temps.', p: s => [s.st.trained ? 5 : Math.max(0, ...s.team.map(t => t.lvl)), 5], cash: 8e10 },
-    { id: 'e8', ch: 4, name: 'Réussir 15 effacements', tip: 'Agrandissez les batteries quand vos serveurs consomment plus.', p: s => [s.st.shed, 15], cash: 1e11 },
-    { id: 'e9', ch: 4, name: 'Obtenir la licence d\u2019opérateur mondial', tip: 'Quatre tranches de travaux et la réputation ' + FINAL4.rep + '. Le chapitre 5 commence ensuite.', p: s => [paid(s, 4)[0] + (repLevel(s) >= FINAL4.rep ? 1 : 0), 5], cash: 0, gate: true },
-    { id: 'h1', ch: 5, name: 'Lancer la première phase d\u2019Horizon', tip: 'Carte Horizon, sur Ensemble. La part de capacité que vous lui réservez fait avancer le calcul.', p: s => [s.hz.on || s.hz.ph ? 1 : 0, 1], cash: 2e11 },
-    { id: 'h2', ch: 5, name: 'Terminer la phase Collecte', tip: 'Elle demande surtout du stockage. Une panne non absorbée ramène au dernier point de sauvegarde.', p: s => [Math.min(1, s.hz.ph), 1], cash: 5e11 },
-    { id: 'h3', ch: 5, name: 'Prendre 3 contrats à Ostral', tip: 'Onglet Contrats : les demandes marquées « Ostral ». Chacune le retarde.', p: s => [s.hz.take, 3], cash: 1e12 },
-    { id: 'h4', ch: 5, name: 'Terminer trois phases', tip: 'Chaque phase demande d\u2019autres métiers. Adaptez vos salles avant qu\u2019elle commence.', p: s => [Math.min(3, s.hz.ph), 3], cash: 3e12 },
-    { id: 'h5', ch: 5, name: 'Terminer les cinq phases', tip: 'La dernière demande les quatre métiers à la fois.', p: s => [Math.min(5, s.hz.ph), 5], cash: 5e12 },
-    { id: 'h6', ch: 5, name: 'Réussir l\u2019assemblage final', tip: 'Deux minutes, une panne sur chaque campus. Votre réserve d\u2019énergie et de froid doit tout absorber.', p: s => [s.hz.ok ? 1 : 0, 1], cash: 0, gate: true }
+    { id: 'o1', ch: 1, name: T('Lancer 10 jobs'), tip: T('Touchez « Lancer un job » : c\u2019est votre premier revenu.'), p: s => [s.clicks, 10], cash: 10 },
+    { id: 'o2', ch: 1, name: T('Installer 5 serveurs'), tip: T('Onglet Salle : un serveur vend sa capacité en continu.'), p: (s, d) => [d.nsrv, 5], cash: 40 },
+    { id: 'o3', ch: 1, name: T('Alimenter 15 kW à plein rendement'), tip: T('Un serveur sans courant ou sans froid ne vend rien. Suivez les deux jauges.'), p: (s, d) => [d.eff > 0.999 ? d.kw : 0, 15], cash: 80 },
+    { id: 'o4', ch: 1, name: T('Terminer une recherche'), tip: T('Onglet Recherche : des améliorations permanentes.'), p: s => [Object.keys(s.ups).length, 1], cash: 150 },
+    { id: 'o5', ch: 1, name: T('Atteindre 60 de capacité Web'), tip: T('Au-delà, le marché libre se sature : chaque serveur de plus rapporte moins.'), p: (s, d) => [d.cap.web, 60], cash: 300 },
+    { id: 'o6', ch: 1, name: T('Honorer 2 contrats'), tip: T('Onglet Contrats : un contrat paie mieux que le marché, tant que vous tenez la capacité.'), p: s => [s.st.honored, 2], cash: 800 },
+    { id: 'o7', ch: 1, name: T('Traverser 2 pannes'), tip: T('Une réserve d\u2019énergie et de froid absorbe les pannes. Sinon, à vous de décider.'), p: s => [s.st.handled, 2], cash: 2000 },
+    { id: 'o8', ch: 1, name: T('Financer un vrai campus'), tip: T('Trois tranches, 15 k € en tout. Chacune donne un avantage immédiat.'), p: s => paid(s, 1), cash: 0, gate: true },
+    { id: 'c1', ch: 2, name: T('Servir 2 types de charge'), tip: T('Chaque serveur a sa spécialité. Diversifier évite de saturer un seul marché.'), p: (s, d) => [fams(d), 2], cash: 3000 },
+    { id: 'c2', ch: 2, name: T('Honorer 5 contrats sur le campus'), tip: T('Chaque contrat honoré augmente la réputation, qui agrandit le marché.'), p: s => [s.st.honored - (s.h0 || 0), 5], cash: 15000 },
+    { id: 'c6', ch: 2, name: T('Atteindre le niveau de maîtrise 20'), tip: T('Un modèle utilisé progresse. Au niveau 20, vous choisissez sa spécialité.'), p: s => [bestMast(s), 20], cash: 20000 },
+    { id: 'c3', ch: 2, name: T('Absorber 2 pannes sans coupure'), tip: T('Gardez une réserve d\u2019énergie et de froid : c\u2019est la redondance.'), p: s => [s.st.absorbed - (s.a0 || 0), 2], cash: 40000 },
+    { id: 'c4', ch: 2, name: T('Réputation 6'), tip: T('Les nouvelles générations de serveurs se débloquent avec la réputation.'), p: s => [repLevel(s), 6], cash: 100000 },
+    { id: 'c5', ch: 2, name: T('Honorer un contrat critique'), tip: T('Presque aucune interruption tolérée. Prévoyez la redondance d\u2019abord.'), p: s => [s.st.crit, 1], cash: 250000 },
+    { id: 'c7', ch: 2, name: T('Tenir 5 minutes à 80 % décarboné'), tip: T('Le label améliore les prix et attire des clients exigeants.'), p: s => [s.st.green, 300], cash: 1e6, time: true },
+    { id: 'c8', ch: 2, name: T('Servir les 4 types de charge, réputation 11'), tip: T('Un portefeuille complet pour devenir incontournable.'), p: (s, d) => [Math.min(fams(d) / 4, repLevel(s) / 11) * 11, 11], cash: 1e7 },
+    { id: 'c9', ch: 2, name: T('Absorber 15 pannes sans coupure'), tip: T('Un test de résilience réussi compte aussi.'), p: s => [s.st.absorbed, 15], cash: 4e7 },
+    { id: 'c10', ch: 2, name: T('Financer un deuxième campus'), tip: T('Trois tranches de travaux et la réputation ') + FINAL.rep + T('. Le chapitre 3 commence ensuite.'), p: s => [paid(s, 2)[0] + (repLevel(s) >= FINAL.rep ? 1 : 0), 4], cash: 0, gate: true },
+    { id: 'd1', ch: 3, name: T('Donner une vocation à chaque campus'), tip: T('Une vocation augmente de 35 % la capacité d\u2019un métier sur ce campus. Le choix est définitif.'), p: s => [camp(s, c => c.voc ? 1 : 0), camps(s)], cash: 2e7 },
+    { id: 'd2', ch: 3, name: T('Relier vos campus'), tip: T('Recherche « Interconnexion des campus » : la capacité libre de l\u2019un secourt les contrats de l\u2019autre.'), p: s => [s.ups.relay ? 1 : 0, 1], cash: 4e7 },
+    { id: 'd3', ch: 3, name: T('Honorer 2 contrats sur chaque campus'), tip: T('Placez chaque client sur le campus qui a la capacité, ou sur celui qu\u2019il préfère.'), p: s => [camp(s, c => Math.min(2, c.chon)), 2 * camps(s)], cash: 1e8 },
+    { id: 'd4', ch: 3, name: T('Réussir un exercice de bascule'), tip: T('Coupez un campus exprès : les autres doivent tenir ses contrats pendant 25 secondes.'), p: s => [s.st.drills, 1], cash: 2e8 },
+    { id: 'd5', ch: 3, name: T('Honorer 3 contrats Continuité'), tip: T('Le niveau le mieux payé. Il exige une capacité de secours sur un autre campus.'), p: s => [s.st.geo, 3], cash: 4e8 },
+    { id: 'd6', ch: 3, name: T('Ouvrir un troisième campus'), tip: T('Réputation ') + CAMP_REP + T(' et 2 Md €, depuis l\u2019onglet Ensemble.'), p: s => [camps(s), 3], cash: 3e8 },
+    { id: 'd7', ch: 3, name: T('Exercice de bascule réussi sur les 3 campus'), tip: T('Chaque campus doit pouvoir s\u2019arrêter sans qu\u2019aucun client ne le remarque.'), p: s => [camp(s, c => c.dr > 0 ? 1 : 0), 3], cash: 3e9 },
+    { id: 'd8', ch: 3, name: T('Honorer 20 contrats Continuité'), tip: T('Équilibrez la capacité libre entre les campus, métier par métier.'), p: s => [s.st.geo, 20], cash: 8e9 },
+    { id: 'd10', ch: 3, name: T('Tenir 10 minutes avec tout le réseau à 80 % décarboné'), tip: T('Chaque campus doit atteindre 80 %. Le détail se lit en touchant la jauge Énergie.'), p: s => [s.st.greenNet, 600], cash: 2e10, time: true },
+    { id: 'd9', ch: 3, name: T('Bâtir le centre de pilotage mondial'), tip: T('Quatre tranches de travaux et la réputation ') + FINAL3.rep + T('. Le chapitre 4 commence ensuite.'), p: s => [paid(s, 3)[0] + (repLevel(s) >= FINAL3.rep ? 1 : 0), 5], cash: 0, gate: true },
+    { id: 'e1', ch: 4, name: T('Recruter un responsable'), tip: T('Il agit seul sur son campus. Onglet Équipe.'), p: s => [s.team.length, 1], cash: 1e10 },
+    { id: 'e2', ch: 4, name: T('Installer une batterie sur chaque campus'), tip: T('Chargez-la la nuit, quand l\u2019électricité est peu chère. Videz-la à la pointe du soir.'), p: s => [camp(s, c => c.bat > 0 ? 1 : 0), camps(s)], cash: 2e10 },
+    { id: 'e3', ch: 4, name: T('Réussir un effacement'), tip: T('De 18 h à 21 h, heure du campus, la batterie doit couvrir 80 % de la consommation.'), p: s => [s.st.shed, 1], cash: 4e10 },
+    { id: 'e5', ch: 4, name: T('Honorer 30 contrats en tant qu\u2019opérateur'), tip: T('Un responsable commercial peut les signer pour vous.'), p: s => [s.st.honored - (s.h4 || 0), 30], cash: 4e10 },
+    { id: 'e6', ch: 4, name: T('Réussir 5 effacements d\u2019affilée'), tip: T('Un seul raté remet la série à zéro. Vérifiez la batterie de chaque campus.'), p: s => [s.st.streak, 5], cash: 6e10 },
+    { id: 'e4', ch: 4, name: T('Réunir les quatre métiers de responsable'), tip: T('Technique, commercial, énergie, architecte. De nouveaux candidats se présentent régulièrement.'), p: s => [new Set(s.team.map(t => t.role)).size, 4], cash: 4e10 },
+    { id: 'e7', ch: 4, name: T('Former un responsable au niveau 5'), tip: T('Un responsable en poste progresse avec le temps.'), p: s => [s.st.trained ? 5 : Math.max(0, ...s.team.map(t => t.lvl)), 5], cash: 8e10 },
+    { id: 'e8', ch: 4, name: T('Réussir 15 effacements'), tip: T('Agrandissez les batteries quand vos serveurs consomment plus.'), p: s => [s.st.shed, 15], cash: 1e11 },
+    { id: 'e9', ch: 4, name: T('Obtenir la licence d\u2019opérateur mondial'), tip: T('Quatre tranches de travaux et la réputation ') + FINAL4.rep + T('. Le chapitre 5 commence ensuite.'), p: s => [paid(s, 4)[0] + (repLevel(s) >= FINAL4.rep ? 1 : 0), 5], cash: 0, gate: true },
+    { id: 'h1', ch: 5, name: T('Lancer la première phase d\u2019Horizon'), tip: T('Carte Horizon, sur Ensemble. La part de capacité que vous lui réservez fait avancer le calcul.'), p: s => [s.hz.on || s.hz.ph ? 1 : 0, 1], cash: 2e11 },
+    { id: 'h2', ch: 5, name: T('Terminer la phase Collecte'), tip: T('Elle demande surtout du stockage. Une panne non absorbée ramène au dernier point de sauvegarde.'), p: s => [Math.min(1, s.hz.ph), 1], cash: 5e11 },
+    { id: 'h3', ch: 5, name: T('Prendre 3 contrats à Ostral'), tip: T('Onglet Contrats : les demandes marquées « Ostral ». Chacune le retarde.'), p: s => [s.hz.take, 3], cash: 1e12 },
+    { id: 'h4', ch: 5, name: T('Terminer trois phases'), tip: T('Chaque phase demande d\u2019autres métiers. Adaptez vos salles avant qu\u2019elle commence.'), p: s => [Math.min(3, s.hz.ph), 3], cash: 3e12 },
+    { id: 'h5', ch: 5, name: T('Terminer les cinq phases'), tip: T('La dernière demande les quatre métiers à la fois.'), p: s => [Math.min(5, s.hz.ph), 5], cash: 5e12 },
+    { id: 'h6', ch: 5, name: T('Réussir l\u2019assemblage final'), tip: T('Deux minutes, une panne sur chaque campus. Votre réserve d\u2019énergie et de froid doit tout absorber.'), p: s => [s.hz.ok ? 1 : 0, 1], cash: 0, gate: true }
   ];
   const CHAPTERS = [
-    { n: 1, name: 'La salle', desc: 'Apprendre le métier.' }, { n: 2, name: 'Les clients', desc: 'Quatre métiers, des contrats, une réputation.' },
-    { n: 3, name: 'Le réseau', desc: 'Plusieurs campus actifs en même temps.' }, { n: 4, name: 'L\u2019opérateur', desc: 'Énergie jour et nuit, batteries, équipes.' }, { n: 5, name: 'Horizon', desc: 'Le calcul du siècle, face à un rival.' }
+    { n: 1, name: T('La salle'), desc: T('Apprendre le métier.') }, { n: 2, name: T('Les clients'), desc: T('Quatre métiers, des contrats, une réputation.') },
+    { n: 3, name: T('Le réseau'), desc: T('Plusieurs campus actifs en même temps.') }, { n: 4, name: T('L\u2019opérateur'), desc: T('Énergie jour et nuit, batteries, équipes.') }, { n: 5, name: T('Horizon'), desc: T('Le calcul du siècle, face à un rival.') }
   ];
   function current(s) { return OBJ.find(o => o.ch === s.ch && !s.obj[o.id]) || null; }
   // Un chantier s'ouvre avec sa réputation ; au chapitre 1, dès que les contrats sont connus
@@ -776,13 +777,13 @@
   }
   /* ---------- Chapitre 5 : Horizon, le calcul du siècle, et Ostral, le rival ---------- */
   const HZ = [
-    { name: 'Collecte', mix: { sto: 0.7, web: 0.3 }, k: 0.3, desc: 'Rassembler les données du monde entier.' },
-    { name: 'Tri', mix: { ia: 0.5, sto: 0.5 }, k: 0.9, desc: 'Écarter le bruit, garder l\u2019utile.' },
-    { name: 'Apprentissage', mix: { ia: 0.7, web: 0.3 }, k: 1.5, desc: 'Entraîner le modèle sur tous les campus.' },
-    { name: 'Simulation', mix: { sci: 0.7, ia: 0.3 }, k: 2.4, desc: 'Vérifier chaque hypothèse par le calcul.' },
-    { name: 'Synthèse', mix: { web: 0.25, sto: 0.25, ia: 0.25, sci: 0.25 }, k: 3.8, desc: 'Réunir tous les résultats.' }
+    { name: T('Collecte'), mix: { sto: 0.7, web: 0.3 }, k: 0.3, desc: T('Rassembler les données du monde entier.') },
+    { name: T('Tri'), mix: { ia: 0.5, sto: 0.5 }, k: 0.9, desc: T('Écarter le bruit, garder l\u2019utile.') },
+    { name: T('Apprentissage'), mix: { ia: 0.7, web: 0.3 }, k: 1.5, desc: T('Entraîner le modèle sur tous les campus.') },
+    { name: T('Simulation'), mix: { sci: 0.7, ia: 0.3 }, k: 2.4, desc: T('Vérifier chaque hypothèse par le calcul.') },
+    { name: T('Synthèse'), mix: { web: 0.25, sto: 0.25, ia: 0.25, sci: 0.25 }, k: 3.8, desc: T('Réunir tous les résultats.') }
   ];
-  const HZ_T = 600, HZ_PAY = 0.35, HZ_CP = 0.2, RIVAL = { name: 'Ostral', t: 1400, take: 0.035, lose: 0.045, camp: 180, wait: 420, gap: 0.6, rush: 1.35 }, FIN = { t: 120, sev: 0.4, each: 25, hurt: 3 };
+  const HZ_T = 600, HZ_PAY = 0.35, HZ_CP = 0.2, RIVAL = { name: T('Ostral'), t: 1400, take: 0.035, lose: 0.045, camp: 180, wait: 420, gap: 0.6, rush: 1.35 }, FIN = { t: 120, sev: 0.4, each: 25, hurt: 3 };
   const newHz = V => ({ T: HZ_T, ph: 0, on: false, w: {}, share: 0.5, V, riv: 0, won: 0, back: 0, take: 0, slow: 0, slowIn: 0, fin: null, finIn: 0, ok: false });
   const hzLive = s => s.ch === 5 && !!s.hz && !s.done;
   // travail total demandé à un métier par une phase, en unités
@@ -851,20 +852,20 @@
   }
 
   const ACH = [
-    ['a1', 'Doigts de fée', 'Lancer 50 jobs', s => s.clicks >= 50], ['a2', 'Sans une coupure', 'Absorber une panne', s => s.st.absorbed >= 1],
-    ['a3', 'Double alimentation', 'Absorber 10 pannes', s => s.st.absorbed >= 10], ['a4', 'Parole tenue', 'Honorer 10 contrats', s => s.st.honored >= 10],
-    ['a5', 'Partenaire de confiance', 'Honorer 50 contrats', s => s.st.honored >= 50], ['a6', 'Zéro défaut', 'Honorer 5 contrats critiques', s => s.st.crit >= 5],
-    ['a7', 'Quadrathlon', 'Servir les 4 types de charge', (s, d) => fams(d) === 4], ['a8', 'Électron vert', 'Obtenir le label bas carbone', (s, d) => s.ch > 1 && d.label],
-    ['a9', 'Ceinture de réserve', 'Marge de 80 % en énergie et en froid, avec 1 MW', (s, d) => d.kw >= 1000 && d.mp >= 0.8 && d.mc >= 0.8], ['a10', 'Artisan', 'Maîtrise 20', s => bestMast(s) >= 20],
-    ['a11', 'Maître d\u2019œuvre', 'Maîtrise 50', s => bestMast(s) >= 50], ['a12', 'Millionnaire', 'Gagner 1 M €', s => s.earned >= 1e6],
-    ['a13', 'Milliardaire', 'Gagner 1 Md €', s => s.earned >= 1e9], ['a14', 'Dixième étage', 'Réputation 10', s => repLevel(s) >= 10],
-    ['a15', 'Doctrine complète', 'Trancher les trois choix de doctrine', s => ['vol', 'lux'].some(x => s.ups[x]) && ['eco', 'solid'].some(x => s.ups[x]) && ['expert', 'indus'].some(x => s.ups[x])], ['a16', 'Effet domino', 'Subir une panne en cascade', s => s.st.cascades >= 1],
-    ['a17', 'Deux pavillons', 'Ouvrir un deuxième campus', s => camps(s) >= 2], ['a18', 'Sans filet', 'Réussir 5 exercices de bascule', s => s.st.drills >= 5],
-    ['a19', 'Main tendue', 'Un campus en panne secouru par un autre', s => s.st.relayed >= 1], ['a20', 'Toujours ouvert', 'Honorer 10 contrats Continuité', s => s.st.geo >= 10],
-    ['a21', 'Heures creuses', 'Réussir un effacement', s => s.st.shed >= 1], ['a22', 'Dream team', 'Trois responsables 3 étoiles', s => s.team.filter(t => t.star === 3).length >= 3],
-    ['a23', 'Horloger', '10 effacements d\u2019affilée', s => s.st.streak >= 10], ['a24', 'Vingtaine', 'Réussir 20 effacements', s => s.st.shed >= 20],
-    ['a25', 'Le calcul du siècle', 'Achever Horizon', s => !!(s.done && s.done.medal)], ['a26', 'Pied de nez', 'Prendre 10 contrats à Ostral', s => !!s.hz && s.hz.take >= 10],
-    ['a27', 'Toujours devant', 'Gagner les cinq phases d\u2019Horizon', s => !!s.hz && s.hz.won >= 5], ['a28', 'D\u2019une traite', 'Achever Horizon sans jamais reculer', s => !!(s.done && s.done.medal && s.done.back === 0)]
+    ['a1', T('Doigts de fée'), T('Lancer 50 jobs'), s => s.clicks >= 50], ['a2', T('Sans une coupure'), T('Absorber une panne'), s => s.st.absorbed >= 1],
+    ['a3', T('Double alimentation'), T('Absorber 10 pannes'), s => s.st.absorbed >= 10], ['a4', T('Parole tenue'), T('Honorer 10 contrats'), s => s.st.honored >= 10],
+    ['a5', T('Partenaire de confiance'), T('Honorer 50 contrats'), s => s.st.honored >= 50], ['a6', T('Zéro défaut'), T('Honorer 5 contrats critiques'), s => s.st.crit >= 5],
+    ['a7', T('Quadrathlon'), T('Servir les 4 types de charge'), (s, d) => fams(d) === 4], ['a8', T('Électron vert'), T('Obtenir le label bas carbone'), (s, d) => s.ch > 1 && d.label],
+    ['a9', T('Ceinture de réserve'), T('Marge de 80 % en énergie et en froid, avec 1 MW'), (s, d) => d.kw >= 1000 && d.mp >= 0.8 && d.mc >= 0.8], ['a10', T('Artisan'), T('Maîtrise 20'), s => bestMast(s) >= 20],
+    ['a11', T('Maître d\u2019œuvre'), T('Maîtrise 50'), s => bestMast(s) >= 50], ['a12', T('Millionnaire'), T('Gagner 1 M €'), s => s.earned >= 1e6],
+    ['a13', T('Milliardaire'), T('Gagner 1 Md €'), s => s.earned >= 1e9], ['a14', T('Dixième étage'), T('Réputation 10'), s => repLevel(s) >= 10],
+    ['a15', T('Doctrine complète'), T('Trancher les trois choix de doctrine'), s => ['vol', 'lux'].some(x => s.ups[x]) && ['eco', 'solid'].some(x => s.ups[x]) && ['expert', 'indus'].some(x => s.ups[x])], ['a16', T('Effet domino'), T('Subir une panne en cascade'), s => s.st.cascades >= 1],
+    ['a17', T('Deux pavillons'), T('Ouvrir un deuxième campus'), s => camps(s) >= 2], ['a18', T('Sans filet'), T('Réussir 5 exercices de bascule'), s => s.st.drills >= 5],
+    ['a19', T('Main tendue'), T('Un campus en panne secouru par un autre'), s => s.st.relayed >= 1], ['a20', T('Toujours ouvert'), T('Honorer 10 contrats Continuité'), s => s.st.geo >= 10],
+    ['a21', T('Heures creuses'), T('Réussir un effacement'), s => s.st.shed >= 1], ['a22', T('Dream team'), T('Trois responsables 3 étoiles'), s => s.team.filter(t => t.star === 3).length >= 3],
+    ['a23', T('Horloger'), T('10 effacements d\u2019affilée'), s => s.st.streak >= 10], ['a24', T('Vingtaine'), T('Réussir 20 effacements'), s => s.st.shed >= 20],
+    ['a25', T('Le calcul du siècle'), T('Achever Horizon'), s => !!(s.done && s.done.medal)], ['a26', T('Pied de nez'), T('Prendre 10 contrats à Ostral'), s => !!s.hz && s.hz.take >= 10],
+    ['a27', T('Toujours devant'), T('Gagner les cinq phases d\u2019Horizon'), s => !!s.hz && s.hz.won >= 5], ['a28', T('D\u2019une traite'), T('Achever Horizon sans jamais reculer'), s => !!(s.done && s.done.medal && s.done.back === 0)]
   ].map(a => ({ id: a[0], name: a[1], desc: a[2], test: a[3] }));
 
   /* ---------- Boucle ---------- */
@@ -929,24 +930,24 @@
       const av = INFRA.filter(b => b.g === g && unlocked(s, b, d.L));
       let b = null, bs = Infinity, sw = false;
       for (const x of av) { const r = room(s, x, d) > 0, w = r ? null : swapInfo(s, x.id, d), c = r ? cost(s, x, 1, d.m) : w ? w.cost : Infinity, q = c / x.kw; if (c < Infinity && (c <= s.cash ? q : q * 50) < bs) { bs = c <= s.cash ? q : q * 50; b = x; sw = !r; } }
-      return b ? { act: sw ? 'swap' : 'buy', id: b.id, label: (sw ? 'Remplacer par ' : 'Acheter ') + b.name, cost: sw ? swapInfo(s, b.id, d).cost : cost(s, b, 1, d.m) } : { act: 'tab', id: 'rech', label: 'Agrandir les locaux techniques' };
+      return b ? { act: sw ? 'swap' : 'buy', id: b.id, label: (sw ? T('Remplacer par ') : T('Acheter ')) + b.name, cost: sw ? swapInfo(s, b.id, d).cost : cost(s, b, 1, d.m) } : { act: 'tab', id: 'rech', label: T('Agrandir les locaux techniques') };
     };
-    if (!d.nsrv) return { k: 'start', lvl: 'info', title: 'Aucun serveur', text: 'Lancez des jobs, puis achetez votre premier serveur.', tip: { act: 'buy', id: 'web1', label: 'Acheter Serveur 1U', cost: cost(s, byId.web1, 1, d.m) } };
+    if (!d.nsrv) return { k: 'start', lvl: 'info', title: T('Aucun serveur'), text: T('Lancez des jobs, puis achetez votre premier serveur.'), tip: { act: 'buy', id: 'web1', label: T('Acheter Serveur 1U'), cost: cost(s, byId.web1, 1, d.m) } };
     if (!inc && d.eff < 0.999) {
       const g = d.supply <= d.cool ? 'power' : 'cool';
-      return { k: g, lvl: 'bad', title: g === 'power' ? 'Pas assez d\u2019énergie' : 'Pas assez de froid', text: 'Vos serveurs tournent à ' + Math.floor(d.eff * 100) + ' %.', tip: infraTip(g) };
+      return { k: g, lvl: 'bad', title: g === 'power' ? T('Pas assez d\u2019énergie') : T('Pas assez de froid'), text: T('Vos serveurs tournent à ') + Math.floor(d.eff * 100) + ' %.', tip: infraTip(g) };
     }
     const bad = s.con.find(c => d.ratio[c.id] < 0.999);
     if (bad && !inc) {
-      if (bad.eco && d.green < ECO_MIN) return { k: 'eco', lvl: 'bad', title: bad.client + ' exige 70 % décarboné', text: 'Votre électricité est à ' + Math.floor(d.green * 100) + ' %.', tip: { act: 'tab', id: 'infra', label: 'Voir l\u2019énergie' } };
+      if (bad.eco && d.green < ECO_MIN) return { k: 'eco', lvl: 'bad', title: bad.client + T(' exige 70 % décarboné'), text: T('Votre électricité est à ') + Math.floor(d.green * 100) + ' %.', tip: { act: 'tab', id: 'infra', label: T('Voir l\u2019énergie') } };
       let lack = Object.keys(bad.need).sort((a, b) => d.avail[a] / bad.need[a] - d.avail[b] / bad.need[b])[0];
       let worst = null, ws = 0; for (const f of FAM) { const tot = s.con.reduce((a, c) => a + (c.need[f] || 0), 0); if (tot > d.avail[f] && tot - d.avail[f] > ws) { ws = tot - d.avail[f]; worst = f; } }
       lack = worst || lack;
       const av = SERVERS.filter(b => b.f === lack && unlocked(s, b, d.L)); let b = av[0], sw = false;
       for (const x of av) { const c = room(s, x, d) > 0 ? cost(s, x, 1, d.m) : Infinity; if (c <= s.cash) b = x; }
       if (room(s, b, d) < 1) { const w = av.slice().reverse().map(x => swapInfo(s, x.id, d)).find(w => w && w.cost <= s.cash); if (w) { b = w.to; sw = w; } }
-      const tip = sw ? { act: 'swap', id: b.id, label: 'Remplacer par ' + b.name, cost: sw.cost } : room(s, b, d) > 0 ? { act: 'buy', id: b.id, label: 'Acheter ' + b.name, cost: cost(s, b, 1, d.m) } : { act: 'tab', id: 'salle', label: 'Libérer une baie' };
-      return { k: 'lack', lvl: 'bad', title: 'Contrat en danger : ' + FAMILIES[lack].long, text: 'Il manque ' + FAMILIES[lack].long.toLowerCase() + ' pour ' + bad.client + '.', f: lack, tip };
+      const tip = sw ? { act: 'swap', id: b.id, label: T('Remplacer par ') + b.name, cost: sw.cost } : room(s, b, d) > 0 ? { act: 'buy', id: b.id, label: T('Acheter ') + b.name, cost: cost(s, b, 1, d.m) } : { act: 'tab', id: 'salle', label: T('Libérer une baie') };
+      return { k: 'lack', lvl: 'bad', title: T('Contrat en danger : ') + FAMILIES[lack].long, text: T('Il manque ') + FAMILIES[lack].long.toLowerCase() + T(' pour ') + bad.client + '.', f: lack, tip };
     }
     const opts = worthRack(options(s, d), s, d).filter(o => matters(o, d)), o = opts[0];
     const useful = o && o.gain > 0 && o.all / o.gain < 900;
@@ -954,79 +955,79 @@
     if (s.camps) {
       const ds = network(s); let far = null;
       each(s, i => { if (!far && !s.inc && (ds[i].eff < 0.999 || s.con.some(c => ds[i].ratio[c.id] < 0.999))) far = { i, n: SITES[s.site].name, e: ds[i].eff }; });
-      if (far && far.i !== s.cur) return { k: 'far', lvl: 'bad', title: far.n + ' a besoin de vous', text: far.e < 0.999 ? 'Énergie ou froid insuffisant sur ce campus.' : 'Un contrat y manque de capacité.', tip: { act: 'focus', id: far.i, label: 'Aller à ' + far.n } };
-      if (!s.voc) return { k: 'voc', lvl: 'warn', title: 'Choisissez la vocation de ' + SITES[s.site].name, text: 'Un métier y gagnera ' + Math.round((VOC + d.m.voc) * 100) + ' % de capacité.', tip: { act: 'sheet', id: 'voc', label: 'Choisir la vocation' } };
+      if (far && far.i !== s.cur) return { k: 'far', lvl: 'bad', title: far.n + T(' a besoin de vous'), text: far.e < 0.999 ? T('Énergie ou froid insuffisant sur ce campus.') : T('Un contrat y manque de capacité.'), tip: { act: 'focus', id: far.i, label: T('Aller à ') + far.n } };
+      if (!s.voc) return { k: 'voc', lvl: 'warn', title: T('Choisissez la vocation de ') + SITES[s.site].name, text: T('Un métier y gagnera ') + Math.round((VOC + d.m.voc) * 100) + T(' % de capacité.'), tip: { act: 'sheet', id: 'voc', label: T('Choisir la vocation') } };
     }
     if (s.ch > 3) {
       const ds = network(s); let act = null;
       each(s, i => {
         if (act || chief(s, 'energy')) return; const d2 = ds[i], h = hourAt(s), n = SITES[s.site].name, left = d2.store - s.chg;
-        if (s.bat && inPeak(h) && s.bmode !== 'out' && s.chg > 0) act = { k: 'peak', lvl: 'warn', title: 'Pointe du soir : ' + n, text: 'L\u2019électricité y est au plus cher. Videz la batterie pour réussir l\u2019effacement.', tip: { act: 'bmode', id: 'out:' + i, label: 'Vider la batterie' } };
-        else if (s.bat && priceAt(s) < 0.6 && s.bmode !== 'in' && left > d2.store * 0.05) act = { k: 'night', lvl: 'good', title: 'Heures creuses : ' + n, text: 'L\u2019électricité y est peu chère. C\u2019est le moment de charger.', tip: { act: 'bmode', id: 'in:' + i, label: 'Charger la batterie' } };
+        if (s.bat && inPeak(h) && s.bmode !== 'out' && s.chg > 0) act = { k: 'peak', lvl: 'warn', title: T('Pointe du soir : ') + n, text: T('L\u2019électricité y est au plus cher. Videz la batterie pour réussir l\u2019effacement.'), tip: { act: 'bmode', id: 'out:' + i, label: T('Vider la batterie') } };
+        else if (s.bat && priceAt(s) < 0.6 && s.bmode !== 'in' && left > d2.store * 0.05) act = { k: 'night', lvl: 'good', title: T('Heures creuses : ') + n, text: T('L\u2019électricité y est peu chère. C\u2019est le moment de charger.'), tip: { act: 'bmode', id: 'in:' + i, label: T('Charger la batterie') } };
       });
       if (act) return act;
       const spot = s.camps.findIndex((c, i) => s.team.filter(t => t.at === i).length < posts(s)), cd = spot >= 0 && s.cands.filter(c => c.cost <= s.cash && !s.team.some(t => t.at === spot && t.role === c.role)).sort((a, b) => b.star - a.star)[0];
-      if (cd) return { k: 'hire', lvl: 'good', title: 'Un poste est libre', text: cd.name + ', ' + ROLES[cd.role].name.toLowerCase() + ', ' + cd.star + ' étoile' + (cd.star > 1 ? 's' : '') + ', peut rejoindre ' + SITES[taken(s)[spot]].name + '.', tip: { act: 'tab', id: 'team', label: 'Voir les candidats' } };
+      if (cd) return { k: 'hire', lvl: 'good', title: T('Un poste est libre'), text: cd.name + ', ' + ROLES[cd.role].name.toLowerCase() + ', ' + cd.star + T(' étoile') + (cd.star > 1 ? 's' : '') + T(', peut rejoindre ') + SITES[taken(s)[spot]].name + '.', tip: { act: 'tab', id: 'team', label: T('Voir les candidats') } };
       let bt = null; each(s, i => { const w = batFit(ds[i]); if (s.bat < 20 && w < 1.05 && (!bt || w < bt.w)) bt = { i, w, n: SITES[s.site].name, own: s.bat, c: batCost(s) }; });
-      if (bt && bt.c < Math.max(s.cash, netOf(s, d) * 120)) return { k: 'bat', lvl: 'warn', title: (bt.own ? 'Batterie trop juste : ' : 'Pas de batterie : ') + bt.n, text: bt.own ? 'Elle couvre ' + Math.floor(bt.w * 100) + ' % du besoin de la pointe du soir. Gardez un peu de marge.' : 'Chargée la nuit, elle vous évite de payer l\u2019électricité au plus cher.', tip: { act: 'bat', id: '' + bt.i, label: bt.own ? 'Ajouter un module' : 'Installer une batterie', cost: bt.c } };
+      if (bt && bt.c < Math.max(s.cash, netOf(s, d) * 120)) return { k: 'bat', lvl: 'warn', title: (bt.own ? T('Batterie trop juste : ') : T('Pas de batterie : ')) + bt.n, text: bt.own ? T('Elle couvre ') + Math.floor(bt.w * 100) + T(' % du besoin de la pointe du soir. Gardez un peu de marge.') : T('Chargée la nuit, elle vous évite de payer l\u2019électricité au plus cher.'), tip: { act: 'bat', id: '' + bt.i, label: bt.own ? T('Ajouter un module') : T('Installer une batterie'), cost: bt.c } };
     }
     if (hzLive(s)) {
       const z = s.hz, ds = network(s);
       if (z.ph >= 5 && !z.ok && !z.fin) {
         const bad = finCheck(s).find(x => !x.ok);
-        if (!bad) return z.finIn > 0 ? { k: 'fin', lvl: 'info', title: 'Assemblage final bientôt possible', text: 'Vos équipes vérifient les résultats avant un nouvel essai.', tip: null } : { k: 'fin', lvl: 'good', title: 'Lancez l\u2019assemblage final', text: 'Vos trois campus ont assez de réserve pour absorber les pannes.', tip: { act: 'fin', id: '', label: 'Lancer l\u2019assemblage' } };
-        if (bad.i !== s.cur) return { k: 'fin', lvl: 'warn', title: 'Réserve trop juste : ' + SITES[bad.site].name, text: 'Ce campus ne tiendrait pas pendant l\u2019assemblage final.', tip: { act: 'focus', id: bad.i, label: 'Aller à ' + SITES[bad.site].name } };
-        return { k: 'fin', lvl: 'warn', title: 'Renforcez la réserve ' + (bad.g === 'power' ? 'd\u2019énergie' : 'de froid'), text: 'Il faut +' + Math.ceil(bad.need * 100) + ' % pour l\u2019assemblage final. Vous avez +' + Math.floor(Math.max(0, bad.have) * 100) + ' %.', tip: infraTip(bad.g) };
+        if (!bad) return z.finIn > 0 ? { k: 'fin', lvl: 'info', title: T('Assemblage final bientôt possible'), text: T('Vos équipes vérifient les résultats avant un nouvel essai.'), tip: null } : { k: 'fin', lvl: 'good', title: T('Lancez l\u2019assemblage final'), text: T('Vos trois campus ont assez de réserve pour absorber les pannes.'), tip: { act: 'fin', id: '', label: T('Lancer l\u2019assemblage') } };
+        if (bad.i !== s.cur) return { k: 'fin', lvl: 'warn', title: T('Réserve trop juste : ') + SITES[bad.site].name, text: T('Ce campus ne tiendrait pas pendant l\u2019assemblage final.'), tip: { act: 'focus', id: bad.i, label: T('Aller à ') + SITES[bad.site].name } };
+        return { k: 'fin', lvl: 'warn', title: T('Renforcez la réserve ') + (bad.g === 'power' ? T('d\u2019énergie') : T('de froid')), text: T('Il faut +') + Math.ceil(bad.need * 100) + T(' % pour l\u2019assemblage final. Vous avez +') + Math.floor(Math.max(0, bad.have) * 100) + ' %.', tip: infraTip(bad.g) };
       }
-      if (z.ph < 5 && !z.on) return { k: 'hz', lvl: 'good', title: 'Lancez la phase ' + HZ[z.ph].name, text: HZ[z.ph].desc, tip: { act: 'hzgo', id: '', label: 'Lancer la phase' } };
-      if (z.on && z.share === 0) return { k: 'hz', lvl: 'warn', title: 'Horizon est à l\u2019arrêt', text: 'Confiez-lui une part de votre capacité libre.', tip: { act: 'share', id: '0.5', label: 'Lui donner 50 %' } };
+      if (z.ph < 5 && !z.on) return { k: 'hz', lvl: 'good', title: T('Lancez la phase ') + HZ[z.ph].name, text: HZ[z.ph].desc, tip: { act: 'hzgo', id: '', label: T('Lancer la phase') } };
+      if (z.on && z.share === 0) return { k: 'hz', lvl: 'warn', title: T('Horizon est à l\u2019arrêt'), text: T('Confiez-lui une part de votre capacité libre.'), tip: { act: 'share', id: '0.5', label: T('Lui donner 50 %') } };
       const rv = conAll(s) < d.m.cslots && s.offers.find(o => { let ok = false; if (o.riv) each(s, i => { if (cover(s, o, ds[i]) >= 1 && !(o.eco && ds[i].green < ECO_MIN)) ok = true; }); return ok; });
-      if (rv) return { k: 'rival', lvl: 'warn', title: 'Ostral convoite ' + rv.client, text: 'Signez avant lui : vous le retardez. Sinon, il prend de l\u2019avance.', tip: { act: 'tab', id: 'clients', label: 'Voir la demande' } };
+      if (rv) return { k: 'rival', lvl: 'warn', title: T('Ostral convoite ') + rv.client, text: T('Signez avant lui : vous le retardez. Sinon, il prend de l\u2019avance.'), tip: { act: 'tab', id: 'clients', label: T('Voir la demande') } };
     }
     // un campus sans contrat ne peut pas réussir son exercice de bascule
     const cur = current(s);
     if (s.camps && cur && cur.id === 'd7' && conAll(s) < d.m.cslots) {
       sync(s); const e = s.camps.find(c => !(c.dr > 0) && !c.con.length);
-      if (e) return { k: 'place', lvl: 'warn', title: 'Placez un contrat : ' + SITES[e.site].name, text: 'Sans contrat, ce campus ne peut pas passer son exercice de bascule.', tip: { act: 'tab', id: 'clients', label: 'Voir les clients' } };
+      if (e) return { k: 'place', lvl: 'warn', title: T('Placez un contrat : ') + SITES[e.site].name, text: T('Sans contrat, ce campus ne peut pas passer son exercice de bascule.'), tip: { act: 'tab', id: 'clients', label: T('Voir les clients') } };
     }
     // chantier finançable : c'est la meilleure dépense, elle fait avancer le chapitre et rapporte tout de suite
     const wk = WORKS.filter(w => workOpen(s, w, d.L)).sort((a, b) => a.cost - b.cost)[0], nt = netOf(s, d);
-    if (wk && s.cash >= wk.cost) return { k: 'work', lvl: 'good', title: 'Lancez les travaux : ' + wk.name, text: wk.eff + '.', tip: { act: 'work', id: wk.id, label: 'Financer', cost: wk.cost } };
+    if (wk && s.cash >= wk.cost) return { k: 'work', lvl: 'good', title: T('Lancez les travaux : ') + wk.name, text: wk.eff + '.', tip: { act: 'work', id: wk.id, label: T('Financer'), cost: wk.cost } };
     if (wk && s.cash < wk.cost && nt > 0) {
       const left = (wk.cost - s.cash) / nt;
       if (left < 600 && !(o && o.gain > 0 && o.all / o.gain < left)) {
         const sign = s.offers.length && conAll(s) < d.m.cslots;
-        return { k: 'save', lvl: 'good', title: 'Prochaine tranche : ' + wk.name, text: wk.eff + '. Un serveur de plus la retarderait.' + (sign ? ' Un contrat, lui, l\u2019avancerait.' : ''), wait: left, tip: sign ? { act: 'tab', id: 'clients', label: 'Voir les clients' } : { act: 'work', id: wk.id, label: 'Financer', cost: wk.cost } };
+        return { k: 'save', lvl: 'good', title: T('Prochaine tranche : ') + wk.name, text: wk.eff + T('. Un serveur de plus la retarderait.') + (sign ? T(' Un contrat, lui, l\u2019avancerait.') : ''), wait: left, tip: sign ? { act: 'tab', id: 'clients', label: T('Voir les clients') } : { act: 'work', id: wk.id, label: T('Financer'), cost: wk.cost } };
       }
     }
     if (!useful && d.nsrv > 4) {
-      const why = 'Un serveur de plus ne se rembourserait pas : le marché libre n\u2019achète presque plus. ';
+      const why = T('Un serveur de plus ne se rembourserait pas : le marché libre n\u2019achète presque plus. ');
       // créneau libre : le contrat est la réponse (au chapitre 1, seulement une fois l'objectif « contrats » ouvert)
       const free = conAll(s) < d.m.cslots && (s.ch > 1 || s.obj.o5); let fit = false;
       if (free) { const ds = network(s); each(s, i => { if (s.offers.some(o => cover(s, o, ds[i]) >= 1 && !(o.eco && ds[i].green < ECO_MIN))) fit = true; }); }
-      if (fit) return { k: 'market', lvl: 'warn', title: 'Signez un contrat', text: why + 'Un client attend et paiera votre capacité invendue.', tip: { act: 'tab', id: 'clients', label: 'Voir la demande' } };
-      if (s.ch === 2 && !(s.drillIn > 0) && !s.con.some(c => c.grace > 0) && testOk(s)) return { k: 'drill', lvl: 'good', title: 'Tentez un test de résilience', text: 'Votre réserve peut tenir vos contrats. Réussi, il rapporte ' + DRILL_REP * REP_X + ' points de réputation et compte comme une panne absorbée.', tip: { act: 'test', id: '', label: 'Lancer le test' } };
+      if (fit) return { k: 'market', lvl: 'warn', title: T('Signez un contrat'), text: why + T('Un client attend et paiera votre capacité invendue.'), tip: { act: 'tab', id: 'clients', label: T('Voir la demande') } };
+      if (s.ch === 2 && !(s.drillIn > 0) && !s.con.some(c => c.grace > 0) && testOk(s)) return { k: 'drill', lvl: 'good', title: T('Tentez un test de résilience'), text: T('Votre réserve peut tenir vos contrats. Réussi, il rapporte ') + DRILL_REP * REP_X + T(' points de réputation et compte comme une panne absorbée.'), tip: { act: 'test', id: '', label: T('Lancer le test') } };
       // rien à acheter, créneaux pleins : l'exercice de bascule est l'action utile
       if (s.camps && d.m.relay) {
         // mis en avant seulement pour un campus jamais testé ; ensuite il reste disponible dans sa fiche
         const ds = network(s); let ok = null, name = ''; each(s, i => { if (ok != null || s.dr > 0 || s.inc || s.drillIn > 0 || s.con.some(c => c.grace > 0)) return; const t = drillTest(s, ds); if (t && t.ok) { ok = i; name = SITES[s.site].name; } });
-        if (ok != null) return { k: 'drill', lvl: 'good', title: 'Tentez un exercice de bascule', text: 'Le reste du réseau peut tenir les contrats de ' + name + '. Réussi, il rapporte ' + DRILL_REP * REP_X + ' points de réputation.', tip: { act: 'sheet', id: 'camp:' + ok, label: 'Préparer l\u2019exercice' } };
+        if (ok != null) return { k: 'drill', lvl: 'good', title: T('Tentez un exercice de bascule'), text: T('Le reste du réseau peut tenir les contrats de ') + name + T('. Réussi, il rapporte ') + DRILL_REP * REP_X + T(' points de réputation.'), tip: { act: 'sheet', id: 'camp:' + ok, label: T('Préparer l\u2019exercice') } };
       }
-      if (free) return s.offers.length ? { k: 'market', lvl: 'info', title: 'Demandes trop grosses', text: 'Aucun client en attente ne tient dans votre capacité libre. Refusez une demande pour en recevoir une autre plus vite, ou libérez de la place.', tip: { act: 'tab', id: 'clients', label: 'Voir les demandes' } }
-        : { k: 'market', lvl: 'info', title: 'Attendez un client', text: why + 'La prochaine demande de contrat arrive d\u2019ici 30 secondes.', tip: null };
+      if (free) return s.offers.length ? { k: 'market', lvl: 'info', title: T('Demandes trop grosses'), text: T('Aucun client en attente ne tient dans votre capacité libre. Refusez une demande pour en recevoir une autre plus vite, ou libérez de la place.'), tip: { act: 'tab', id: 'clients', label: T('Voir les demandes') } }
+        : { k: 'market', lvl: 'info', title: T('Attendez un client'), text: why + T('La prochaine demande de contrat arrive d\u2019ici 30 secondes.'), tip: null };
       const left = s.con.length ? Math.min(...s.con.map(c => c.dur - c.t + Math.max(0, c.grace || 0))) : 0;
       const slot = RES.find(r => r.fx && r.fx.cslots && resState(s, r, d.L) === 'open');
       const full = conAll(s) >= d.m.cslots;
-      return { k: 'market', lvl: 'info', title: 'Rien à acheter pour l\u2019instant',
-        text: why + (full && s.con.length ? 'Vos ' + (s.camps ? conAll(s) + ' contrats occupent tous les créneaux' : s.con.length > 1 ? s.con.length + ' contrats occupent tous les créneaux' : 'contrat occupe le seul créneau') + '. Le prochain se termine dans ' + (left < 60 ? 'moins d\u2019une minute' : 'environ ' + Math.round(left / 60) + ' min') + ' : la réputation montera et le marché grandira.' : 'Terminez vos recherches et attendez que la réputation agrandisse le marché.'),
-        tip: slot ? { act: 'tab', id: 'rech', label: 'Ajouter un créneau : ' + slot.name } : null };
+      return { k: 'market', lvl: 'info', title: T('Rien à acheter pour l\u2019instant'),
+        text: why + (full && s.con.length ? T('Vos ') + (s.camps ? conAll(s) + T(' contrats occupent tous les créneaux') : s.con.length > 1 ? s.con.length + T(' contrats occupent tous les créneaux') : T('contrat occupe le seul créneau')) + T('. Le prochain se termine dans ') + (left < 60 ? T('moins d\u2019une minute') : T('environ ') + Math.round(left / 60) + T(' min')) + T(' : la réputation montera et le marché grandira.') : T('Terminez vos recherches et attendez que la réputation agrandisse le marché.')),
+        tip: slot ? { act: 'tab', id: 'rech', label: T('Ajouter un créneau : ') + slot.name } : null };
     }
-    if (!o) return { k: 'racks', lvl: 'warn', title: 'Salle pleine', text: 'Cherchez une extension ou de nouvelles générations.', tip: { act: 'tab', id: 'rech', label: 'Voir la recherche' } };
+    if (!o) return { k: 'racks', lvl: 'warn', title: T('Salle pleine'), text: T('Cherchez une extension ou de nouvelles générations.'), tip: { act: 'tab', id: 'rech', label: T('Voir la recherche') } };
     const need = o.kw > 0 && (d.kw + o.kw) > Math.min(d.rawSupply, d.rawCool);
-    if (need) { const g = d.rawSupply <= d.rawCool ? 'power' : 'cool'; return { k: g, lvl: 'warn', title: g === 'power' ? 'Énergie à la limite' : 'Froid à la limite', text: 'Plus de réserve pour un nouveau serveur, ni pour une panne.', tip: infraTip(g) }; }
+    if (need) { const g = d.rawSupply <= d.rawCool ? 'power' : 'cool'; return { k: g, lvl: 'warn', title: g === 'power' ? T('Énergie à la limite') : T('Froid à la limite'), text: T('Plus de réserve pour un nouveau serveur, ni pour une panne.'), tip: infraTip(g) }; }
     const wait = o.cost > s.cash;
-    return { k: 'grow', lvl: wait ? 'info' : 'good', title: wait ? 'Rien ne bloque, il faut du cash' : 'Vous pouvez grandir', text: 'Meilleur investissement : ' + o.b.name + ', remboursé en ' + Math.max(1, Math.round(o.all / Math.max(1e-9, o.gain) / 60)) + ' min.', wait: wait && nt > 0 ? (o.cost - s.cash) / nt : 0,
-      tip: { act: o.kind, id: o.b.id, label: (o.kind === 'buy' ? 'Acheter ' : 'Remplacer par ') + o.b.name, cost: o.cost } };
+    return { k: 'grow', lvl: wait ? 'info' : 'good', title: wait ? T('Rien ne bloque, il faut du cash') : T('Vous pouvez grandir'), text: T('Meilleur investissement : ') + o.b.name + T(', remboursé en ') + Math.max(1, Math.round(o.all / Math.max(1e-9, o.gain) / 60)) + T(' min.'), wait: wait && nt > 0 ? (o.cost - s.cash) / nt : 0,
+      tip: { act: o.kind, id: o.b.id, label: (o.kind === 'buy' ? T('Acheter ') : T('Remplacer par ')) + o.b.name, cost: o.cost } };
   }
 
   /* ---------- Sauvegarde ---------- */
