@@ -18,6 +18,7 @@ jobs:
       - run: node tests/sauvegarde.test.js
       - run: node tests/salle.test.js
       - run: node tests/moteur.test.js
+      - run: node tests/langue.test.js
       # la mise en ligne ne passe par ici que si Settings > Pages > Source vaut « GitHub Actions »
       - id: pages
         env:

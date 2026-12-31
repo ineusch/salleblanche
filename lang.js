@@ -12,6 +12,9 @@
     const k = tpl ? keyOf(s) : s, d = hook ? hook(k) : dict[k];
     return d == null ? tpl ? plain(s, v) : s : tpl ? fill(d, v) : d;
   }
-  T.add = (code, d) => { LANGS[code] = d; }; T.use = code => { dict = LANGS[code] || null; }; T.hook = f => { hook = f; };
+  T.add = (code, d) => { LANGS[code] = d; }; T.code = 'fr'; T.use = code => { dict = LANGS[code] || null; T.code = dict ? code : 'fr'; };
+  // minuscule en milieu de phrase, sans toucher aux sigles : « Panne » devient « panne », « IA » reste « IA »
+  T.low = s => /^.[a-zà-ÿ ’']/.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
+  T.dec = s => T.code === 'fr' ? s.replace('.', ',') : s; T.hook = f => { hook = f; };
   root.T = T; if (typeof module !== 'undefined' && module.exports) module.exports = T;
 })(typeof window !== 'undefined' ? window : globalThis);

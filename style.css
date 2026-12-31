@@ -377,3 +377,16 @@ button.row { display: flex; align-items: center; gap: 12px; width: 100%; backgro
   .top:has(.g2) { padding-block: 5px; } .gc { gap: 1px; } .gc .trow { line-height: 1.15; } .ge { gap: 3px; } .top:has(.g2) .ge .trk { margin-top: 2px; } .app:has(.g2) .tabs { padding-top: 6px; } .app:has(.g2) .view:has(> .stage) > .stage { min-height: 112px; }
 }
 @media (min-width: 860px) and (max-height: 860px) { .app:has(.g2) .tabs { padding-top: 5px; } .app:has(.g2) .tabs button { min-height: 40px; } .app:has(.g2) .view { padding-top: 7px; } .app:has(.g2) .view:has(> .stage) > .stage { min-height: 74px; } }
+.coach .face, .duelr .face { width: 40px; height: 40px; } .duelr { margin: 0; }
+/* Logo : au-dessus de l'argent sur iPad et Mac, icône seule sur téléphone */
+.wm { display: flex; flex-direction: row-reverse; align-items: center; gap: 9px; min-width: 0; } .logo { display: flex; align-items: center; gap: 7px; } .logo img { display: block; width: 32px; height: 32px; border-radius: 9px; } .logo b { display: none; font-size: 17px; font-weight: 800; letter-spacing: -.01em; line-height: 1; }
+@media (max-width: 380px) { .logo { display: none; } }
+@media (min-width: 860px) {
+  .wm { flex-direction: column; align-items: flex-start; gap: 5px; } .logo img { width: 22px; height: 22px; border-radius: 6px; } .logo b { display: block; }
+  .wm .purse { padding: 5px 14px 5px 6px; border-radius: 14px; } .wm .purse .coin { width: 26px; height: 26px; } .wm .purse > span { display: flex; align-items: baseline; gap: 9px; } .wm .purse .big { font-size: 19px; } .wm .purse .nt { margin: 0; }
+  /* bandeaux du bas alignés sur les cartes */
+  .inc, .coach { margin-left: 20px; margin-right: 20px; } .incm { margin-left: 20px; width: calc(100% - 40px); }
+}
+@media (min-width: 860px) and (max-height: 860px) { .inc, .coach { margin-left: 18px; margin-right: 18px; } .incm { margin-left: 18px; width: calc(100% - 36px); } .wm { gap: 4px; } }
+.card.list > p:last-child { padding-bottom: 9px; } .view .card.list:has(> .li.go:only-child) { padding-top: 7px; padding-bottom: 7px; }
+@media (min-width: 860px) { .two.eq { align-items: stretch; } .two.eq > div { display: grid; } }
