@@ -75,6 +75,43 @@
     const man = `<div class="walker" style="width:${pc(w1[0] - w0[0] + pw, W)};height:${pc(w1[1] - w0[1] + ph, H)};left:${pc(w0[0] - pw / 2, W)};top:${pc(w0[1] - ph * 0.9, H)}"><div class="walk" style="--mx:${pc(w1[0] - w0[0], w1[0] - w0[0] + pw)};--my:${pc(w1[1] - w0[1], w1[1] - w0[1] + ph)}"><svg viewBox="-11 -32 22 35.2" aria-hidden="true" style="width:${pc(pw, w1[0] - w0[0] + pw)}">${person(team[0], 15)}</svg></div></div>`;
     return `<div class="box" style="aspect-ratio:${W}/${H}"><svg class="room st-${o.state || 'ok'}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.label}"><defs><clipPath id="scw"><rect width="100" height="60"/></clipPath></defs>${h}${sh}${b}</svg>${man}</div>`;
   }
-  root.Scene = { draw, thumb, reset: () => { prev = {}; } };
+
+  /* ---------- Carte des campus : une parcelle par site, vue d'ensemble ---------- */
+  const LAND = { home: ['#b9c9d1', '#8fa5b0', '#768d99'], paris: ['#a9cf9a', '#86a878', '#6f9163'], norway: ['#e9f3f8', '#a9c3d1', '#8daabb'], andalusia: ['#efc98a', '#cf9f5d', '#b5864a'], quebec: ['#dfecd9', '#a3bd9c', '#87a481'], singapore: ['#9adcae', '#6fb586', '#5a9c70'] };
+  const DECO = {
+    home: '<path d="M20 62l8 4 8-4-8-4z" fill="#8297a2"/><path d="M28 66v-9" stroke="#5f7683" stroke-width="2"/><circle cx="28" cy="56" r="2.500" fill="#ffd23f"/>',
+    paris: '<g transform="translate(14 28)"><path d="M10 0l1.800 13 3 9 5 9h-5.500L10 25l-4.300 6H.2l5-9 3-9z" fill="#5f8ea6"/><path d="M6 14h8M4 22h12" stroke="#a9cbdb" stroke-width="1.500"/></g>',
+    norway: '<path d="M6 63L22 30l9 15 5-6 9 14-18 14z" fill="#8fb0c4"/><path d="M22 30l-6 12 5-2 4 4 4-3z" fill="#fff"/>',
+    andalusia: '<g fill="#2b5fd9" stroke="#a9c2ff" stroke-width=".8"><path d="M12 62l9-4 3-9-9 4zM22 67l9-4 3-9-9 4zM22 53l9-4 3-9-9 4z"/></g>',
+    quebec: '<g fill="#2c7a5e"><path d="M12 60l7-20 7 20zM23 66l6-18 6 18z"/></g><path d="M19 60v4M29 66v4" stroke="#6b4a2f" stroke-width="2.500"/>',
+    singapore: '<path d="M22 64c1-9 1-15-1-22" stroke="#8a6a45" stroke-width="3" fill="none"/><path d="M21 42c-8-6-14-3-16 2 6-3 11-3 16-2zM21 42c6-8 13-6 16-1-6-2-11-1-16 1zM21 42c-3-8-9-10-14-8 6 1 10 4 14 8zM21 42c2-8 8-11 13-9-6 1-9 5-13 9z" fill="#1f9a63"/>'
+  };
+  // pavé isométrique : (x, y) est le coin avant, a et b les longueurs vers la gauche et la droite, h la hauteur
+  const slab = (x, y, a, b, h, c) => `<polygon points="${pts([[x - a, y - a / 2], [x, y], [x, y - h], [x - a, y - a / 2 - h]])}" ${c[1]}/><polygon points="${pts([[x, y], [x + b, y - b / 2], [x + b, y - b / 2 - h], [x, y - h]])}" ${c[2]}/><polygon points="${pts([[x, y - h], [x + b, y - b / 2 - h], [x + b - a, y - (a + b) / 2 - h], [x - a, y - a / 2 - h]])}" ${c[0]}/>`;
+  /* o : { site, size: 0 à 3, voc, bad, build: null ou avancement de 0 à 1, on } */
+  function plot(o) {
+    const L = (LAND[o.site] || LAND.home).map(c => `fill="${c}"`); let h = slab(60, 98, 54, 54, 7, o.build == null ? L : ['class="pt"', 'class="pl"', 'class="pr"']);
+    if (o.build != null) {
+      // chantier : le bâtiment monte avec les tranches payées, sous une grue
+      const k = o.build, H = 30 * k; h += `<path d="M60 84L30 69l30-15 30 15z" class="pz"/>` + (k > 0 ? slab(60, 82, 26, 26, H, ['class="ct"', 'class="cl"', 'class="cr"']) : '') + `<path d="M34 69v-${f1(34 - 0)}M60 82v-34M86 69v-34M34 35l26 13 26-13" class="cs"/><path d="M96 70V12M96 16H52M96 16h10M96 12L60 16M70 16v14" class="cg"/><path d="M66 30h8v6h-8z" fill="#ffb21f"/>`;
+      return `<svg class="plot" viewBox="0 0 120 106" aria-hidden="true">${h}</svg>`;
+    }
+    h += DECO[o.site] || DECO.home; const z = Math.max(0, Math.min(3, o.size)), a = [18, 22, 26, 30][z], b = [20, 26, 30, 34][z], H = [15, 21, 27, 33][z], x = 66 - (b - a) / 2, y = 90, B = ['class="wt"', 'class="wl"', 'class="wr"'];
+    h += slab(x, y, a, b, H, B);
+    // bandeau aux couleurs du métier, fenêtres éclairées, groupes froids sur le toit
+    h += `<g class="f-${o.voc || 'web'}"><polygon points="${pts([[x, y - H + 6], [x + b, y - b / 2 - H + 6], [x + b, y - b / 2 - H + 1], [x, y - H + 1]])}" class="bd"/><polygon points="${pts([[x - a, y - a / 2 - H + 6], [x, y - H + 6], [x, y - H + 1], [x - a, y - a / 2 - H + 1]])}" class="bd b2"/></g>`; let w = '';
+    for (let r = 0; r <= z; r++) for (let c = 0; c < 3; c++) { const t = 0.14 + c * 0.29, wx = x + b * t, wy = y - b * t / 2 - 4 - r * 6; if (wy > y - b * t / 2 - H + 9) w += `<path d="M${f1(wx)} ${f1(wy)}l${f1(b * 0.17)} ${f1(-b * 0.085)}" class="${(r + c) % 3 ? 'wi' : 'wi lo'}"/>`; }
+    h += w + `<path d="M${f1(x - a * 0.62)} ${f1(y - a * 0.31)}v-9l${f1(a * 0.28)} ${f1(a * 0.14)}v9z" fill="#17384c"/>`;
+    for (let n = 0; n <= z; n++) { const gx = x + (b - a) / 2 + (n - z / 2) * 11, gy = y - H - (a + b) / 4 + 1; h += `<g transform="translate(${f1(gx - 3)} ${f1(gy - 2)})">${slab(4, 3, 4, 4, 4, ['class="wt"', 'class="el"', 'class="er"'])}</g>`; }
+    if (o.bad) h += `<g transform="translate(${f1(x)} ${f1(y - H - 32)})"><path d="M0-9l11 19h-22z" fill="#e0342f" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M0-2v5M0 6v.500" stroke="#fff" stroke-width="2.400" stroke-linecap="round"/></g>`;
+    return `<svg class="plot" viewBox="0 0 120 106" aria-hidden="true">${h}</svg>`;
+  }
+
+  /* ---------- Ostral, le rival : son humeur suit la course ---------- */
+  function rival(m) {
+    const br = m === 'win' ? 'M14.500 15.500l7-.8M26 14.700l7 .8' : m === 'lose' ? 'M14.500 13.500l7 2.600M26 16.100l7-2.600' : 'M14.500 14.800h7M26 14.800h7', mo = m === 'win' ? 'M19 27.500c3.500 3 8 2.500 11-1' : m === 'lose' ? 'M19.500 29c3-2.400 7-2.200 9.500.2' : 'M20.500 28c2.500.8 5 .5 7.500-.5';
+    return `<svg class="face" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#c9bdf2"/><path d="M6 44c2-10 9-13 18-13s16 3 18 13A24 24 0 0 1 6 44z" fill="#3a2a5e"/><path d="M19 30.500l5 8 5-8z" fill="#fff"/><path d="M23 33.500h2l2 11h-6z" fill="#e0452f"/><rect x="20" y="26" width="8" height="8" rx="3" fill="#dfa985"/><path d="M14 17c0-7 4-10 10-10s10 3 10 10c0 9-4 14.500-10 14.500S14 26 14 17z" fill="#f0c3a0"/><path d="M12 19C10 8 17 3 26 4c8 1 11 7 10 15-2-1-2-5-4-7-6 1-13 0-16-2-2 2-2 6-4 9z" fill="#e8ecf5"/><path d="M15 18.500h7V22a2.500 2.500 0 0 1-2.500 2.500h-2A2.500 2.500 0 0 1 15 22zM26 18.500h7V22a2.500 2.500 0 0 1-2.500 2.500h-2A2.500 2.500 0 0 1 26 22zM22 19.500h4" fill="#1b2440" stroke="#1b2440"/><path d="${br}" fill="none" stroke="#a9aec2" stroke-width="1.800" stroke-linecap="round"/><path d="${mo}" fill="none" stroke="#9a5a3c" stroke-width="1.600" stroke-linecap="round"/></svg>`;
+  }
+  root.Scene = { draw, thumb, plot, rival, person: r => `<svg class="face" viewBox="-14 -32 28 28" aria-hidden="true"><circle cx="0" cy="-18" r="14" class="pf"/>${person(r, 15)}<path d="M-2.500-22v.600M2.500-22v.600" stroke="#4a2f20" stroke-width="1.700" stroke-linecap="round"/></svg>`, reset: () => { prev = {}; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Scene;
 })(typeof window !== 'undefined' ? window : globalThis);
