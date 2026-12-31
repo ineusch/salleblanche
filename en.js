@@ -1,5 +1,15 @@
 /* English. Fichier produit à partir des phrases françaises du code : chaque clé est la phrase française exacte. */
 window.T.add('en', {
+"<ul><li><b>Trois niveaux de difficulté.</b> Détente, Normal ou Expert : fréquence et gravité des pannes, prix des réparations, vitesse d’Ostral. À choisir au début, ou à tout moment dans les réglages.</li><li><b>Ostral arrive dès le chapitre 3.</b> Ce concurrent convoite certains de vos clients. Signez avant lui pour gagner de la réputation.</li><li><b>Racktopia parle anglais.</b> La langue suit celle de l’appareil, et se change dans les réglages.</li></ul>":"<ul><li><b>Three difficulty levels.</b> Relaxed, Normal or Expert: outage frequency and severity, repair costs, Ostral’s speed. Choose at the start, or at any time in Settings.</li><li><b>Ostral arrives in chapter 3.</b> This competitor covets some of your clients. Sign before it does to gain reputation.</li><li><b>Racktopia now speaks English.</b> The language follows your device, and you can change it in Settings.</li></ul>",
+"Version 0.19":"Version 0.19",
+"<p class=\"sm mut\">Vous pouvez changer à tout moment. Votre score retiendra le niveau le plus facile utilisé.</p>":"<p class=\"sm mut\">You can change it at any time. Your score will keep the easiest level used.</p>",
+"Pannes plus fréquentes et plus graves, réparations plus chères, Ostral plus rapide.":"More frequent and more severe outages, pricier repairs, a faster Ostral.",
+"Le jeu tel qu’il a été pensé.":"The game as it was designed.",
+"Pannes plus rares et moins graves, réparations moins chères, Ostral moins pressé.":"Rarer and milder outages, cheaper repairs, a less hurried Ostral.",
+"Difficulté":"Difficulty",
+"Expert":"Expert",
+"Normal":"Normal",
+"Détente":"Relaxed",
 "IA":"AI",
 "Web":"Web",
 "Sites et applis. Polyvalent.":"Sites and apps. Versatile.",
@@ -923,7 +933,6 @@ window.T.add('en', {
 "Revenu et défi":"Income and challenge",
 "<p class=\"sm mut\" style=\"margin:0 0 10px\">{0} obtenus sur {1}. Chacun augmente vos prix de 1 %.</p><div class=\"ach\">{2}</div>":"<p class=\"sm mut\" style=\"margin:0 0 10px\">{0} earned out of {1}. Each one raises your prices by 1%.</p><div class=\"ach\">{2}</div>",
 "<p class=\"sm mut\">Vos serveurs progressent en tournant. Revenez dans quelques minutes.</p>":"<p class=\"sm mut\">Your servers progress as they run. Come back in a few minutes.</p>",
-"<section class=\"card\"><h2>Défi familial</h2><p class=\"sm mut\">{0}</p>{1}<p class=\"sm mut\">{2}</p></section>":"<section class=\"card\"><h2>Family challenge</h2><p class=\"sm mut\">{0}</p>{1}<p class=\"sm mut\">{2}</p></section>",
 "Chapitres terminés en ":"Chapters completed in ",
 "Terminez les cinq chapitres dans le moins de temps de jeu possible. Temps actuel : ":"Complete all five chapters in as little play time as possible. Current time: ",
 "Partager mon score":"Share my score",
@@ -943,7 +952,6 @@ window.T.add('en', {
 "Ouvrir le code":"Open the code",
 "Confirmer : nouvelle partie":"Confirm: new game",
 "Recommencer à zéro":"Start over",
-"<section class=\"card\"><h2>Son et affichage</h2>{0}<p class=\"sm\" style=\"margin-top:10px\">Apparence</p>{1}{2}</section>\n      <section class=\"card\"><h2>Partie</h2><div class=\"bs\">{3}{4}</div>{5}{6}</section>\n      <section class=\"card\"><h2>À propos</h2><p class=\"sm mut\">Racktopia {7}. Aucune publicité, aucun compte, aucune donnée envoyée : tout reste sur cet appareil.</p><p class=\"lks\"><a href=\"/confidentialite/\">Confidentialité</a><a href=\"/mentions-legales/\">Mentions légales</a><a href=\"https://github.com/ineusch/salleblanche/issues\" target=\"_blank\" rel=\"noopener noreferrer\">Signaler un problème</a></p>{8}</section>":"<section class=\"card\"><h2>Sound and display</h2>{0}<p class=\"sm\" style=\"margin-top:10px\">Appearance</p>{1}{2}</section>\n      <section class=\"card\"><h2>Game</h2><div class=\"bs\">{3}{4}</div>{5}{6}</section>\n      <section class=\"card\"><h2>About</h2><p class=\"sm mut\">Racktopia {7}. No ads, no account, no data sent: everything stays on this device.</p><p class=\"lks\"><a href=\"/confidentialite/\">Privacy</a><a href=\"/mentions-legales/\">Legal notice</a><a href=\"https://github.com/ineusch/salleblanche/issues\" target=\"_blank\" rel=\"noopener noreferrer\">Report a problem</a></p>{8}</section>",
 "<span>Effets sonores</span><i></i>":"<span>Sound effects</span><i></i>",
 "Automatique":"Automatic",
 "Clair":"Light",
@@ -1247,8 +1255,6 @@ window.T.add('en', {
 ", le maximum":", the maximum",
 "<div class=\"aim\"><p class=\"sm mut\">Vous étiez en train de</p><h3>{0}</h3>{1}</div>":"<div class=\"aim\"><p class=\"sm mut\">You were working on</p><h3>{0}</h3>{1}</div>",
 "<p class=\"sm mut\" style=\"margin-top:10px\">Rien ne s’est passé sans vous : ni panne, ni contrat perdu. Vos contrats reprennent là où ils en étaient.</p>":"<p class=\"sm mut\" style=\"margin-top:10px\">Nothing happened without you: no outage, no lost contract. Your contracts pick up where they left off.</p>",
-"Version 0.18":"Version 0.18",
-"<ul><li><b>Ostral arrive dès le chapitre 3.</b> Ce concurrent convoite certains de vos clients. Signez avant lui pour gagner de la réputation ; si vous tardez, il signe.</li><li><b>Racktopia parle anglais.</b> La langue suit celle de l’appareil, et se change dans les réglages.</li><li><b>Vue d’ensemble en haut de l’écran.</b> Dès le deuxième campus, la capacité, l’énergie et le froid de tous vos campus réunis.</li><li><b>Des dossiers à trancher.</b> Clients, fournisseurs, audits et sécurité vous demandent une décision, avec ses gains, ses risques et ses chances.</li></ul>":"<ul><li><b>Ostral arrives in chapter 3.</b> This competitor covets some of your clients. Sign before it does to gain reputation; if you wait too long, it signs.</li><li><b>Racktopia now speaks English.</b> The language follows your device, and you can change it in Settings.</li><li><b>Everything at a glance.</b> From the second campus on, the capacity, power and cooling of all your campuses sit at the top of the screen.</li><li><b>Dilemmas to settle.</b> Clients, suppliers, audits and security ask you for a decision, with its gains, risks and odds.</li></ul>",
 "Horizon est achevé":"Horizon is complete",
 "Continuer en partie libre":"Continue in free play",
 "<div class=\"medal m{0}\">{1}<h3>Médaille d{2}</h3></div><p>D’une salle presque vide au calcul du siècle : vous avez terminé Racktopia.{3}</p>":"<div class=\"medal m{0}\">{1}<h3>{2} medal</h3></div><p>From an almost empty room to the computation of the century: you have finished Racktopia.{3}</p>",
@@ -1329,6 +1335,8 @@ window.T.add('en', {
 "Revenu d’absence : +":"Income while away: +",
 "Partie abîmée : la copie de secours a pris le relais. ":"Damaged game: the backup copy took over. ",
 "Sauvegarde illisible, mise de côté. Nouvelle partie.":"Unreadable save, set aside. New game.",
-"<i></i><b>Redressez votre téléphone</b><span>Racktopia se joue à la verticale. Votre salle continue de tourner.</span>":"<i></i><b>Turn your phone upright</b><span>Racktopia is played in portrait. Your room keeps running.</span>"
+"<i></i><b>Redressez votre téléphone</b><span>Racktopia se joue à la verticale. Votre salle continue de tourner.</span>":"<i></i><b>Turn your phone upright</b><span>Racktopia is played in portrait. Your room keeps running.</span>",
+"<section class=\"card\"><h2>Défi familial</h2><p class=\"sm mut\">{0} {1} : {2}.</p>{3}<p class=\"sm mut\">{4}</p></section>":"<section class=\"card\"><h2>Family challenge</h2><p class=\"sm mut\">{0} {1}: {2}.</p>{3}<p class=\"sm mut\">{4}</p></section>",
+"<section class=\"card\"><h2>Son et affichage</h2>{0}<p class=\"sm\" style=\"margin-top:10px\">Apparence</p>{1}{2}</section>\n      <section class=\"card\"><h2>Partie</h2>{3}{4}<div class=\"bs\">{5}{6}</div>{7}{8}</section>\n      <section class=\"card\"><h2>À propos</h2><p class=\"sm mut\">Racktopia {9}. Aucune publicité, aucun compte, aucune donnée envoyée : tout reste sur cet appareil.</p><p class=\"lks\"><a href=\"/confidentialite/\">Confidentialité</a><a href=\"/mentions-legales/\">Mentions légales</a><a href=\"https://github.com/ineusch/salleblanche/issues\" target=\"_blank\" rel=\"noopener noreferrer\">Signaler un problème</a></p>{10}</section>":"<section class=\"card\"><h2>Sound and display</h2>{0}<p class=\"sm\" style=\"margin-top:10px\">Appearance</p>{1}{2}</section>\n      <section class=\"card\"><h2>Game</h2>{3}{4}<div class=\"bs\">{5}{6}</div>{7}{8}</section>\n      <section class=\"card\"><h2>About</h2><p class=\"sm mut\">Racktopia {9}. No ads, no account, no data sent: everything stays on this device.</p><p class=\"lks\"><a href=\"/confidentialite/\">Privacy</a><a href=\"/mentions-legales/\">Legal notice</a><a href=\"https://github.com/ineusch/salleblanche/issues\" target=\"_blank\" rel=\"noopener noreferrer\">Report a problem</a></p>{10}</section>"
 });
 window.T.use(window.Prefs.lang());

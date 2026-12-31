@@ -179,6 +179,14 @@
     energy: { name: T('Responsable énergie'), short: T('Énergie'), auto: T('Charge, vide et agrandit seul les batteries'), fx: T('facture d\u2019électricité réduite de'), k: 2 },
     arch: { name: T('Architecte'), short: T('Architecte'), auto: T('Optimise la capacité des serveurs du campus'), fx: T('capacité'), k: 1 }
   };
+  /* Difficulté : écart entre pannes, gravité, prix des réparations, vitesse d'Ostral et délai des clients qu'il convoite. Normal = 1 partout. */
+  const DIFF = {
+    calm: { name: T('Détente'), desc: T('Pannes plus rares et moins graves, réparations moins chères, Ostral moins pressé.'), ev: 1.3, sev: 0.7, fix: 0.6, rival: 0.8, covet: 1.5 },
+    std: { name: T('Normal'), desc: T('Le jeu tel qu\u2019il a été pensé.'), ev: 1, sev: 1, fix: 1, rival: 1, covet: 1 },
+    exp: { name: T('Expert'), desc: T('Pannes plus fréquentes et plus graves, réparations plus chères, Ostral plus rapide.'), ev: 0.75, sev: 1.15, fix: 1.3, rival: 1.12, covet: 0.7 }
+  }, DIFFS = ['calm', 'std', 'exp'], diffOf = s => DIFF[s.diff] || DIFF.std;
+  // on peut changer en cours de route ; le score retient le niveau le plus facile utilisé, sauf pendant la première minute
+  function setDiff(s, k) { if (!DIFF[k]) return false; s.low = s.play < 60 ? k : DIFFS[Math.min(DIFFS.indexOf(k), DIFFS.indexOf(s.low))]; s.diff = k; return true; }
   const PEOPLE = ['Inès Morel', 'Malik Benali', 'Sofia Lindqvist', 'Théo Garnier', 'Aiko Tanaka', 'Noah Tremblay', 'Priya Raman', 'Lucas Ferreira', 'Amina Diallo', 'Erik Solberg', 'Chloé Bertin', 'Wei Lin', 'Carmen Ortega', 'Samuel Roy', 'Nora Haddad', 'Hugo Lemaire'];
   const MOVE_COST = 15000;
 
@@ -188,7 +196,7 @@
       mast: {}, obj: {}, con: [], offers: [], offerIn: 20, seq: 0, inc: null, evIn: 100, surge: null,
       tuto: 0, guide: true, mkt: { web: 1, sto: 1, ia: 1, sci: 1 }, tr: { web: 0, sto: 0, ia: 0, sci: 0 }, mktIn: 20,
       auto: { inf: true, srv: true, con: true, green: false, bat: true, margin: 0.2 }, autoT: 0, legacy: 0, ach: {},
-      st: { honored: 0, lost: 0, absorbed: 0, handled: 0, crit: 0, cascades: 0, green: 0, geo: 0, greenNet: 0, relayed: 0, drills: 0, shed: 0, streak: 0, trained: 0, dos: 0, rvw: 0, rvl: 0 }, done: null, camps: null, cur: 0, voc: null, chon: 0, drillIn: 0, dr: 0, hz: null, ng: 0, perk: 0, medal: 0, bat: 0, chg: 0, bmode: 'idle', pk: 0, pkd: 0, clock: 0, team: [], cands: [], candIn: 0, streak: 0, hist: [], histIn: 0, bank: 0, gd: {}, dos: null, dosIn: 150, dosL: [], fx: []
+      st: { honored: 0, lost: 0, absorbed: 0, handled: 0, crit: 0, cascades: 0, green: 0, geo: 0, greenNet: 0, relayed: 0, drills: 0, shed: 0, streak: 0, trained: 0, dos: 0, rvw: 0, rvl: 0 }, done: null, camps: null, cur: 0, voc: null, chon: 0, drillIn: 0, dr: 0, hz: null, ng: 0, perk: 0, medal: 0, bat: 0, chg: 0, bmode: 'idle', pk: 0, pkd: 0, clock: 0, team: [], cands: [], candIn: 0, streak: 0, hist: [], histIn: 0, bank: 0, gd: {}, diff: 'std', low: 'std', dos: null, dosIn: 150, dosL: [], fx: []
     };
   }
 
@@ -234,6 +242,7 @@
     if (s.ch > 3) { m.cap *= 1 + mgrFx(chief(s, 'arch'), m); m.sev *= 1 - Math.min(0.7, mgrFx(chief(s, 'tech'), m)); m.bill *= 1 - Math.min(0.7, mgrFx(chief(s, 'energy'), m)); m.sales2 = 1 + mgrFx(chief(s, 'sales'), m); }
     if (s.voc) m.fam[s.voc] *= 1 + VOC + m.voc;
     if (s.ng) { m.cap *= 1 + s.perk; m.sev *= 1 + 0.15 * s.ng; }   // Nouvelle partie + : bonus des médailles, pannes plus graves
+    m.sev = Math.min(1.7, m.sev * diffOf(s).sev);
     return m;
   }
 
@@ -452,7 +461,7 @@
     let pay = 0; for (const k in need) pay += need[k] * FAMILIES[k].price;
     const dur = s.ch === 1 ? 120 : Math.round(rnd(240, 540) / 30) * 30;
     const mine = net ? s.camps.map((c, i) => i === s.cur ? s.site : c.site) : [], pref = net && Math.random() < 0.6 ? pick(mine) : null;
-    return { id: ++s.seq, client: pick(CLIENTS[f]), f, need, pay: pay * 1.15 * rnd(0.9, 1.15) * (net ? m.con / SITES[s.site].con : m.con) * (eco ? 1.3 : 1), dur, exp: riv && early ? RIVAL.exp : net ? 210 : 150, eco, pref, riv };
+    return { id: ++s.seq, client: pick(CLIENTS[f]), f, need, pay: pay * 1.15 * rnd(0.9, 1.15) * (net ? m.con / SITES[s.site].con : m.con) * (eco ? 1.3 : 1), dur, exp: riv && early ? RIVAL.exp * diffOf(s).covet : net ? 210 : 150, eco, pref, riv };
   }
   // En réseau, le site compte : bonus local, et bonus si c'est le site que le client préfère
   function siteMul(s, o, m) { return s.camps ? ((m || mults(s)).sales2 || 1) * SITES[s.site].con * (o.pref && o.pref === s.site ? 1 + PREF + (m || mults(s)).pref : 1) : 1; }
@@ -534,7 +543,7 @@
     if (s.surge) { s.surge.t -= dt; if (s.surge.t <= 0) s.surge = null; }
   }
   function spawn(s, d) {
-    s.evIn = (s.ch === 1 ? rnd(150, 210) : rnd(140, 230)) * (s.camps ? 0.7 * s.camps.length : 1);
+    s.evIn = (s.ch === 1 ? rnd(150, 210) : rnd(140, 230)) * (s.camps ? 0.7 * s.camps.length : 1) * diffOf(s).ev;
     if (s.ch > 1 && Math.random() < 0.35) { const f = pick(FAM); s.surge = { f, t: 75 }; push(s, { t: 'surge', f }); return; }
     if (d.kw < 10 || d.net <= 0) { s.evIn = 30; return; }
     const w = { power: 1, cool: SITES[s.site].heat, srv: s.ch > 1 ? 0.8 : 0, cyber: s.ch > 1 ? 0.6 : 0 };
@@ -543,7 +552,7 @@
     const sev = (s.ch === 1 ? rnd(0.2, 0.35) : rnd(0.25, 0.55)) * d.m.sev, f = pick(FAM.filter(x => d.cap[x] > 0));
     // première panne d'un débutant : un exercice sans aucune conséquence
     if (s.guide && s.ch === 1 && !s.st.handled) { s.inc = { id: 'power', sev: 0, f: 'web', t: 60, dur: 60, cost: 0, mode: null, tried: false, casc: false, hurt: 0, safe: true }; push(s, { t: 'inc', id: 'power' }); return; }
-    s.inc = { id, sev, f, t: 45, dur: 45, cost: Math.max(20, Math.round(d.net * 20)), mode: null, tried: false, casc: false, hurt: 0 };
+    s.inc = { id, sev, f, t: 45, dur: 45, cost: Math.max(20, Math.round(d.net * 20 * diffOf(s).fix)), mode: null, tried: false, casc: false, hurt: 0 };
     push(s, { t: 'inc', id });
   }
   function closeInc(s, how) {
@@ -846,7 +855,7 @@
   function stepHz(s, dt, ds) {
     const z = s.hz; if (!hzLive(s)) return;
     if (z.slow > 0) z.slow -= dt; if (z.slowIn > 0) z.slowIn -= dt; if (z.finIn > 0) z.finIn -= dt;
-    const r0 = Math.floor(z.riv); if (z.riv < 5) z.riv = Math.min(5, z.riv + dt / RIVAL.t * (z.slow > 0 ? 0.4 : rivalRush(s) ? RIVAL.rush : 1) * (1 + 0.1 * s.ng)); if (Math.floor(z.riv) > r0) push(s, { t: 'rivalph', n: Math.floor(z.riv) });
+    const r0 = Math.floor(z.riv); if (z.riv < 5) z.riv = Math.min(5, z.riv + dt / RIVAL.t * diffOf(s).rival * (z.slow > 0 ? 0.4 : rivalRush(s) ? RIVAL.rush : 1) * (1 + 0.1 * s.ng)); if (Math.floor(z.riv) > r0) push(s, { t: 'rivalph', n: Math.floor(z.riv) });
     if (z.on) {
       const r = hzRate(s, ds); for (const f in r) z.w[f] = Math.min(hzWork(s, f), (z.w[f] || 0) + r[f] * dt);
       // une panne qui touche un campus ramène au dernier point de sauvegarde, une fois par panne
@@ -870,13 +879,13 @@
   function medalMax(s) { const z = s.hz; let w = z.won; for (let i = z.ph; i < 5; i++) if (z.riv < i + 1) w++; return w >= 4 && z.back <= 3 ? 3 : w >= 2 ? 2 : 1; }
   const PERK = [0, 0.05, 0.1, 0.15];
   function again(s) {
-    if (!s.done || s.ch !== 5) return null; const n = newState(); n.ng = s.ng + 1; n.perk = Math.min(1, s.perk + PERK[s.done.medal || 1]); n.medal = s.medal; n.legacy = s.legacy; n.ach = Object.assign({}, s.ach); n.tuto = -1; n.guide = false; n.bank = s.bank; n.gd = Object.assign({}, s.gd); return n;
+    if (!s.done || s.ch !== 5) return null; const n = newState(); n.ng = s.ng + 1; n.perk = Math.min(1, s.perk + PERK[s.done.medal || 1]); n.medal = s.medal; n.legacy = s.legacy; n.ach = Object.assign({}, s.ach); n.tuto = -1; n.guide = false; n.bank = s.bank; n.diff = n.low = s.diff; n.gd = Object.assign({}, s.gd); return n;
   }
   function chooseVoc(s, f) { if (!s.camps || s.voc || !FAMILIES[f]) return false; s.voc = f; return true; }
   function finish(s) {
     if (gateReady(s) !== 'end5') return false;
     s.obj.h6 = true; const z = s.hz, medal = medalOf(s); s.medal = Math.max(s.medal, medal);
-    s.done = { medal, won: z.won, back: z.back, take: z.take, ng: s.ng, ch5: s.chPlay, play: s.play, honored: s.st.honored, lost: s.st.lost, absorbed: s.st.absorbed, crit: s.st.crit, geo: s.st.geo, drills: s.st.drills, shed: s.st.shed, earned: s.earned, rep: repLevel(s) }; return true;
+    s.done = { medal, won: z.won, back: z.back, take: z.take, ng: s.ng, ch5: s.chPlay, play: s.play, honored: s.st.honored, lost: s.st.lost, absorbed: s.st.absorbed, crit: s.st.crit, geo: s.st.geo, drills: s.st.drills, shed: s.st.shed, earned: s.earned, rep: repLevel(s), low: s.low }; return true;
   }
 
   const ACH = [
@@ -994,7 +1003,7 @@
     if (k === 'cash') gain(s, v); else if (k === 'rep') s.rep = Math.max(0, s.rep + v);
     else if (k === 'cpay') { if (c) c.pay *= v; } else if (k === 'cdur') { if (c) { const add = (c.dur - c.t) * (v - 1); c.max *= 1 + add / c.dur; c.dur += add; } }
     else if (k === 'cend') each(s, () => { const i = s.con.indexOf(c); if (i >= 0) s.con.splice(i, 1); });
-    else if (k === 'inc') { const d = derive(s); if (!s.inc) { s.inc = { id: v, sev: rnd(0.25, 0.45) * d.m.sev, f: pick(FAM.filter(f => d.cap[f] > 0).concat(d.nsrv ? [] : ['web'])), t: 45, dur: 45, cost: Math.max(20, Math.round(d.net * 20)), mode: null, tried: false, casc: false, hurt: 0 }; push(s, { t: 'inc', id: v }); } }
+    else if (k === 'inc') { const d = derive(s); if (!s.inc) { s.inc = { id: v, sev: rnd(0.25, 0.45) * d.m.sev, f: pick(FAM.filter(f => d.cap[f] > 0).concat(d.nsrv ? [] : ['web'])), t: 45, dur: 45, cost: Math.max(20, Math.round(d.net * 20 * diffOf(s).fix)), mode: null, tried: false, casc: false, hurt: 0 }; push(s, { t: 'inc', id: v }); } }
     else if (FX.includes(k)) { const i = s.fx.findIndex(x => x.k === k); if (i >= 0) s.fx.splice(i, 1); s.fx.push({ k, v, t, T: t }); }   // un même effet se remplace, il ne se cumule pas
   }
   // réponse au dossier : renvoie ce qui s'est passé, ou null si elle est impossible
@@ -1130,6 +1139,7 @@
     ['cash', 'earned', 'chEarned', 'clicks', 'play', 'chPlay', 'rep', 'seq', 'offerIn', 'evIn', 'mktIn', 'h0', 'a0', 'chon', 'drillIn', 'dr', 'clock', 'candIn', 'streak', 'h4', 'bank'].forEach(k => { if (k in o) s[k] = Math.max(0, N(o[k], s[k] || 0)); });
     s.ch = o.ch >= 3 && Array.isArray(o.camps) && o.camps.length ? (o.ch >= 5 && o.hz && o.hz.V > 0 ? 5 : o.ch >= 4 ? 4 : 3) : o.ch >= 2 ? 2 : 1; s.site = SITES[o.site] ? o.site : 'home'; s.legacy = Math.min(3, Math.max(0, Math.floor(N(o.legacy, 0))));
     const own = src => { const r = {}; for (const k in src || {}) if (byId[k] && src[k] > 0) r[k] = Math.floor(src[k]); return r; };
+    s.diff = DIFF[o.diff] ? o.diff : 'std'; s.low = DIFF[o.low] ? o.low : s.diff;
     s.bank = Math.min(AWAY_MAX, s.bank); for (const k in o.gd || {}) if (/^[a-z]{2,8}$/.test(k)) s.gd[k] = Math.max(-1, Math.min(9, Math.floor(N(o.gd[k], 0))));
     if (Object.keys(s.mast).some(k => s.mast[k].s)) s.gd.spec = -1;   // une spécialité déjà choisie : le guide a servi
     s.fx = (Array.isArray(o.fx) ? o.fx : []).filter(x => x && FX.includes(x.k) && x.v > 0.5 && x.v < 1.5 && x.t > 0).slice(0, 7).map(x => ({ k: x.k, v: x.v, t: Math.min(600, x.t), T: Math.min(600, N(x.T, x.t)) }));
@@ -1160,7 +1170,7 @@
     s.inc = incOf(o.inc);
     if (o.surge && FAMILIES[o.surge.f] && o.surge.t > 0) s.surge = { f: o.surge.f, t: Math.min(75, o.surge.t) };
     if (o.auto) { ['inf', 'srv', 'con', 'green', 'bat'].forEach(k => { if (typeof o.auto[k] === 'boolean') s.auto[k] = o.auto[k]; }); if ([0, 0.2, 0.5, 0.8].includes(o.auto.margin)) s.auto.margin = o.auto.margin; }
-    if (o.done) { s.done = {}; ['play', 'honored', 'lost', 'absorbed', 'crit', 'geo', 'drills', 'shed', 'earned', 'rep', 'medal', 'won', 'back', 'take', 'ng', 'ch5'].forEach(k => { s.done[k] = N(o.done[k], 0); }); }
+    if (o.done) { s.done = {}; ['play', 'honored', 'lost', 'absorbed', 'crit', 'geo', 'drills', 'shed', 'earned', 'rep', 'medal', 'won', 'back', 'take', 'ng', 'ch5'].forEach(k => { s.done[k] = N(o.done[k], 0); }); s.done.low = DIFF[o.done.low] ? o.done.low : 'std'; }
     s.hist = (o.hist || []).filter(x => typeof x === 'number' && isFinite(x)).slice(-120);
     if (s.ch >= 3) {
       const seen = {};
@@ -1174,6 +1184,6 @@
   // Héritage d'une partie 2.x : 1 bronze, 2 argent (5 Tiers), 3 or (Projet Horizon réalisé)
   function legacyOf(old) { if (!old || old.v !== 2 || !(old.earnedAll > 1000 || old.tier > 0)) return 0; return old.end ? 3 : old.tier >= 5 ? 2 : 1; }
 
-  root.Engine3 = { rivalOn, rivalRep, DOS, DOS_T, dosNow, dosPick, dosSkip, dosCut, dosNew, infraBest, AWAY_MAX, AWAY_RATE, FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swapPlan, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, current, gateReady, move, finish, click, clickValue, tick, drain, away, advice, serialize, load, legacyOf };
+  root.Engine3 = { DIFF, DIFFS, setDiff, rivalOn, rivalRep, DOS, DOS_T, dosNow, dosPick, dosSkip, dosCut, dosNew, infraBest, AWAY_MAX, AWAY_RATE, FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swapPlan, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, current, gateReady, move, finish, click, clickValue, tick, drain, away, advice, serialize, load, legacyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine3;
 })(typeof window !== 'undefined' ? window : globalThis);
