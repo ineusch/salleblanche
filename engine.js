@@ -202,7 +202,8 @@
 
   /* ---------- Réputation, maîtrise ---------- */
   const repNeed = l => 4 + 1.6 * l;          // points pour passer du niveau l au suivant
-  const REP_X = 2;                           // multiplicateur des gains (contrats et pannes absorbées), pas des pertes
+  const REP_X = 1.2;                         // multiplicateur des gains (contrats et pannes absorbées), pas des pertes : il règle la durée des chapitres
+  const num1 = v => T.dec(String(Math.round(v * 10) / 10));
   function repLevel(s) { let l = 0, p = s.rep; while (p >= repNeed(l) - 1e-9 && l < 60) { p -= repNeed(l); l++; } return l; }
   function repProgress(s) { let l = 0, p = s.rep; while (p >= repNeed(l) - 1e-9 && l < 60) { p -= repNeed(l); l++; } return { level: l, cur: p, need: repNeed(l) }; }
   const xpNeed = l => 40 * Math.pow(1.12, l);
@@ -787,10 +788,12 @@
     // batterie trop juste pour la pointe : un module de plus, si la dépense reste sous le tiers de la trésorerie
     if (chief(s, 'energy') && s.auto.bat && !s.inc && s.bat < 20 && batFit(derive(s)) < 1.1 && batCost(s) * 3 <= s.cash && buyBat(s)) push(s, { t: 'bat', who: chief(s, 'energy').name, site: s.site });
     if (!chief(s, 'sales') || s.inc) return;
-    for (const o of s.offers.slice()) {
-      const ds = network(s), d = ds[s.cur], m = d.m; if (conAll(s) >= m.cslots) return;
+    // un client convoité par Ostral passe d'abord ; le dernier créneau lui est gardé, même si c'est un autre campus qui peut le servir
+    const hot = s.offers.find(o => o.riv);
+    for (const o of s.offers.slice().sort((a, b) => (b.riv ? 1 : 0) - (a.riv ? 1 : 0))) {
+      const ds = network(s), d = ds[s.cur], m = d.m; if (conAll(s) >= m.cslots) return; if (hot && !o.riv && s.offers.includes(hot) && conAll(s) >= m.cslots - 1) return;
       if (cover(s, o, d) < 1 || o.eco && d.green < ECO_MIN) continue;
-      if (o.pref && o.pref !== s.site && o.exp > 90) continue;                 // laisser sa chance au site préféré
+      if (o.pref && o.pref !== s.site && !o.riv && o.exp > 90) continue;                 // laisser sa chance au site préféré
       const all = Object.assign({}, o.need); s.con.forEach(c => { for (const f in c.need) all[f] = (all[f] || 0) + c.need[f]; });   // Continuité seulement si le réseau peut reprendre tout le campus
       const lvl = m.relay && backup(s, all, ds) >= 1.05 ? 'geo' : Math.min(d.mp, d.mc) > 0.8 ? 'pre' : 'std';
       if (sign(s, o.id, lvl)) push(s, { t: 'signed', who: chief(s, 'sales').name, client: o.client, lvl });
@@ -1105,12 +1108,12 @@
       const free = conAll(s) < d.m.cslots && (s.ch > 1 || s.obj.o5); let fit = false;
       if (free) { const ds = network(s); each(s, i => { if (s.offers.some(o => cover(s, o, ds[i]) >= 1 && !(o.eco && ds[i].green < ECO_MIN))) fit = true; }); }
       if (fit) return { k: 'market', lvl: 'warn', title: T('Signez un contrat'), text: why + T('Un client attend et paiera votre capacité invendue.'), tip: { act: 'tab', id: 'clients', label: T('Voir la demande') } };
-      if (s.ch === 2 && !(s.drillIn > 0) && !s.con.some(c => c.grace > 0) && testOk(s)) return { k: 'drill', lvl: 'good', title: T('Tentez un test de résilience'), text: T('Votre réserve peut tenir vos contrats. Réussi, il rapporte ') + DRILL_REP * REP_X + T(' points de réputation et compte comme une panne absorbée.'), tip: { act: 'test', id: '', label: T('Lancer le test') } };
+      if (s.ch === 2 && !(s.drillIn > 0) && !s.con.some(c => c.grace > 0) && testOk(s)) return { k: 'drill', lvl: 'good', title: T('Tentez un test de résilience'), text: T('Votre réserve peut tenir vos contrats. Réussi, il rapporte ') + num1(DRILL_REP * REP_X) + T(' points de réputation et compte comme une panne absorbée.'), tip: { act: 'test', id: '', label: T('Lancer le test') } };
       // rien à acheter, créneaux pleins : l'exercice de bascule est l'action utile
       if (s.camps && d.m.relay) {
         // mis en avant seulement pour un campus jamais testé ; ensuite il reste disponible dans sa fiche
         const ds = network(s); let ok = null, name = ''; each(s, i => { if (ok != null || s.dr > 0 || s.inc || s.drillIn > 0 || s.con.some(c => c.grace > 0)) return; const t = drillTest(s, ds); if (t && t.ok) { ok = i; name = SITES[s.site].name; } });
-        if (ok != null) return { k: 'drill', lvl: 'good', title: T('Tentez un exercice de bascule'), text: T('Le reste du réseau peut tenir les contrats de ') + name + T('. Réussi, il rapporte ') + DRILL_REP * REP_X + T(' points de réputation.'), tip: { act: 'sheet', id: 'camp:' + ok, label: T('Préparer l\u2019exercice') } };
+        if (ok != null) return { k: 'drill', lvl: 'good', title: T('Tentez un exercice de bascule'), text: T('Le reste du réseau peut tenir les contrats de ') + name + T('. Réussi, il rapporte ') + num1(DRILL_REP * REP_X) + T(' points de réputation.'), tip: { act: 'sheet', id: 'camp:' + ok, label: T('Préparer l\u2019exercice') } };
       }
       if (free) return s.offers.length ? { k: 'market', lvl: 'info', title: T('Demandes trop grosses'), text: T('Aucun client en attente ne tient dans votre capacité libre. Refusez une demande pour en recevoir une autre plus vite, ou libérez de la place.'), tip: { act: 'tab', id: 'clients', label: T('Voir les demandes') } }
         : { k: 'market', lvl: 'info', title: T('Attendez un client'), text: why + T('La prochaine demande de contrat arrive d\u2019ici 30 secondes.'), tip: null };
