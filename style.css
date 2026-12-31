@@ -247,3 +247,22 @@ h2 { font-weight: 600; } h3 { font-weight: 700; } .sm { font-size: 13px; } .cell
   .rot i { width: 44px; height: 76px; margin-bottom: 14px; border: 4px solid #ffcf3f; border-radius: 11px; animation: rot 2.4s ease-in-out infinite; }
 }
 @keyframes rot { 0%, 20% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0); } }
+
+/* iPhone : tout est resserré d'environ 10 %. Les petits textes gardent leur taille ; « Grande » et « Très grande » agrandissent à partir d'ici. */
+@media (max-width: 500px) {
+  body { font-size: 14px; line-height: 1.36; } h2 { font-size: 12.5px; margin-bottom: 5px; } h3 { font-size: 14px; } .sm { font-size: 12.5px; }
+  .top { padding: 7px 12px 7px; } .purse { border-radius: 15px; padding: 4px 13px 4px 5px; gap: 8px; } .purse .coin { width: 29px; height: 29px; } .purse .big { font-size: 18.5px; } .purse .nt { font-size: 12px; margin-top: 1px; }
+  .sq { position: relative; min-width: 38px; height: 38px; border-radius: 13px; font-size: 14.5px; padding: 0 8px; } .sq::after { content: ''; position: absolute; inset: -4px -2px; }
+  .gs { margin-top: 7px; gap: 9px; } .g { font-size: 12px; min-height: 29px; position: relative; } .g::after { content: ''; position: absolute; inset: -5px 0 -6px; } .g .n { font-size: 12px; } .trk { height: 7px; } .fam .trk { height: 9px; } .goal { margin-top: 7px; }
+  .home, .view { padding: 9px 12px 16px; } .card { border-radius: 16px; padding: 11px 13px; margin-bottom: 8px; }
+  .st h3, .chap h3, .aim h3, .pick h3 { font-size: 15.5px; } .chap h3 { margin-top: 6px; } .cells { margin-top: 7px; } .cells b { font-size: 16px; } .nx { margin-top: 8px; padding-top: 7px; } .chs > i { height: 7px; }
+  .b { min-height: 44px; margin-top: 8px; padding: 6px 13px; border-radius: 13px; } .b .n { font-size: 13px; } .job { min-height: 52px; font-size: 16px; margin: 0 0 9px; } .pick .b { min-height: 46px; font-size: 15px; }
+  .b:not(.o):not(.d):not(:disabled) { box-shadow: 0 3px 0 var(--ink-lo); margin-bottom: 3px; } .b.k:not(:disabled) { box-shadow: 0 3px 0 var(--accent-lo) !important; }
+  .seg { border-radius: 13px; padding: 3px; margin-bottom: 8px; } .seg button { min-height: 38px; border-radius: 10px; font-size: 13px; } .camps { margin: 7px 0 1px; } .camps button { min-height: 34px; font-size: 12.5px; }
+  .kv { font-size: 13px; padding: 5px 0; } .tog { font-size: 13.5px; } .wk { font-size: 13.5px; padding: 8px 0; } .steps li { font-size: 13.5px; padding: 5px 0; } .fam { padding: 7px 0; } .row .own { font-size: 17px; }
+  .lv { gap: 6px; margin-top: 8px; } .lvb { border-radius: 13px; padding: 8px 12px; } .lvb b { font-size: 13.5px; } .place button { min-height: 44px; } .totv { font-size: 15.5px; } .trow { margin-top: 5px; }
+  .thumb { width: 35px; height: 65px; } .big-fi { width: 38px; height: 38px; } .pick .thumb { width: 42px; height: 78px; }
+  .tabs { padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); } .tabs button { min-height: 47px; border-radius: 13px; font-size: 11.5px; gap: 1px; padding: 3px 0; } .tabs .dot { top: 4px; }
+  .stage { margin: -9px -12px 9px; border-radius: 0 0 22px 22px; } .box { width: min(100%, calc(32vh * 390 / 302)); } .gain { font-size: 13px; padding: 4px 12px; left: 12px; top: 9px; }
+  .ov { padding: 14px; } .sheet { padding: 15px; border-radius: 22px; } .sheet > h2 { font-size: 19px; } .sheet ul { font-size: 13.5px; gap: 6px; } .toast { font-size: 13px; padding: 8px 13px; } .inc { padding: 9px 12px 12px; border-radius: 16px; }
+}
