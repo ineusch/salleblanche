@@ -976,10 +976,9 @@
     s.dosL.push(f.id); if (s.dosL.length > 7) s.dosL.shift(); push(s, { t: 'dos', name: f.name });
   }
   function dosEnd(s) { s.dos = null; s.dosIn = rnd(DOS_WAIT[0], DOS_WAIT[1]); }
-  // les dossiers suivent le temps réel : en accéléré, ils n'arrivent pas cinq fois plus vite
   function stepDos(s, dt) {
     for (let i = s.fx.length - 1; i >= 0; i--) { s.fx[i].t -= dt; if (s.fx[i].t <= 0) s.fx.splice(i, 1); }
-    if (s.ch < 2 || s._rush) return;
+    if (s.ch < 2) return;
     if (s.dos) { if (!s._read) s.dos.t -= dt; if (s.dos.t <= 0 || s.dos.cid != null && !conOf(s, s.dos)) dosEnd(s); return; }
     let busy = !!(s.hz && s.hz.fin); each(s, () => { if (s.inc) busy = true; });
     s.dosIn -= dt; if (s.dosIn <= 0 && !busy && !gateReady(s)) dosNew(s);
@@ -1002,11 +1001,13 @@
   // combien de contrats une baisse passagère de capacité mettrait en coupure
   function dosCut(s, v) { const t = load(serialize(s)), bad = q => { const ds = network(q); let n = 0; each(q, i => q.con.forEach(c => { if (!(c.grace > 0) && ds[i].ratio[c.id] < 0.999) n++; })); return n; }, a = bad(t); t.fx.push({ k: 'cap', v, t: 9, T: 9 }); return Math.max(0, bad(t) - a); }
 
-  /* ---------- Absence : le temps passé hors du jeu est mis en banque, puis dépensé en accélérant ---------- */
-  const BANK_MAX = 4 * 3600, FAST = 5;
-  function away(s, secs) { if (!(secs >= 60)) return null; const got = Math.max(0, Math.min(secs, BANK_MAX - s.bank)); s.bank += got; return { secs, got, full: s.bank >= BANK_MAX }; }
-  // une seconde réelle en accéléré : FAST secondes de jeu, dont FAST - 1 prises dans la banque
-  function rush(s, dt) { const n = Math.min(FAST, 1 + s.bank / dt); s.bank = Math.max(0, s.bank - (FAST - 1) * dt); tick(s, dt); s._rush = true; for (let i = 1; i < n; i++) tick(s, dt * Math.min(1, n - i)); s._rush = false; return s.bank > 0; }
+  /* ---------- Absence : au retour, une petite part du revenu habituel, sur quatre heures au plus. Rien d'autre ne bouge. ---------- */
+  const AWAY_MAX = 4 * 3600, AWAY_RATE = 0.05;
+  function away(s, secs) {
+    const old = s.bank; s.bank = 0; if (!(secs >= 60) && !old) return null;   // l'ancien temps en banque est converti une fois pour toutes
+    const t = Math.min(AWAY_MAX, (secs >= 60 ? secs : 0) + old), net = Math.max(0, netOf(s, s.camps ? null : derive(s)) || 0), got = Math.round(net * t * AWAY_RATE);
+    if (got > 0) gain(s, got); return { secs, t, got, full: t >= AWAY_MAX };
+  }
 
   /* ---------- Conseil : ce qui freine, et quoi faire ---------- */
   function advice(s, d) {
@@ -1122,7 +1123,8 @@
     ['cash', 'earned', 'chEarned', 'clicks', 'play', 'chPlay', 'rep', 'seq', 'offerIn', 'evIn', 'mktIn', 'h0', 'a0', 'chon', 'drillIn', 'dr', 'clock', 'candIn', 'streak', 'h4', 'bank'].forEach(k => { if (k in o) s[k] = Math.max(0, N(o[k], s[k] || 0)); });
     s.ch = o.ch >= 3 && Array.isArray(o.camps) && o.camps.length ? (o.ch >= 5 && o.hz && o.hz.V > 0 ? 5 : o.ch >= 4 ? 4 : 3) : o.ch >= 2 ? 2 : 1; s.site = SITES[o.site] ? o.site : 'home'; s.legacy = Math.min(3, Math.max(0, Math.floor(N(o.legacy, 0))));
     const own = src => { const r = {}; for (const k in src || {}) if (byId[k] && src[k] > 0) r[k] = Math.floor(src[k]); return r; };
-    s.bank = Math.min(BANK_MAX, s.bank); for (const k in o.gd || {}) if (/^[a-z]{2,8}$/.test(k)) s.gd[k] = Math.max(-1, Math.min(9, Math.floor(N(o.gd[k], 0))));
+    s.bank = Math.min(AWAY_MAX, s.bank); for (const k in o.gd || {}) if (/^[a-z]{2,8}$/.test(k)) s.gd[k] = Math.max(-1, Math.min(9, Math.floor(N(o.gd[k], 0))));
+    if (Object.keys(s.mast).some(k => s.mast[k].s)) s.gd.spec = -1;   // une spécialité déjà choisie : le guide a servi
     s.fx = (Array.isArray(o.fx) ? o.fx : []).filter(x => x && FX.includes(x.k) && x.v > 0.5 && x.v < 1.5 && x.t > 0).slice(0, 7).map(x => ({ k: x.k, v: x.v, t: Math.min(600, x.t), T: Math.min(600, N(x.T, x.t)) }));
     s.dosIn = Math.max(0, Math.min(300, N(o.dosIn, 60))); s.dosL = (Array.isArray(o.dosL) ? o.dosL : []).filter(x => DOS.some(f => f.id === x)).slice(-7);
     if (o.dos && DOS.some(f => f.id === o.dos.id) && o.dos.t > 0 && o.dos.u > 0 && o.dos.r > 0) s.dos = { id: o.dos.id, t: Math.min(DOS_T, o.dos.t), u: N(o.dos.u, 20), r: N(o.dos.r, 5), n: String(o.dos.n || '').replace(/[<>&"]/g, '').slice(0, 60), cid: typeof o.dos.cid === 'number' ? o.dos.cid : null, k: Math.max(0, Math.floor(N(o.dos.k, 0))) };
@@ -1165,6 +1167,6 @@
   // Héritage d'une partie 2.x : 1 bronze, 2 argent (5 Tiers), 3 or (Projet Horizon réalisé)
   function legacyOf(old) { if (!old || old.v !== 2 || !(old.earnedAll > 1000 || old.tier > 0)) return 0; return old.end ? 3 : old.tier >= 5 ? 2 : 1; }
 
-  root.Engine3 = { DOS, DOS_T, dosNow, dosPick, dosSkip, dosCut, dosNew, infraBest, BANK_MAX, FAST, rush, FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swapPlan, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, current, gateReady, move, finish, click, clickValue, tick, drain, away, advice, serialize, load, legacyOf };
+  root.Engine3 = { DOS, DOS_T, dosNow, dosPick, dosSkip, dosCut, dosNew, infraBest, AWAY_MAX, AWAY_RATE, FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swapPlan, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, current, gateReady, move, finish, click, clickValue, tick, drain, away, advice, serialize, load, legacyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine3;
 })(typeof window !== 'undefined' ? window : globalThis);
