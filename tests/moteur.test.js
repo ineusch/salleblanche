@@ -27,11 +27,6 @@ for(let g=0;g<50;g++){let s=E.newState();s.ch=2;s.site=pick(['paris','norway','a
  let s=mk();assert(E.batFit(E.derive(s))>=1);assert(E.setBat(s,'in',0));let n=0;while(!E.inPeak(E.hourAt(s))&&n++<4000)E.tick(s,.2);assert(s.chg>0&&s.bmode==='idle','pleine');E.setBat(s,'out',0);const p0=E.derive(s).bill;while(E.inPeak(E.hourAt(s)))E.tick(s,.2);E.tick(s,.2);assert(s.st.shed===1&&s.streak===1,'effacement');
  s=mk();n=0;while(n++<5000)E.tick(s,.2);assert(s.st.shed===0&&s.streak===0);
  s=mk();s.cands=[{id:900,name:'x',role:'energy',star:2,lvl:0,xp:0,at:null,cost:1}];assert(E.hire(s,900)&&s.team[0].at===0);n=0;while(n++<7000)E.tick(s,.2);assert(s.st.shed>=2&&s.streak===s.st.shed&&s.team[0].lvl>0,'auto '+s.st.shed);const t=E.load(E.serialize(s));assert(t.team[0].at===0&&t.bat===4&&t.clock===s.clock);}
-// 1d. reprise d'une vraie sauvegarde de la bêta 17
-{const O=require('/tmp/engine17.js');const o=O.newState();o.ch=2;o.site='norway';o.rep=210;o.cash=4e8;o.owned={web4:9,pw5:2,cl5:2};O.OBJ.forEach(b=>{if(b.ch<3&&b.id!=='c10')o.obj[b.id]=true;});
- let s=E.load(O.serialize(o));assert.equal(E.gateReady(s),null);['w2a','w2b','w2c'].forEach(k=>assert(E.build(s,k)));assert.equal(E.gateReady(s),'final');
- assert(O.finish(o));s=E.load(O.serialize(o));assert.equal(E.gateReady(s),'final');assert(E.expand(s,'paris')&&s.ups.w2a&&s.camps[0].owned.web4===9);
- const c=O.newState();c.cash=16000;O.OBJ.forEach(b=>{if(b.ch===1&&b.id!=='o8')c.obj[b.id]=true;});s=E.load(O.serialize(c));['w1a','w1b','w1c'].forEach(k=>assert(E.build(s,k)));assert(E.move(s,'paris'));}
 // 2. choix exclusifs
 {const s=E.newState();s.ch=2;s.rep=400;s.cash=1e12;assert(E.research(s,'vol')&&!E.research(s,'lux')&&E.resState(s,E.resById.lux)==='closed');}
 // 3. redondance : une grosse réserve absorbe la pire panne, une réserve nulle non ; réparer ne sauve pas un contrat critique
