@@ -325,3 +325,5 @@ button.row { display: flex; align-items: center; gap: 12px; width: 100%; backgro
 @media (max-width: 380px) { .fams button { flex-direction: column; gap: 1px; font-size: 11.5px; } }
 @media (min-width: 860px) and (max-width: 1240px) { .fams button { flex-direction: column; gap: 2px; font-size: 12.5px; min-height: 54px; } }
 @media (min-width: 860px) { .box { width: min(100%, calc(33vh * 390 / 302)); } }
+.act .sm { margin-top: 6px; } .bs.n3 { gap: 6px; } .shop .bs.n3 .b { padding: 5px 3px; } .shop .b.d { margin-bottom: 4px; }
+@media (max-width: 500px) { .shop .bs.n3 .b, .shop .bs.n3 .b .n { font-size: 12.5px; } }
