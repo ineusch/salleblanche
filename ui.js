@@ -1,7 +1,7 @@
 /* Salle Blanche 3 : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.9.0', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
+  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.10.0', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
   let ls = null; try { ls = window.localStorage; } catch (e) { /* stockage interdit */ }
   const DB = window.Store(ls || { getItem: () => null, setItem: () => { throw new Error('stockage'); }, removeItem: () => {}, key: () => null, length: 0 }, E), KEY = DB.KEY;
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
@@ -33,6 +33,7 @@
     while (x) { const xn = x.nextSibling; if (!(x.classList && x.classList.contains('fl'))) a.removeChild(x); x = xn; }
   }
   function node(x, y) {
+    if (x.dataset && y.dataset && x.dataset.k && x.dataset.k === y.dataset.k) return;   // dessin inchangé : on n'y touche pas
     if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName) { x.parentNode.replaceChild(y, x); return; }
     if (x.nodeType !== 1) { if (x.data !== y.data) x.data = y.data; return; }
     for (const at of Array.from(x.attributes)) if (!y.hasAttribute(at.name)) x.removeAttribute(at.name);
@@ -52,11 +53,11 @@
   // les jauges et le choix du campus n'apparaissent que là où ils servent, dès qu'il y a plusieurs campus
   const local = () => !net() || wide.matches || tab === 'salle' || tab === 'clients';
   function vTop() {
-    const g = (id, name, need, has, m) => { const r = need / has; return btn('sheet', id, `<span class="r sp"><span>${name}</span><span class="n">${pctf(Math.min(9.99, r))}</span></span>${trk(r, r > 1 ? 'c' : r > 0.9 ? 'w' : '')}`, 'g', false, T` aria-label="${name} : ${kw(need)} sur ${kw(has)}, voir le détail"`); };
-    return T`<div class="r sp"><span class="r"><span class="brand">Salle Blanche</span>${btn('sheet', 'news', 'v' + VERSION, 'ver')}</span><span class="r"><span class="chip">${S.ch > 1 ? T('Réputation ') + D.L : T('Chapitre 1')}</span>${btn('sheet', 'set', svg('gear', 16), 'round', false, T(' aria-label="Réglages"'))}${btn('sheet', 'help', '?', 'round', false, T(' aria-label="Aide"'))}</span></div>
-      <div class="r sp"><span class="n big">${eur(S.cash)}</span>${btn('sheet', 'net', `<span class="n ${NT < 0 ? 'bad' : ''}">${NT >= 0 ? '+' : ''}${eur(NT)}/s</span>`, 'tapn', false, T(' aria-label="Détail du revenu net"'))}</div>
+    const g = (id, name, need, has, m) => { const r = need / has; return btn('sheet', id, `<span class="r sp"><span>${name}</span><span class="n">${pctf(Math.min(9.99, r))}</span></span>${trk(r, r > 1 ? 'c' : r > 0.9 ? 'w' : '')}`, 'g g-' + id, false, T` aria-label="${name} : ${kw(need)} sur ${kw(has)}, voir le détail"`); };
+    const coin = '<svg class="coin" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#ffd23f"/><circle cx="17" cy="17" r="11.5" fill="none" stroke="#c98a00" stroke-width="2.500"/><path d="M21 12.500a6 6 0 1 0 0 9M10.500 15.500h7M10.500 18.800h7" fill="none" stroke="#7a5200" stroke-width="2.200" stroke-linecap="round"/></svg>', star = '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.600 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z" fill="#ff9d1c"/></svg>';
+    return `<div class="r sp hd">${btn('sheet', 'net', T`${coin}<span><span class="n big">${eur(S.cash)}</span><span class="n nt ${NT < 0 ? 'neg' : ''}">${NT >= 0 ? '+' : ''}${eur(NT)}/s</span></span>`, 'purse', false, T(' aria-label="Détail du revenu net"'))}<span class="r">${S.ch > 1 ? btn('sheet', 'rep', star + '<span class="n">' + D.L + '</span>', 'sq', false, T` aria-label="Réputation ${D.L}"`) : ''}${btn('sheet', 'help', '?', 'sq', false, T(' aria-label="Aide"'))}${btn('sheet', 'set', svg('gear', 20), 'sq', false, T(' aria-label="Réglages"'))}</span></div>
       ${S.ch === 1 ? vGoal() : ''}${net() && local() ? T`<div class="seg camps" role="group" aria-label="Campus affiché">${camps().map(c => btn('focus', c.i, nm(c.site) + (c.d.eff < 0.999 || c.con.some(x => c.d.ratio[x.id] < 0.999) ? T('<span class="dot" aria-label="problème"></span>') : ''), '', false, ` aria-pressed="${c.on}"`)).join('')}</div>` : ''}
-      ${local() ? `<div class="gs">${g('power', T('Énergie'), D.kw, D.supply)}${g('cool', T('Froid'), D.kw, D.cool)}${btn('sheet', 'racks', T`<span class="r sp"><span>Baies</span><span class="n">${Math.min(D.m.slots, Math.ceil(D.racks - 1e-6))}/${D.m.slots}</span></span>${trk(D.racks / D.m.slots, 'w0')}`, 'g')}</div>` : ''}`;
+      ${local() ? `<div class="gs">${g('power', T('Énergie'), D.kw, D.supply)}${g('cool', T('Froid'), D.kw, D.cool)}${btn('sheet', 'racks', T`<span class="r sp"><span>Baies</span><span class="n">${Math.min(D.m.slots, Math.ceil(D.racks - 1e-6))}/${D.m.slots}</span></span>${trk(D.racks / D.m.slots, 'w0')}`, 'g g-racks')}</div>` : ''}`;
   }
 
   // cap du chapitre 1, visible dans tous les onglets
@@ -179,7 +180,7 @@
     if (net()) camps().forEach(c => { if (!c.voc) todo.push(btn('voc1', c.i, T`<span>Choisir la vocation : ${nm(c.site)}</span><span aria-hidden="true">›</span>`, 'b o')); });
     if (todo.length) h += T`<section class="card"><h2>Décisions en attente</h2>${todo.join('')}</section>`;
     h += btn('job', '', T`<span>Lancer un job</span><span class="n">+${eur(E.clickValue(S, D))}</span>`, S.ch > 1 ? 'b job' : 'b k job');
-    return h + `<div class="r links">${btn('sheet', 'stats', T('Succès et maîtrise'), 'lnk')}${btn('sheet', 'save', T('Sauvegarde'), 'lnk')}</div>`;
+    return h + `<div class="r links">${btn('sheet', 'stats', T('Succès et maîtrise'), 'lnk')}${btn('sheet', 'save', T('Sauvegarde'), 'lnk')}${btn('sheet', 'news', 'v' + VERSION, 'ver')}</div>`;
   }
   // état du campus affiché : ce qu'il vend, ses contrats, ses baies
   function vCampus() {
@@ -189,18 +190,22 @@
         const x = D.spot[f], tot = Math.max(D.avail[f], 1e-9), hz = D.hzw[f] || 0, up = S.surge && S.surge.f === f;
         return btn('sheet', 'fam:' + f, `<span class="r sp"><span class="r">${fi(f)}<b>${E.FAMILIES[f].name}</b>${up ? T`<span class="chip k">Prix +50\u00a0% · ${dur(S.surge.t)}</span>` : S.ch > 1 ? T`<span class="sm mut">prix ${pct(S.mkt[f])}</span>` : ''}</span><span class="n sm">${D.cap[f] ? cap(D.avail[f]) : T('aucun serveur')}</span></span>${D.cap[f] ? `<span class="trk"><i class="s1" style="width:${(D.res[f] / tot * 100).toFixed(1)}%"></i>${hz ? `<i class="s4" style="width:${(hz / tot * 100).toFixed(1)}%"></i>` : ''}<i class="s2" style="width:${(x.sold / tot * 100).toFixed(1)}%"></i><i class="s3" style="width:${Math.max(0, (x.rest - x.sold) / tot * 100).toFixed(1)}%"></i></span><span class="lg">${[['s1', T('Contrats'), D.res[f]]].concat(hz ? [['s4', T('Horizon'), hz]] : [], [['s2', T('Marché'), x.sold], ['s3', T('Invendu'), Math.max(0, x.rest - x.sold)]]).filter(v => !hz || v[2] / tot >= 0.005).map(v => `<span class="${v[0] === 's3' && v[2] / tot > 0.4 ? 'warnc' : ''}"><i class="${v[0]}"></i>${v[1]} <b class="n">${pct(v[2] / tot)}</b></span>`).join('')}</span>` : ''}`, 'fam f-' + f);
       }).join('')}</section>`;
-      h += `<section class="card"><h2>${E.SITES[S.site].name}</h2>${vWall()}</section>`;
     }
     return h || T('<section class="card"><p class="sm mut">Aucun serveur pour l\u2019instant.</p></section>');
   }
-  function vWall() {
-    let c = '', k = 0; const rk = Math.min(D.m.slots, Math.ceil(D.racks - 1e-6)), n = D.nsrv, ratio = n ? rk / n : 0;
-    // une case par baie, regroupées par métier ; le chiffre est la génération
-    const list = []; E.SERVERS.forEach(b => { for (let i = 0; i < (S.owned[b.id] || 0); i++) list.push(b); });
-    list.sort((a, b) => E.FAM.indexOf(a.f) - E.FAM.indexOf(b.f) || b.gen - a.gen);
-    for (k = 0; k < rk; k++) { const b = list[Math.min(n - 1, Math.floor(k / ratio))]; c += `<b class="f-${b.f}${S.inc && S.inc.id === 'srv' && S.inc.f === b.f ? ' hit' : ''}">${b.gen}</b>`; }
-    for (; k < D.m.slots; k++) c += '<b></b>';
-    return T`<div class="wall ${S.inc && E.incHurts(S, D) ? S.inc.id : S.inc && (S.inc.id === 'drill' || S.inc.id === 'test') ? 'power' : S.inc && S.inc.id === 'srv' ? 'srv' : ''}" role="img" aria-label="${rk} baies occupées sur ${D.m.slots}">${c}</div>`;
+  // la salle dessinée : elle montre les vrais serveurs du campus et réagit aux pannes
+  function vScene() {
+    const rk = Math.min(D.m.slots, Math.ceil(D.racks - 1e-6)), cnt = g => E.INFRA.reduce((a, x) => a + (x.g === g ? S.owned[x.id] || 0 : 0), 0), nb = n => Math.min(3, 1 + Math.floor(n / 3)), inc = S.inc, hurt = inc && E.incHurts(S, D);
+    const list = E.SERVERS.filter(b => S.owned[b.id] > 0).map(b => ({ id: b.id, f: b.f, gen: b.gen, n: S.owned[b.id] * E.mastFx(S, b.id).rack }));
+    const state = inc && (inc.id === 'drill' || inc.id === 'test') ? 'power' : hurt ? inc.id : D.kw > D.supply * 1.001 ? 'power' : D.kw > D.cool * 1.001 ? 'cool' : 'ok', hit = inc && inc.id === 'srv' ? inc.f : '';
+    const team = S.ch > 3 ? S.team.filter(x => x.at === S.cur).map(x => x.role) : [], o = { site: S.site, slots: D.m.slots, used: rk, list, fans: nb(cnt('cool')), cells: nb(cnt('power')), team, state, hit, label: T`Votre salle : ${rk} baies occupées sur ${D.m.slots}` };
+    const key = JSON.stringify([o.site, o.slots, rk, list.map(x => x.id + ':' + x.n.toFixed(1)), o.fans, o.cells, team, state, hit]), at = document.querySelector('#view .scene');
+    return `<div class="stage"><div class="scene" data-k="${esc(key)}">${at && at.dataset.k === key ? '' : window.Scene.draw(o)}</div>${D.nsrv ? `<span class="gain ${D.net < 0 ? 'neg' : ''}"><span class="n">${D.net >= 0 ? '+' : ''}${eur(D.net)}/s</span></span>` : T('<span class="gain">Votre salle est vide</span>')}</div>`;
+  }
+  // le meilleur achat du moment, en tête de liste ; sur grand écran, le conseil est déjà affiché à gauche
+  function vPick() {
+    const t = S._adv && S._adv.tip; if (wide.matches || !t || t.act !== 'buy' && t.act !== 'swap') return ''; const b = E.byId[t.id]; if (!b || b.g !== 'srv') return '';
+    const c = t.cost, no = c > S.cash; return T`<section class="card pick">${window.Scene.thumb(b.f, b.gen)}<div><h2>Le bon achat</h2><h3>${b.name}</h3><p class="sm mut">${esc(S._adv.title)}</p></div>${btn(t.act, t.id, `<span>${t.act === 'swap' ? T('Remplacer') : T('Installer')}</span><span class="n">${no && NT > 0 ? T('dans ') + dur((c - S.cash) / NT) : eur(c)}</span>`, 'b k', no)}</section>`;
   }
   function conLine(c, d, where) {
     const r = (d || D).ratio[c.id], left = c.max - c.down, bad = r < 0.999;
@@ -209,11 +214,12 @@
 
   /* ---------- Salle ---------- */
   function vSalle() {
-    let h = '';
+    let h = vScene();
     if (!showInfra()) sub = 'srv';
     if (showInfra()) h += T`<div class="seg" role="group" aria-label="Équipements">${[['etat', T('État')], ['srv', T('Serveurs')], ['power', T('Énergie')], ['cool', T('Froid')]].map(x => btn('sub', x[0], x[1], '', false, ` aria-pressed="${sub === x[0]}"`)).join('')}</div>`;
     if (sub === 'etat') return h + `<div class="cols">${vCampus()}${net() ? T`<section class="card"><h2>Campus</h2>${btn('sheet', 'camp:' + S.cur, T`<span>Demande locale et exercice de bascule</span><span aria-hidden="true">›</span>`, 'b o')}</section>` : ''}</div>`;
     if (sub === 'power') h += vEnergy();
+    if (sub === 'srv') h += vPick();
     const autos = [];
     if (sub === 'srv' && D.m.abSrv) autos.push(tog('srv', D.m.abGen ? T('Autoscaling complet des serveurs') : T('Autoscaling des serveurs courants')), `<p class="sm mut">${{ infra: T('Il renforce d\u2019abord l\u2019énergie ou le froid.'), eff: T('En pause : énergie ou froid insuffisant.'), cash: T('Il attend l\u2019argent du prochain achat utile.'), done: T('Rien d\u2019utile à acheter : le marché ou les baies sont saturés.'), gen: T('La suite utile est en dernière génération : à acheter à la main (ou recherche « Autoscaling complet »).'), margin: T('Bloqué par la marge de sécurité.') }[S._why] || T('Il achète ou remplace selon le meilleur gain.')}</p>`);
     if (sub !== 'srv' && D.m.abInf) autos.push(tog('inf', T('Provisionnement automatique')), sub === 'power' ? tog('green', T('Ne jamais acheter de turbine à gaz')) : '');
@@ -245,7 +251,7 @@
     } else {
       const k = b.kw * (b.id === 'pw2' ? E.SITES[S.site].solar : 1) * (b.g === 'cool' ? D.m.cool : 1); fx = '+' + kw(k) + (b.g === 'power' ? ' · ' + (b.carbon === null ? T('réseau local, ') + pct(1 - D.m.grid) + T(' décarboné') : b.carbon > 0.5 ? T('carboné') : T('décarboné')) : T(' · surcoût ') + pct(b.ovh));
     }
-    return `<section class="card"><div class="row"><span class="fi f-${b.f || b.g}" style="width:34px;height:34px">${svg(isS ? b.f : b.id, 20)}</span><div><h3>${b.name}</h3><p class="n mut" style="font-size:12px;white-space:normal">${fx}</p></div><span class="n own">${own}</span>${extra}</div>
+    return `<section class="card"><div class="row">${isS ? window.Scene.thumb(b.f, b.gen) : `<span class="fi big-fi f-${b.g}">${svg(b.id, 26)}</span>`}<div><h3>${b.name}</h3><p class="n mut" style="font-size:12px;white-space:normal">${fx}</p></div><span class="n own">${own}</span>${extra}</div>
       ${un ? (rm > 0 ? btn('buy', b.id, T`<span>Acheter${n > 1 ? ' ' + n : ''}${can && S._adv.tip && S._adv.tip.id === b.id ? T(' <small>· conseillé</small>') : ''}</span><span class="n">${eur(c)}</span>`, 'b' + (can && S._adv.tip && S._adv.tip.id === b.id ? ' k' : ''), !can) : `<p class="sm mut" style="margin-top:8px">${isS ? T('Plus de baie libre.') : T('Plus d\u2019emplacement libre.')}</p>`) : ''}
       ${sw ? btn('swap', b.id, T`<span>Remplacer\u00a0: ${sw.from.name}</span><span class="n">${eur(sw.cost)} (\u2212${pct(sw.off)})</span>`, 'b o', sw.cost > S.cash) : ''}
       ${own ? btn('sell', b.id, arm === 'sell' + b.id ? T`<span>Confirmer la vente d\u2019un exemplaire</span><span class="n">+${eur(b.cost * 0.25)}</span>` : T('Revendre un exemplaire'), arm === 'sell' + b.id ? 'b d' : 'lnk', false) : ''}</section>`;
@@ -500,7 +506,7 @@
       t = T('Pendant votre absence'); close = T('Reprendre');
       b = kv(T('Temps compté'), dur(awayR.secs) + (awayR.max ? T(' (maximum)') : '')) + kv(T('Argent gagné'), '+' + eur(awayR.cash)) + kv(T('Contrats réussis'), awayR.done) + kv(T('Réputation'), '+' + fmtn(awayR.rep) + T(' point') + (awayR.rep >= 2 ? 's' : '')) + T('<p class="sm mut">Une heure au maximum, argent compté à 50\u00a0%. Aucune panne ni perte pendant ce temps.</p>');
     } else if (k === 'news') {
-      t = T('Version 0.9'); b = T`<ul><li><b>Votre partie est mieux protégée.</b> Des copies de secours se font toutes seules. Vous pouvez aussi la garder dans un fichier.</li><li><b>Des réglages.</b> Son, clair ou sombre, taille du texte.</li><li><b>Une seule fenêtre à la fois.</b> Si le jeu est ouvert deux fois, l’une se met en pause.</li><li><b>Un nouveau numéro.</b> La 4.1 devient la 0.9 : la 1.0 sera celle de l’App Store.</li></ul><p class="sm mut">Votre partie continue. La version 2.4 n’est plus en ligne.</p>`;
+      t = T('Version 0.10'); b = T('<ul><li><b>Votre salle prend vie.</b> L’onglet Salle montre vos vrais serveurs, en volume. Elle grandit avec vos baies et réagit aux pannes. Touchez une rangée pour voir son métier.</li><li><b>Un nouveau style</b> pour tout le jeu : couleurs, boutons, police.</li><li><b>Le bon achat</b> est mis en avant en haut de la liste des serveurs.</li><li><b>Votre partie est mieux protégée.</b> Des copies de secours se font toutes seules, et vous pouvez la garder dans un fichier.</li><li><b>Des réglages.</b> Son, clair ou sombre, taille du texte.</li></ul><p class="sm mut">Les autres écrans suivront.</p>');
     } else if (k === 'end') {
       const e = S.done; t = T('Horizon est achevé'); close = T('Continuer en partie libre');
       b = T`<div class="medal m${e.medal}">${svg('trophy', 44)}<h3>Médaille d${e.medal === 3 ? T('\u2019or') : e.medal === 2 ? T('\u2019argent') : T('e bronze')}</h3></div><p>D\u2019une salle presque vide au calcul du siècle : vous avez terminé Salle Blanche.${e.won >= 3 ? T(' Ostral vous félicite, un peu vexé.') : T(' Ostral a couru plus vite, mais c\u2019est votre résultat qui a tenu.')}</p>` + kv(T('Phases finies avant Ostral'), e.won + ' / 5') + kv(T('Retours en arrière'), e.back) + kv(T('Contrats pris à Ostral'), e.take) + kv(T('Temps de jeu'), dur(e.play)) + kv(T('dont chapitre 5'), dur(e.ch5)) + kv(T('Contrats honorés'), e.honored) + kv(T('Contrats perdus'), e.lost) + kv(T('Pannes absorbées'), e.absorbed) + kv(T('Total gagné'), eur(e.earned)) +
@@ -617,6 +623,13 @@
   window.addEventListener('storage', e => { if (locked || e.key !== KEY && e.key !== CLAIM && e.key !== null) return; locked = true; sheet = null; openSheet('other'); });
   // demande au navigateur de ne pas effacer la partie ; Firefox poserait une question, on l'évite
   function keep() { try { if (navigator.storage && navigator.storage.persist && !/firefox/i.test(navigator.userAgent)) navigator.storage.persist().catch(() => {}); } catch (e) { /* non pris en charge */ } }
+  // voyants et ventilateurs avancent avec la boucle du jeu : une animation CSS dans un SVG occuperait le processeur en continu
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)'); let beat = 0;
+  function alive() {
+    const r = document.querySelector('#view .room'); if (!r || calm.matches || r.getBoundingClientRect().bottom < 0) return; beat++;
+    if (beat % 5 === 0) r.classList.toggle('b1');
+    if (r.classList.contains('st-ok') || r.classList.contains('st-srv') || r.classList.contains('st-cyber')) r.querySelectorAll('.fan:not(.off) .bl').forEach(x => x.setAttribute('transform', 'rotate(' + beat * 50 % 360 + ')'));
+  }
   let last = 0, saveT = 0, awayR = null;
   // heure du dernier instant joué, pour calculer l'absence au retour
   const STAMP = KEY + '-t';
@@ -629,7 +642,7 @@
   function loop() {
     const now = performance.now(), dt = Math.min(1, (now - last) / 1000); last = now;
     if (locked || document.hidden || sheet === 'intro' || sheet === 'ch2' || sheet === 'ch3' || sheet === 'ch4' || sheet === 'ch5' || sheet === 'move' || sheet === 'open') return;   // le jeu s'arrête en arrière-plan et pendant les grands choix
-    E.tick(S, dt); messages(); render();
+    E.tick(S, dt); messages(); render(); alive();
     saveT += dt; if (saveT > 10) { saveT = 0; save(); stamp(); }
   }
   // Safari garde un léger zoom involontaire et décale la page : on le remet à zéro. Un vrai zoom, voulu, reste possible.
