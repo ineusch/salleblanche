@@ -421,3 +421,5 @@ button.row { display: flex; align-items: center; gap: 12px; width: 100%; backgro
 @media (min-width: 860px) { .sset { grid-template-columns: 1fr 1fr; } .sset .wd { grid-column: 1 / -1; } .sset .wd .sbox { display: grid; grid-template-columns: 1fr 1fr; } .sset .wd .sbox > * + *::before { top: 10px; bottom: 10px; left: 0; right: auto; width: 1px; height: auto; } }
 /* fenêtres larges : le bouton de fermeture n'a pas à traverser l'écran */
 @media (min-width: 860px) { .sheet.w > .b[data-a="close"] { width: auto; min-width: 220px; margin: 18px auto 0; } }
+/* hauteur de la salle commune à tous les onglets, posée par fitStage */
+@media (min-width: 860px) { .view:has(> .stage) > .stage, .app:has(.g2) .view:has(> .stage) > .stage { flex: none; height: var(--sh, 200px); min-height: 0; max-height: none; } .probe { position: absolute !important; left: 0; top: 0; visibility: hidden; pointer-events: none; height: auto !important; overflow: visible !important; } }

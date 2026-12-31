@@ -1,7 +1,7 @@
 /* Racktopia : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.22.2', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
+  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.22.3', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
   let ls = null; try { ls = window.localStorage; } catch (e) { /* stockage interdit */ }
   const DB = window.Store(ls || { getItem: () => null, setItem: () => { throw new Error('stockage'); }, removeItem: () => {}, key: () => null, length: 0 }, E), KEY = DB.KEY;
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
@@ -102,8 +102,8 @@
     const h = E.hourAt(S), p = E.priceAt(S), pk = E.inPeak(h), fit = E.batFit(D), ch = E.chief(S, 'energy'), r = D.store ? S.chg / D.store : 0, bc = S.bat < 20 ? E.batCost(S) : 0, W = 300, X = v => (v / 24 * W).toFixed(1), Y = v => (46 - v / 2.4 * 42).toFixed(1);
     let pts = ''; for (let i = 0; i <= 48; i++) pts += X(i / 2) + ',' + Y(E.curve(i / 2)) + ' ';
     return T`<section class="card"><h2>Énergie : ${nm(S.site)}</h2><div class="r sp"><h3>Il est ${hh(h)}, prix <span class="${p > 1.4 ? 'bad' : p < 0.7 ? 'good' : ''}">${xp(p)}</span></h3><span class="sm ${pk ? 'bad' : 'mut'}">${pk ? T('pointe du soir, encore ') + dur((E.PEAK[1] - h) * E.HOUR) : T('pointe dans ') + dur(E.toPeak(S))}</span></div>
-      <svg class="day" viewBox="0 0 ${W} 60" role="img" aria-label="Prix de l\u2019électricité sur 24 heures, pointe de 18 h à 21 h"><rect x="${X(18)}" y="0" width="${X(3)}" height="47" class="pk"/><polyline points="${pts}"/><line x1="${X(h)}" x2="${X(h)}" y1="0" y2="47"/><circle cx="${X(h)}" cy="${Y(p)}" r="4"/><text x="0" y="58">0 h</text><text x="${X(12)}" y="58" text-anchor="middle">12 h</text><text x="${X(19.5)}" y="58" text-anchor="middle">pointe</text></svg>
-      ${S.bat ? T`<div class="r sp sm" style="margin-top:8px"><span>Batterie <b>${pct(r)}</b>${D.dis > 0 ? T(', se vide') : D.chg > 0 ? T(', se charge') : ''}</span><span class="${fit >= 1 ? 'good' : 'bad'}">${fit >= 1 ? T('assez grande pour la pointe') : T('couvre ') + pctf(fit) + T(' de la pointe')}</span></div>${trk(r, r < 0.2 ? 'w' : '')}
+      <svg class="day" viewBox="0 0 ${W} 60" role="img" aria-label="Prix de l\u2019électricité sur 24 heures, pointe de 18 h à 21 h"><rect x="${X(18)}" y="0" width="${X(3)}" height="47" class="pk"/><polyline points="${pts}"/><line x1="${X(h)}" x2="${X(h)}" y1="0" y2="47"/><circle cx="${X(h)}" cy="${Y(p)}" r="4"/><text x="0" y="58">0 h</text><text x="${X(12)}" y="58" text-anchor="middle">12 h</text><text x="${X(19.5)}" y="58" text-anchor="middle">pointe</text></svg></section>
+      <section class="card"><h2>Batterie</h2>${S.bat ? T`<div class="r sp sm" style="margin-top:8px"><span>Batterie <b>${pct(r)}</b>${D.dis > 0 ? T(', se vide') : D.chg > 0 ? T(', se charge') : ''}</span><span class="${fit >= 1 ? 'good' : 'bad'}">${fit >= 1 ? T('assez grande pour la pointe') : T('couvre ') + pctf(fit) + T(' de la pointe')}</span></div>${trk(r, r < 0.2 ? 'w' : '')}
       ${ch ? T`<p class="sm mut opt2" style="margin-top:8px">Pilotée par ${esc(ch.name)}.</p>${tog('bat', T('Achat automatique des modules'))}<p class="sm mut">${!S.auto.bat ? T('Vous achetez les modules vous-même.') : S.bat >= 20 ? T('Nombre maximal de modules atteint.') : fit >= 1.1 ? T('Rien à acheter : la batterie suffit.') : T('Il achètera dès que vous aurez trois fois le prix.')} Ce réglage vaut pour tous les campus.</p>` : T`<div class="seg" role="group" aria-label="Batterie" style="margin:10px 0 0">${[['in', T('Charger')], ['idle', T('Attendre')], ['out', T('Vider')]].map(x => btn('bmode', x[0] + ':' + S.cur, x[1], '', false, ` aria-pressed="${S.bmode === x[0]}"`)).join('')}</div>`}` : T('<p class="sm mut" style="margin-top:8px">Une batterie se charge la nuit et couvre la pointe du soir.</p>')}
       ${bc && (fit < 1.15 || !S.bat) ? btn('bat', S.cur, `<span>${S.bat ? T('Ajouter un module') : T('Installer une batterie')}</span><span class="n">${eur(bc)}</span>`, S.cash >= bc ? 'b' : 'b', S.cash < bc) : ''}${S.st.shed ? T`<p class="sm mut opt2" style="margin-top:8px">Effacements réussis : ${S.st.shed}, dont ${S.streak} d\u2019affilée.</p>` : ''}</section>`;
   }
@@ -273,11 +273,12 @@
   /* ---------- Salle ---------- */
   function vSalle() {
     let h = vScene();
-    if (!showInfra()) sub = 'srv';
-    if (showInfra()) h += T`<div class="seg" role="group" aria-label="Équipements">${[['etat', T('État')], ['srv', T('Serveurs')], ['power', T('Énergie')], ['cool', T('Froid')]].map(x => btn('sub', x[0], x[1], '', false, ` aria-pressed="${sub === x[0]}"`)).join('')}</div>`;
+    if (!showInfra()) sub = 'srv'; if (sub === 'bat' && S.ch < 4) sub = 'power';
+    if (showInfra()) h += T`<div class="seg" role="group" aria-label="Équipements">${[['etat', T('État')], ['srv', T('Serveurs')], ['power', T('Énergie')], ['cool', T('Froid')]].concat(S.ch > 3 ? [['bat', T('Batterie')]] : []).map(x => btn('sub', x[0], x[1], '', false, ` aria-pressed="${sub === x[0]}"`)).join('')}</div>`;
     if (sub === 'etat' && net() && wide.matches) return h + vCampus() + `<section class="card"><h2>${T('Campus')}</h2>${btn('sheet', 'camp:' + S.cur, `<span>${T('Demande locale et exercice de bascule')}</span><span aria-hidden="true">›</span>`, 'b o')}</section>`;
     if (sub === 'etat') return h + `<div class="two"><div>${vCampus()}</div><div>${wide.matches ? vTest() : ''}${net() ? T`<section class="card"><h2>Campus</h2>${btn('sheet', 'camp:' + S.cur, T`<span>Demande locale et exercice de bascule</span><span aria-hidden="true">›</span>`, 'b o')}</section>` : ''}</div></div>`;
-    h += vShop() + (sub === 'srv' ? '' : '<div class="two"><div>' + (wide.matches ? sub === 'power' && vEnergy() || vMargin(sub) : vMargin(sub)) + (wide.matches ? '</div><div>' + (sub === 'power' && S.ch > 3 ? vMargin(sub) : '') : sub === 'power' ? vEnergy() : ''));
+    if (sub === 'bat') return h + '<div class="two">' + vEnergy() + '</div>';
+    h += vShop() + (sub === 'srv' ? '' : '<div class="two"><div>' + vMargin(sub) + (wide.matches ? '</div><div>' : ''));
     const autos = [];
     if (sub === 'srv' && D.m.abSrv) autos.push(tog('srv', D.m.abGen ? T('Autoscaling complet des serveurs') : T('Autoscaling de vos modèles')), `<p class="sm mut">${{ infra: T('Il renforce d\u2019abord l\u2019énergie ou le froid.'), wait: T('Il attend l\u2019argent pour renforcer d\u2019abord l\u2019énergie ou le froid.'), eff: T('En pause : énergie ou froid insuffisant.'), cash: T('Il attend l\u2019argent du prochain achat utile.'), done: T('Rien d\u2019utile à acheter : le marché ou les baies sont saturés.'), gen: T('La suite utile est un nouveau modèle : installez-en un, il continuera avec.'), margin: T('Bloqué par la réserve visée : plus de place ou réserve d\u2019énergie et de froid insuffisante.') }[S._why] || T('Il achète ou remplace selon le meilleur gain.')}</p>`);
     if (sub !== 'srv' && D.m.abInf) autos.push(tog('inf', T('Provisionnement automatique')), sub === 'power' ? tog('green', T('Ne jamais acheter de turbine à gaz')) : '');
@@ -582,7 +583,7 @@
     { id: 'bascule', on: () => S.ch === 3 && !!D.m.relay && S.con.length > 0 && !S.st.drills, s: [
       { t: T('Les campus se secourent'), x: () => T('Depuis la fiche d\u2019un campus, coupez-le 25 secondes pour vous entraîner. Si les autres tiennent, vous gagnez de la réputation.'), done: () => inS('camp:'), to: () => ['.map .tile', TAB('home')] } ] },
     { id: 'prix', on: () => S.ch === 4, s: [
-      { t: T('L\u2019énergie a une heure'), x: () => T('Elle est bon marché la nuit et chère de 18 h à 21 h. Ouvrez Salles, puis Énergie, pour voir la courbe.'), done: () => tab === 'salle' && sub === 'power', to: () => [q('sub', 'power'), TAB('salle')] },
+      { t: T('L\u2019énergie a une heure'), x: () => T('Elle est bon marché la nuit et chère de 18 h à 21 h. Ouvrez Salles, puis Batterie, pour voir la courbe.'), done: () => tab === 'salle' && sub === 'bat', to: () => [q('sub', 'bat'), TAB('salle')] },
       { t: T('Une batterie pour la pointe'), x: () => T('Chargez la nuit, videz le soir. Tenir toute la pointe rapporte argent et réputation.'), to: () => [q('bat')] } ] },
     { id: 'equipe', on: () => S.ch === 4 && !S.team.length && S.cands.length > 0, s: [
       { t: T('Votre premier responsable'), x: () => T('Un commercial signe, un technicien répare, un responsable énergie gère les batteries. Recrutez celui qui vous soulage le plus.'), done: () => S.team.length > 0, to: () => [q('hire'), '[data-i^="cand:"]', TAB('team')] } ] },
@@ -898,10 +899,21 @@ buy: i => ok(E.buy(S, i, 1)),
     if (tab === 'hz' && !hzTab()) setTab(wide.matches ? 'salle' : 'home'); const t = wide.matches && tab === 'home' ? 'salle' : tab;
     morph($('top'), vTop()); if (wide.matches || t === 'home') morph($('home'), vHome());
     if (t !== 'home') morph($('view'), { salle: vSalle, clients: vClients, rech: vRech, team: vTeam, hz: vHorizon }[t]());
-    if (t === 'salle') shrink();
-    morph($('alert'), vAlert()); morph($('tabs'), vTabs()); if (!$('toast').hidden) place(); if (sheet) morph($('modal'), vSheet());
+    morph($('alert'), vAlert()); morph($('tabs'), vTabs()); if (t === 'salle') { fitStage(); shrink(); } if (!$('toast').hidden) place(); if (sheet) morph($('modal'), vSheet());
     // le bouton mis en évidence se cherche une fois l'écran à jour ; la bulle se met à jour s'il manque de l'argent
     const was = short; pointer(); if (was !== short) morph($('alert'), vAlert());
+  }
+  /* Sur iPad et Mac, la salle garde la même hauteur d'un onglet à l'autre : celle que permet l'onglet le plus long.
+     On la mesure hors écran, une fois par taille de fenêtre et par étape du jeu. */
+  let fitK = '';
+  function fitStage() {
+    const v = $('view'); if (!wide.matches || tab !== 'salle' && tab !== 'home') return;
+    const k = [innerWidth, innerHeight, S.ch, net(), showInfra(), !!D.m.abSrv, !!D.m.abInf, !!S.bat, !!E.chief(S, 'energy'), getComputedStyle(document.documentElement).getPropertyValue('--tz')].join(); if (k === fitK) return;
+    const keep = sub, cs = getComputedStyle(v), p = document.createElement('div'); p.className = v.className + ' probe'; p.setAttribute('aria-hidden', 'true'); p.style.width = v.clientWidth + 'px'; v.parentNode.appendChild(p); let need = 0;
+    for (const q of showInfra() ? ['etat', 'srv', 'power', 'cool'].concat(S.ch > 3 ? ['bat'] : []) : ['srv']) { sub = q; p.innerHTML = typo(vSalle()); const a = p.querySelector('.stage'), z = p.lastElementChild; if (a && z !== a) need = Math.max(need, z.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom); }
+    p.remove(); sub = keep; if (!need) return; fitK = k;
+    const room = innerHeight - v.getBoundingClientRect().top - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - need;
+    v.style.setProperty('--sh', Math.round(Math.max(innerHeight < 700 ? 74 : 112, Math.min(room, innerHeight * 0.46))) + 'px');
   }
   let locked = false;   // une autre fenêtre a repris la partie, ou les données viennent d'être supprimées
   function save() { if (locked) return; saveOk = DB.save(S); if (saveOk && S.play > 600) DB.copy(S, Date.now()); }

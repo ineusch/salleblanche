@@ -625,7 +625,6 @@ window.T.add('en', {
 "Confirmer : tester malgré le risque":"Confirm: test despite the risk",
 "<span class=\"up\">promotion</span>":"<span class=\"up\">promotion</span>",
 "niveau ":"level ",
-"<section class=\"card\"><h2>Énergie : {0}</h2><div class=\"r sp\"><h3>Il est {1}, prix <span class=\"{2}\">{3}</span></h3><span class=\"sm {4}\">{5}</span></div>\n      <svg class=\"day\" viewBox=\"0 0 {6} 60\" role=\"img\" aria-label=\"Prix de l’électricité sur 24 heures, pointe de 18 h à 21 h\"><rect x=\"{7}\" y=\"0\" width=\"{8}\" height=\"47\" class=\"pk\"/><polyline points=\"{9}\"/><line x1=\"{10}\" x2=\"{11}\" y1=\"0\" y2=\"47\"/><circle cx=\"{12}\" cy=\"{13}\" r=\"4\"/><text x=\"0\" y=\"58\">0 h</text><text x=\"{14}\" y=\"58\" text-anchor=\"middle\">12 h</text><text x=\"{15}\" y=\"58\" text-anchor=\"middle\">pointe</text></svg>\n      {16}\n      {17}{18}</section>":"<section class=\"card\"><h2>Power: {0}</h2><div class=\"r sp\"><h3>It is {1}, price <span class=\"{2}\">{3}</span></h3><span class=\"sm {4}\">{5}</span></div>\n      <svg class=\"day\" viewBox=\"0 0 {6} 60\" role=\"img\" aria-label=\"Power price over 24 hours, peak from 6 pm to 9 pm\"><rect x=\"{7}\" y=\"0\" width=\"{8}\" height=\"47\" class=\"pk\"/><polyline points=\"{9}\"/><line x1=\"{10}\" x2=\"{11}\" y1=\"0\" y2=\"47\"/><circle cx=\"{12}\" cy=\"{13}\" r=\"4\"/><text x=\"0\" y=\"58\">0 h</text><text x=\"{14}\" y=\"58\" text-anchor=\"middle\">12 h</text><text x=\"{15}\" y=\"58\" text-anchor=\"middle\">peak</text></svg>\n      {16}\n      {17}{18}</section>",
 "pointe du soir, encore ":"evening peak, still ",
 "pointe dans ":"peak in ",
 "<div class=\"r sp sm\" style=\"margin-top:8px\"><span>Batterie <b>{0}</b>{1}</span><span class=\"{2}\">{3}</span></div>{4}\n      {5}":"<div class=\"r sp sm\" style=\"margin-top:8px\"><span>Battery <b>{0}</b>{1}</span><span class=\"{2}\">{3}</span></div>{4}\n      {5}",
@@ -996,7 +995,6 @@ window.T.add('en', {
 "Les campus se secourent":"Campuses back each other up",
 "Depuis la fiche d’un campus, coupez-le 25 secondes pour vous entraîner. Si les autres tiennent, vous gagnez de la réputation.":"From a campus sheet, shut it down for 25 seconds as practice. If the others hold, you gain reputation.",
 "L’énergie a une heure":"Power follows the clock",
-"Elle est bon marché la nuit et chère de 18 h à 21 h. Ouvrez Salles, puis Énergie, pour voir la courbe.":"It is cheap at night and expensive from 6 pm to 9 pm. Open Rooms, then Power, to see the curve.",
 "Une batterie pour la pointe":"A battery for the peak",
 "Chargez la nuit, videz le soir. Tenir toute la pointe rapporte argent et réputation.":"Charge at night, drain in the evening. Holding the whole peak earns money and reputation.",
 "Votre premier responsable":"Your first manager",
@@ -1427,6 +1425,9 @@ window.T.add('en', {
 "La difficulté peut changer à tout moment. Votre score retiendra le niveau le plus facile utilisé.":"You can change the difficulty at any time. Your score will keep the easiest level used.",
 "Copies, fichier et transfert":"Copies, file and transfer",
 "encore {0} points":"{0} points to go",
-"encore 1 point":"1 point to go"
+"encore 1 point":"1 point to go",
+"Batterie":"Battery",
+"Elle est bon marché la nuit et chère de 18 h à 21 h. Ouvrez Salles, puis Batterie, pour voir la courbe.":"It is cheap at night and expensive from 6 pm to 9 pm. Open Rooms, then Battery, to see the curve.",
+"<section class=\"card\"><h2>Énergie : {0}</h2><div class=\"r sp\"><h3>Il est {1}, prix <span class=\"{2}\">{3}</span></h3><span class=\"sm {4}\">{5}</span></div>\n      <svg class=\"day\" viewBox=\"0 0 {6} 60\" role=\"img\" aria-label=\"Prix de l’électricité sur 24 heures, pointe de 18 h à 21 h\"><rect x=\"{7}\" y=\"0\" width=\"{8}\" height=\"47\" class=\"pk\"/><polyline points=\"{9}\"/><line x1=\"{10}\" x2=\"{11}\" y1=\"0\" y2=\"47\"/><circle cx=\"{12}\" cy=\"{13}\" r=\"4\"/><text x=\"0\" y=\"58\">0 h</text><text x=\"{14}\" y=\"58\" text-anchor=\"middle\">12 h</text><text x=\"{15}\" y=\"58\" text-anchor=\"middle\">pointe</text></svg></section>\n      <section class=\"card\"><h2>Batterie</h2>{16}\n      {17}{18}</section>":"<section class=\"card\"><h2>Power: {0}</h2><div class=\"r sp\"><h3>It is {1}, price <span class=\"{2}\">{3}</span></h3><span class=\"sm {4}\">{5}</span></div>\n      <svg class=\"day\" viewBox=\"0 0 {6} 60\" role=\"img\" aria-label=\"Power price over 24 hours, peak from 6 pm to 9 pm\"><rect x=\"{7}\" y=\"0\" width=\"{8}\" height=\"47\" class=\"pk\"/><polyline points=\"{9}\"/><line x1=\"{10}\" x2=\"{11}\" y1=\"0\" y2=\"47\"/><circle cx=\"{12}\" cy=\"{13}\" r=\"4\"/><text x=\"0\" y=\"58\">0 h</text><text x=\"{14}\" y=\"58\" text-anchor=\"middle\">12 h</text><text x=\"{15}\" y=\"58\" text-anchor=\"middle\">peak</text></svg></section>\n      <section class=\"card\"><h2>Battery</h2>{16}\n      {17}{18}</section>"
 });
 window.T.use(window.Prefs.lang());
