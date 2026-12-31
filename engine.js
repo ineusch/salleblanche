@@ -196,7 +196,7 @@
       mast: {}, obj: {}, con: [], offers: [], offerIn: 20, seq: 0, inc: null, evIn: 100, surge: null,
       tuto: 0, guide: true, mkt: { web: 1, sto: 1, ia: 1, sci: 1 }, tr: { web: 0, sto: 0, ia: 0, sci: 0 }, mktIn: 20,
       auto: { inf: true, srv: true, con: true, green: false, bat: true, margin: 0.2 }, autoT: 0, legacy: 0, ach: {},
-      st: { honored: 0, lost: 0, absorbed: 0, handled: 0, crit: 0, cascades: 0, green: 0, geo: 0, greenNet: 0, relayed: 0, drills: 0, shed: 0, streak: 0, trained: 0, dos: 0, rvw: 0, rvl: 0 }, done: null, camps: null, cur: 0, voc: null, chon: 0, drillIn: 0, dr: 0, hz: null, ng: 0, perk: 0, medal: 0, bat: 0, chg: 0, bmode: 'idle', pk: 0, pkd: 0, clock: 0, team: [], cands: [], candIn: 0, streak: 0, hist: [], histIn: 0, bank: 0, gd: {}, diff: 'std', low: 'std', dos: null, dosIn: 150, dosL: [], fx: []
+      st: { honored: 0, lost: 0, absorbed: 0, handled: 0, crit: 0, cascades: 0, green: 0, geo: 0, greenNet: 0, relayed: 0, drills: 0, shed: 0, streak: 0, trained: 0, dos: 0, rvw: 0, rvl: 0 }, done: null, camps: null, cur: 0, voc: null, chon: 0, drillIn: 0, dr: 0, hz: null, ng: 0, perk: 0, medal: 0, bat: 0, chg: 0, bmode: 'idle', pk: 0, pkd: 0, clock: 0, team: [], cands: [], candIn: 0, streak: 0, hist: [], histIn: 0, bank: 0, gd: {}, log: {}, s0: {}, diff: 'std', low: 'std', dos: null, dosIn: 150, dosL: [], fx: []
     };
   }
 
@@ -693,6 +693,11 @@
   // Un chantier s'ouvre avec sa réputation ; au chapitre 1, dès que les contrats sont connus
   function workOpen(s, w, L) { return w.ch === s.ch && !s.ups[w.id] && !s.done && (L == null ? repLevel(s) : L) >= (w.rep || 0) && (s.ch !== 1 || !!s.obj.o6); }
   function build(s, id) { const w = WORKS.find(x => x.id === id); if (!w || !workOpen(s, w) || s.cash < w.cost) return false; s.cash -= w.cost; s.ups[id] = true; return true; }
+  /* ---------- Bilan de chapitre : ce qui a changé depuis son début ---------- */
+  const LOGK = ['honored', 'lost', 'absorbed', 'shed', 'dos', 'rvw', 'rvl'];
+  // s0 : compteurs au début du chapitre ; absent des parties d'avant la 0.22, où le bilan donne les totaux
+  function chLog(s) { const r = { t: s.chPlay, L: repLevel(s), all: !s.s0 }; LOGK.forEach(k => { r[k] = Math.max(0, (s.st[k] || 0) - (s.s0 && s.s0[k] || 0)); }); return r; }
+  function closeCh(s) { s.log[s.ch] = chLog(s); s.s0 = {}; LOGK.forEach(k => { s.s0[k] = s.st[k] || 0; }); }
   function gateReady(s) {
     if (s.ch === 2 && s.done) return 'final';
     if (s.ch === 3 && s.done) return 'end3';
@@ -705,7 +710,7 @@
   }
   function move(s, site) {
     if (gateReady(s) !== 'move' || !SITES[site] || site === 'home' || SITES[site].ch) return false;
-    s.obj.o8 = true;
+    s.obj.o8 = true; closeCh(s);
     let v = 0; for (const id in s.owned) v += (s.owned[id] || 0) * byId[id].cost * 0.5;
     s.cash = s.cash + 12000 + v; s.owned = { web2: 4, pw2: 1, cl2: 1 }; s.site = site; s.ch = 2; s.chPlay = 0; s.con = []; s.offers = []; s.offerIn = 5; s.inc = null; s.evIn = 200; s.h0 = s.st.honored; s.a0 = s.st.absorbed;
     return true;
@@ -718,7 +723,7 @@
     if (!SITES[site] || site === 'home' || taken(s).includes(site)) return false;
     const first = gateReady(s) === 'final';
     if (!first && !(campReady(s) && s.cash >= CAMP_COST)) return false;
-    if (first) { if (s.done) works(2).forEach(w => { s.ups[w.id] = true; }); s.obj.c10 = true; s.done = null; s.ch = 3; s.chPlay = 0; s.offers = []; s.offerIn = 8; s.chon = 0; s.camps = [{}]; s.cur = 0; sync(s); }
+    if (first) { closeCh(s); if (s.done) works(2).forEach(w => { s.ups[w.id] = true; }); s.obj.c10 = true; s.done = null; s.ch = 3; s.chPlay = 0; s.offers = []; s.offerIn = 8; s.chon = 0; s.camps = [{}]; s.cur = 0; sync(s); }
     else s.cash -= CAMP_COST;
     s.camps.push({ site, owned: START(), inc: null, evIn: 240, con: [], voc: null, chon: 0, drillIn: 0, dr: 0, bat: 0, chg: 0, bmode: 'idle', pk: 0, pkd: 0 });
     focus(s, s.camps.length - 1); return true;
@@ -801,13 +806,13 @@
   }
   function promote(s) {
     if (gateReady(s) === 'end4') {
-      works(4).forEach(w => { s.ups[w.id] = true; }); s.obj.e9 = true; s.done = null; s.ch = 5; s.chPlay = 0; s.offers = []; s.offerIn = 10;
+      closeCh(s); works(4).forEach(w => { s.ups[w.id] = true; }); s.obj.e9 = true; s.done = null; s.ch = 5; s.chPlay = 0; s.offers = []; s.offerIn = 10;
       // le calcul est taillé sur votre réseau au moment où il commence
       let V = 0; each(s, () => { const d = base(s); FAM.forEach(f => { V += d.cap[f] * FAMILIES[f].price; }); });
       s.hz = newHz(Math.max(1e6, V)); return true;
     }
     if (gateReady(s) !== 'end3') return false;
-    s.obj.d9 = true; s.done = null; s.ch = 4; s.chPlay = 0; s.clock = 21 * HOUR; s.h4 = s.st.honored; freshCands(s); s.cash += Math.max(4e9, netOf(s, null) * 90);   // de quoi recruter et installer une batterie tout de suite
+    closeCh(s); s.obj.d9 = true; s.done = null; s.ch = 4; s.chPlay = 0; s.clock = 21 * HOUR; s.h4 = s.st.honored; freshCands(s); s.cash += Math.max(4e9, netOf(s, null) * 90);   // de quoi recruter et installer une batterie tout de suite
     return true;
   }
   /* ---------- Chapitre 5 : Horizon, le calcul du siècle, et Ostral, le rival ---------- */
@@ -887,7 +892,7 @@
   function chooseVoc(s, f) { if (!s.camps || s.voc || !FAMILIES[f]) return false; s.voc = f; return true; }
   function finish(s) {
     if (gateReady(s) !== 'end5') return false;
-    s.obj.h6 = true; const z = s.hz, medal = medalOf(s); s.medal = Math.max(s.medal, medal);
+    s.obj.h6 = true; closeCh(s); const z = s.hz, medal = medalOf(s); s.medal = Math.max(s.medal, medal);
     s.done = { medal, won: z.won, back: z.back, take: z.take, ng: s.ng, ch5: s.chPlay, play: s.play, honored: s.st.honored, lost: s.st.lost, absorbed: s.st.absorbed, crit: s.st.crit, geo: s.st.geo, drills: s.st.drills, shed: s.st.shed, earned: s.earned, rep: repLevel(s), low: s.low }; return true;
   }
 
@@ -1142,6 +1147,9 @@
     ['cash', 'earned', 'chEarned', 'clicks', 'play', 'chPlay', 'rep', 'seq', 'offerIn', 'evIn', 'mktIn', 'h0', 'a0', 'chon', 'drillIn', 'dr', 'clock', 'candIn', 'streak', 'h4', 'bank'].forEach(k => { if (k in o) s[k] = Math.max(0, N(o[k], s[k] || 0)); });
     s.ch = o.ch >= 3 && Array.isArray(o.camps) && o.camps.length ? (o.ch >= 5 && o.hz && o.hz.V > 0 ? 5 : o.ch >= 4 ? 4 : 3) : o.ch >= 2 ? 2 : 1; s.site = SITES[o.site] ? o.site : 'home'; s.legacy = Math.min(3, Math.max(0, Math.floor(N(o.legacy, 0))));
     const own = src => { const r = {}; for (const k in src || {}) if (byId[k] && src[k] > 0) r[k] = Math.floor(src[k]); return r; };
+    const cnt = (x, l) => { const r = {}; l.forEach(k => { r[k] = Math.max(0, N(x[k], 0)); }); return r; };
+    s.s0 = o.s0 && typeof o.s0 === 'object' ? cnt(o.s0, LOGK) : s.ch === 1 ? {} : null;
+    s.log = {}; for (let c = 1; c < 6; c++) if (o.log && o.log[c] && typeof o.log[c] === 'object') s.log[c] = Object.assign(cnt(o.log[c], LOGK.concat('t', 'L')), { all: o.log[c].all === true });
     s.diff = DIFF[o.diff] ? o.diff : 'std'; s.low = DIFF[o.low] ? o.low : s.diff;
     s.bank = Math.min(AWAY_MAX, s.bank); for (const k in o.gd || {}) if (/^[a-z]{2,8}$/.test(k)) s.gd[k] = Math.max(-1, Math.min(9, Math.floor(N(o.gd[k], 0))));
     if (Object.keys(s.mast).some(k => s.mast[k].s)) s.gd.spec = -1;   // une spécialité déjà choisie : le guide a servi
@@ -1187,6 +1195,6 @@
   // Héritage d'une partie 2.x : 1 bronze, 2 argent (5 Tiers), 3 or (Projet Horizon réalisé)
   function legacyOf(old) { if (!old || old.v !== 2 || !(old.earnedAll > 1000 || old.tier > 0)) return 0; return old.end ? 3 : old.tier >= 5 ? 2 : 1; }
 
-  root.Engine3 = { DIFF, DIFFS, setDiff, rivalOn, rivalRep, DOS, DOS_T, dosNow, dosPick, dosSkip, dosCut, dosNew, infraBest, AWAY_MAX, AWAY_RATE, FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swapPlan, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, current, gateReady, move, finish, click, clickValue, tick, drain, away, advice, serialize, load, legacyOf };
+  root.Engine3 = { chLog, DIFF, DIFFS, setDiff, rivalOn, rivalRep, DOS, DOS_T, dosNow, dosPick, dosSkip, dosCut, dosNew, infraBest, AWAY_MAX, AWAY_RATE, FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swapPlan, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, current, gateReady, move, finish, click, clickValue, tick, drain, away, advice, serialize, load, legacyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine3;
 })(typeof window !== 'undefined' ? window : globalThis);
