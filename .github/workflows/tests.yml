@@ -19,6 +19,10 @@ jobs:
       - run: node tests/salle.test.js
       - run: node tests/moteur.test.js
       - run: node tests/langue.test.js
+      # le jeu ouvert dans le Chrome fourni par GitHub : chaque écran, en français et en anglais
+      - run: npm i --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.61.0
+      - run: node tests/ecran.test.js
+        timeout-minutes: 12
       # la mise en ligne ne passe par ici que si Settings > Pages > Source vaut « GitHub Actions »
       - id: pages
         env:
