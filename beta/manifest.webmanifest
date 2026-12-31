@@ -1,7 +1,7 @@
 {
   "id": "/beta/",
-  "name": "Salle Blanche 3",
-  "short_name": "Salle Blanche 3",
+  "name": "Racktopia",
+  "short_name": "Racktopia",
   "description": "Jeu de gestion de data center",
   "lang": "fr",
   "start_url": "./",

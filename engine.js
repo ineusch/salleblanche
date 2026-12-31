@@ -1,4 +1,4 @@
-/* Salle Blanche 3 : moteur pur (aucune dépendance au DOM). */
+/* Racktopia : moteur pur (aucune dépendance au DOM). */
 (function (root) {
   'use strict';
   const T = root.T || ((s, ...v) => typeof s === 'string' ? s : s.reduce((a, x, i) => a + v[i - 1] + x));   // traduction, voir lang.js

@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Salle Blanche",
-  "short_name": "Salle Blanche",
+  "name": "Racktopia",
+  "short_name": "Racktopia",
   "description": "Jeu de gestion de data center",
   "lang": "fr",
   "start_url": "./",
