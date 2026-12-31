@@ -1,7 +1,7 @@
 /* Racktopia : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.22.1', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
+  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.22.2', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
   let ls = null; try { ls = window.localStorage; } catch (e) { /* stockage interdit */ }
   const DB = window.Store(ls || { getItem: () => null, setItem: () => { throw new Error('stockage'); }, removeItem: () => {}, key: () => null, length: 0 }, E), KEY = DB.KEY;
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
@@ -140,7 +140,7 @@
     if (net() && S.camps.length < E.MAX_CAMP && E.campReady(S) && S.cash >= E.CAMP_COST) return card(T('À faire maintenant'), T('Ouvrir un troisième campus'), T('Il vendra à son propre marché, avec ses propres baies.'), btn('sheet', 'open', T`<span>Choisir le site</span><span class="n">${eur(E.CAMP_COST)}</span>`, 'b k'), true);
     if (own && own.tip) return advCard(own, true);
     if (p && p.w && p.op) return card(T('En attendant'), T('Vous économisez pour la suite'), p.w.name + T(' : ') + T.low(p.w.eff) + '.', trk(S.cash / p.w.cost) + `<p class="r sp sm mut mt"><span>${eur(S.cash)}</span><span>${eur(p.w.cost)}</span></p>`);
-    if (p && D.L < p.rep) { const r = E.repProgress(S); return card(T('En attendant'), T`Montez à la réputation ${D.L + 1}`, (p.w ? T`La prochaine tranche s\u2019ouvre à ${p.rep}.` : T`Le chapitre se termine à ${p.rep}.`) + ' ' + T('Elle monte avec les contrats honorés et les pannes absorbées.'), trk(r.cur / r.need) + `<p class="r sp sm mut mt"><span>${T('niveau ')}${D.L}</span><span>${fmtn(r.cur)} / ${fmtn(r.need)}</span></p>`); }
+    if (p && D.L < p.rep) { const r = E.repProgress(S); return card(T('En attendant'), T`Montez à la réputation ${D.L + 1}`, (p.w ? T`La prochaine tranche s\u2019ouvre à ${p.rep}.` : T`Le chapitre se termine à ${p.rep}.`) + ' ' + T('La réputation monte avec les contrats honorés et les pannes absorbées.'), trk(r.cur / r.need) + `<p class="r sp sm mut mt"><span>${(x => x > 1 ? T`encore ${x} points` : T('encore 1 point'))(Math.max(1, Math.ceil(r.need - r.cur)))}</span><span>${T('niveau ')}${D.L + 1}</span></p>`); }
     // tranches et réputation acquises : il ne reste que les objectifs
     if (p && !p.w && o && !o.gate) return card(T('Dernière étape'), o.name, o.tip, '', true);
     return own ? advCard(own, true) : '';

@@ -1333,7 +1333,7 @@ window.T.add('en', {
 "Montez à la réputation {0}":"Climb to reputation {0}",
 "La prochaine tranche s’ouvre à {0}.":"The next stage opens at {0}.",
 "Le chapitre se termine à {0}.":"The chapter ends at {0}.",
-"Elle monte avec les contrats honorés et les pannes absorbées.":"It rises with fulfilled contracts and absorbed outages.",
+"La réputation monte avec les contrats honorés et les pannes absorbées.":"Reputation rises with fulfilled contracts and absorbed outages.",
 "Objectif ":"Goal ",
 "En parallèle":"On the side",
 "Vous signez avant lui":"You sign first",
@@ -1425,6 +1425,8 @@ window.T.add('en', {
 "Langue":"Language",
 "La taille du texte suit celle de votre appareil : Réglages, Luminosité et affichage, Taille du texte.":"Text size follows your device: Settings, Display & Brightness, Text Size.",
 "La difficulté peut changer à tout moment. Votre score retiendra le niveau le plus facile utilisé.":"You can change the difficulty at any time. Your score will keep the easiest level used.",
-"Copies, fichier et transfert":"Copies, file and transfer"
+"Copies, fichier et transfert":"Copies, file and transfer",
+"encore {0} points":"{0} points to go",
+"encore 1 point":"1 point to go"
 });
 window.T.use(window.Prefs.lang());
