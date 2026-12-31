@@ -641,7 +641,7 @@
   const works = ch => WORKS.filter(w => w.ch === ch);
   const paid = (s, ch) => [works(ch).filter(w => s.ups[w.id]).length, works(ch).length];
   const OBJ = [
-    { id: 'o1', ch: 1, name: T('Lancer 10 jobs'), tip: T('Touchez « Lancer un job » : c\u2019est votre premier revenu.'), p: s => [s.clicks, 10], cash: 10 },
+    { id: 'o1', ch: 1, name: T('Lancer 10 jobs'), tip: T('Utilisez « Lancer un job » : c\u2019est votre premier revenu.'), p: s => [s.clicks, 10], cash: 10 },
     { id: 'o2', ch: 1, name: T('Installer 5 serveurs'), tip: T('Onglet Salle : un serveur vend sa capacité en continu.'), p: (s, d) => [d.nsrv, 5], cash: 40 },
     { id: 'o3', ch: 1, name: T('Alimenter 15 kW à plein rendement'), tip: T('Un serveur sans courant ou sans froid ne vend rien. Suivez les deux jauges.'), p: (s, d) => [d.eff > 0.999 ? d.kw : 0, 15], cash: 80 },
     { id: 'o4', ch: 1, name: T('Terminer une recherche'), tip: T('Onglet Recherche : des améliorations permanentes.'), p: s => [Object.keys(s.ups).length, 1], cash: 150 },

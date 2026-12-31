@@ -1,11 +1,11 @@
 /* Racktopia : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.22.3', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
+  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.23.0', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
   let ls = null; try { ls = window.localStorage; } catch (e) { /* stockage interdit */ }
   const DB = window.Store(ls || { getItem: () => null, setItem: () => { throw new Error('stockage'); }, removeItem: () => {}, key: () => null, length: 0 }, E), KEY = DB.KEY;
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
-  const wide = window.matchMedia('(min-width: 860px)');
+  const wide = window.matchMedia('(min-width: 740px)');
   let S = null, D = null, A = [], NT = 0, OTH = [], tab = 'home', sub = 'srv', qty = 1, sheet = null, site = null, arm = null, saveMsg = '', shareMsg = '', hid = null, saveOk = true;
 
   /* ---------- Formats ---------- */
@@ -20,7 +20,7 @@
   const cap = v => fmt(v) + '\u00a0u/s', EN = T.code === 'en', PC = EN ? '%' : '\u00a0%', eur = v => EN ? (v < 0 ? '\u2212' : '') + '€' + fmt(Math.abs(v)).replace('\u00a0', '') : fmt(v) + (Math.abs(v) >= 999.5 ? '' : '\u00a0') + '€', pct = v => Math.round(v * 100) + PC, pctf = v => Math.floor(v * 100 + 1e-6) + PC;
   const kw = v => v >= 1e6 ? fmtn(v / 1e6) + '\u00a0GW' : v >= 1000 ? fmtn(v / 1000) + '\u00a0MW' : fmtn(v) + '\u00a0kW';
   const fmtn = v => T.dec((v < 10 ? v.toFixed(1) : v.toFixed(0)).replace('.0', ''));
-  const dur = t => { t = Math.max(0, Math.ceil(t)); if (t < 60) return t + '\u00a0s'; const m = Math.floor(t / 60); if (m < 60) return m + T('\u00a0min') + (t % 60 && m < 10 ? '\u00a0' + String(t % 60).padStart(2, '0') : ''); return Math.floor(m / 60) + '\u00a0h\u00a0' + String(m % 60).padStart(2, '0'); };
+  const dur = t => { t = Math.max(0, Math.ceil(t)); if (t < 60) return t + '\u00a0s'; const m = Math.floor(t / 60); if (m < 60) return m + T('\u00a0min') + (t % 60 && m < 10 ? '\u00a0' + String(t % 60).padStart(2, '0') : ''); return Math.floor(m / 60) + '\u00a0h' + (m % 60 ? '\u00a0' + String(m % 60).padStart(2, '0') : ''); };
   const pl = n => n > 1 || EN && n === 0 ? 's' : '';
   const btn = (a, i, html, cls, dis, extra) => `<button type="button" class="${cls == null ? 'b' : cls}" data-a="${a}" data-i="${esc(i == null ? '' : i)}"${dis ? ' disabled' : ''}${extra || ''}>${html}</button>`;
   const trk = (r, cls) => `<div class="trk"><i class="${cls || ''}" style="width:${Math.max(0, Math.min(100, r * 100)).toFixed(1)}%"></i></div>`;
@@ -60,12 +60,12 @@
   function vTop() {
     const g = (id, name) => {
       const v = A.map(d => gx(d, id)), a = v.reduce((x, y) => x + y[0], 0), h = v.reduce((x, y) => x + y[1], 0), r = a / h, rk = id === 'racks', bad = rk ? [] : camps1().filter((c, i) => v[i][0] > v[i][1] * 1.0001).map(c => nm(c.site));
-      return btn('sheet', id, `<span class="r sp"><span>${name}${bad.length && net() ? svg('warn', 13) : ''}</span><span class="n">${rk ? a + '/' + h : (net() && wide.matches ? `<span class="mut">${kw(a)} / ${kw(h)}</span> ` : '') + pctf(Math.min(9.99, r))}</span></span>${trk(r, rk ? 'w0' : r > 1 || bad.length ? 'c' : r > 0.9 ? 'w' : '')}`, 'g g-' + id, false, ` aria-label="${name} : ${rk ? a : kw(a)}${T(' sur ')}${rk ? h : kw(h)}${net() ? T(', tous campus') : ''}${bad.length ? T(', dépassement : ') + bad.join(', ') : ''}${T(', voir le détail')}"`);
+      return btn('sheet', id, `<span class="r sp"><span>${name}${bad.length && net() ? svg('warn', 13) : ''}</span><span class="n">${rk ? a + '/' + h : (net() && wide.matches ? `<span class="mut">${kw(a)} / ${kw(h)}</span> ` : '') + pctf(Math.min(9.99, r))}</span></span>${trk(r, rk ? 'w0' : r > 1 || bad.length ? 'c' : r > 0.9 ? 'w' : '')}<span class="vh">${net() ? T(', tous campus') : ''}${bad.length ? T(', dépassement : ') + bad.join(', ') : ''}${T(', voir le détail')}</span>`, 'g g-' + id);
     };
     const coin = '<svg class="coin" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#ffd23f"/><circle cx="17" cy="17" r="11.5" fill="none" stroke="#c98a00" stroke-width="2.500"/><path d="M21 12.500a6 6 0 1 0 0 9M10.500 15.500h7M10.500 18.800h7" fill="none" stroke="#7a5200" stroke-width="2.200" stroke-linecap="round"/></svg>', star = '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.600 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z" fill="#ff9d1c"/></svg>';
-    return `<div class="r sp hd"><div class="wm"><span class="logo"><img src="icons/icon-192.png" alt="" width="24" height="24"><b>Racktopia</b></span>${btn('sheet', 'net', T`${coin}<span><span class="n big">${eur(S.cash)}</span><span class="n nt ${NT < 0 ? 'neg' : ''}">${NT >= 0 ? '+' : ''}${eur(NT)}/s</span></span>`, 'purse', false, T(' aria-label="Détail du revenu net"'))}</div><span class="r">${S.ch > 1 ? btn('sheet', 'rep', star + '<span class="n">' + D.L + '</span>', 'sq', false, T` aria-label="Réputation ${D.L}"`) : ''}<span class="stk">${btn('sheet', 'set', svg('gear', 20), 'sq', false, T(' aria-label="Réglages"'))}${btn('sheet', 'aide', '<b>?</b>', 'sq', false, ` aria-label="${T('Aide')}"`)}</span></span></div>
-      ${S.ch === 1 ? vGoal() : ''}${net() && tab === 'salle' && !wide.matches ? vCamps() : ''}
-      ${net() ? `<div class="gs g2">${btn('sheet', 'caps', vTotal('top'), 'g gc', false, ` aria-label="${T('Capacité de tous vos campus, voir le détail')}"`)}<div class="ge">${g('power', T('Énergie'))}${g('cool', T('Froid'))}</div></div>` : `<div class="gs">${g('power', T('Énergie'))}${g('cool', T('Froid'))}${g('racks', T('Baies'))}</div>`}`;
+    return `<div class="r sp hd"><h1 class="vh">Racktopia</h1><div class="wm"><span class="logo"><img src="icons/icon-192.png" alt="" width="24" height="24"><b>Racktopia</b></span>${btn('sheet', 'net', T`${coin}<span><span class="n big">${eur(S.cash)}</span><span class="n nt ${NT < 0 ? 'neg' : ''}">${NT >= 0 ? '+' : ''}${eur(NT)}/s</span></span><span class="vh">, voir le détail</span>`, 'purse')}</div><span class="r">${S.ch > 1 ? btn('sheet', 'rep', star + `<span class="vh">${T('Réputation')} </span><span class="n">${D.L}</span>`, 'sq') : ''}<span class="stk">${btn('sheet', 'set', svg('gear', 20), 'sq', false, T(' aria-label="Réglages"'))}${btn('sheet', 'aide', '<b>?</b>', 'sq', false, ` aria-label="${T('Aide')}"`)}</span></span></div>
+      ${S.ch === 1 ? vGoal() : ''}${net() && tab === 'salle' && !wide.matches ? vCamps() : tab === 'home' && hzPage() ? vHsub() : ''}
+      ${net() ? `<div class="gs g2">${btn('sheet', 'caps', `<span class="vh">${T('Capacité de tous vos campus, voir le détail')}</span>` + vTotal('top'), 'g gc')}<div class="ge">${g('power', T('Énergie'))}${g('cool', T('Froid'))}</div></div>` : `<div class="gs">${g('power', T('Énergie'))}${g('cool', T('Froid'))}${g('racks', T('Baies'))}</div>`}`;
   }
 
   // cap du chapitre 1, visible dans tous les onglets
@@ -96,7 +96,7 @@
   const stars = c => '★'.repeat(c.star) + '☆'.repeat(3 - c.star), fxOf = c => E.ROLES[c.role].fx + (c.role === 'tech' || c.role === 'energy' ? ' ' : ' +') + pct(E.mgrFx(c, D.m));
   const face = c => window.Scene.portrait(c.role, c.name);
   // un responsable : portrait, métier, étoiles ; tout le détail est dans sa fiche
-  const vMan = c => btn('sheet', 'man:' + c.id, `${face(c)}<b>${esc(c.name.split(' ')[0])}</b><span class="sm mut">${E.ROLES[c.role].short}</span><span class="stars">${stars(c)}</span>${E.canTrain(c) ? T('<span class="up">promotion</span>') : `<span class="sm mut">${T('niveau ')}${c.lvl}</span>`}`, 'who', false, ` aria-label="${esc(c.name)}, ${E.ROLES[c.role].name}, ${fxOf(c)}"`);
+  const vMan = c => btn('sheet', 'man:' + c.id, `${face(c)}<b>${esc(c.name.split(' ')[0])}</b><span class="sm mut">${E.ROLES[c.role].short}</span><span class="stars" aria-hidden="true">${stars(c)}</span>${E.canTrain(c) ? T('<span class="up">promotion</span>') : `<span class="sm mut">${T('niveau ')}${c.lvl}</span>`}<span class="vh">, ${E.ROLES[c.role].name}, ${fxOf(c)}</span>`, 'who');
   function vEnergy() {
     if (S.ch < 4) return '';
     const h = E.hourAt(S), p = E.priceAt(S), pk = E.inPeak(h), fit = E.batFit(D), ch = E.chief(S, 'energy'), r = D.store ? S.chg / D.store : 0, bc = S.bat < 20 ? E.batCost(S) : 0, W = 300, X = v => (v / 24 * W).toFixed(1), Y = v => (46 - v / 2.4 * 42).toFixed(1);
@@ -176,7 +176,7 @@
   }
   function vBand() {
     const ob = E.OBJ.filter(x => x.ch === S.ch), n = ob.filter(x => S.obj[x.id]).length, full = S.done ? 1 : 0;
-    return `<div class="band">${btn('sheet', 'path', T`<span class="r sp"><span class="sm mut">Chapitre ${S.ch} sur ${E.CHAPTERS.length} : ${S.ch > 4 ? T('Horizon') : T.low(E.CHAPTERS[S.ch - 1].name)}</span><span class="sm mut">parcours ›</span></span><span class="chs" aria-hidden="true">${E.CHAPTERS.map(c => `<i><i style="width:${c.n < S.ch || full && c.n === S.ch ? 100 : c.n === S.ch ? (n / ob.length * 100).toFixed(0) : 0}%"></i></i>`).join('')}</span><h3>${S.done && S.ch > 4 ? T('Horizon achevé : ') + MEDAL[S.done.medal] : AIM[S.ch]}</h3>`, 'chap')}${vMap()}${vAim()}</div>`;
+    return `<div class="band">${btn('sheet', 'path', T`<span class="r sp"><span class="sm mut">Chapitre ${S.ch} sur ${E.CHAPTERS.length} : ${S.ch > 4 ? T('Horizon') : T.low(E.CHAPTERS[S.ch - 1].name)}</span><span class="sm mut">parcours ›</span></span><span class="chs" aria-hidden="true">${E.CHAPTERS.map(c => `<i><i style="width:${c.n < S.ch || full && c.n === S.ch ? 100 : c.n === S.ch ? (n / ob.length * 100).toFixed(0) : 0}%"></i></i>`).join('')}</span><h3 aria-level="2">${S.done && S.ch > 4 ? T('Horizon achevé : ') + MEDAL[S.done.medal] : AIM[S.ch]}</h3>`, 'chap')}${vMap()}${vAim()}</div>`;
   }
   function vChapter(o, gate) {
     const ob = E.OBJ.filter(x => x.ch === S.ch), n = ob.filter(x => S.obj[x.id]).length, fin = finRep(); let h = '';
@@ -187,9 +187,13 @@
     return h;
   }
   /* ---------- Chapitre 5 : Horizon ---------- */
-  const MEDAL = ['', T('bronze'), T('argent'), 'or'];
+  const MEDAL = ['', T('bronze'), T('argent'), T('or')];
   const hzTab = () => wide.matches && S.ch > 4 && !S.done && !!S.hz;
   // résumé dans la colonne de gauche ; le détail est dans l'onglet Horizon
+  // sur téléphone, Ensemble se partage en deux au dernier chapitre : le résumé, et Horizon
+  let hsub = 'sum';
+  const hzPage = () => !wide.matches && S.ch > 4 && !S.done && !!S.hz && vHorizon();
+  const vHsub = () => `<div class="seg camps" role="group" aria-label="${T('Rubrique')}">${[['sum', T('Résumé')], ['hz', T('Horizon')]].map(x => btn('hsub', x[0], x[1], '', false, ` aria-pressed="${hsub === x[0]}"`)).join('')}</div>`;
   function vRace() {
     const z = S.hz, me = E.hzMe(S), d = me - z.riv, st = z.ph >= 5 ? ['good', T('Assemblage final')] : Math.abs(d) < 0.05 ? ['mut', T('Au coude à coude')] : d > 0 ? ['good', T('Vous menez')] : ['bad', T('Ostral mène')], n = v => T.dec(Math.min(5, v).toFixed(1));
     return `<section class="card list">${btn('tab', 'hz', `${window.Scene.rival(d > 0.05 ? 'lose' : d < -0.05 ? 'win' : 'eq')}<span class="gr"><b class="${st[0]}">${st[1]}</b><span class="sm mut">${T('phase ')}${Math.min(5, z.ph + 1)}${T(' sur 5')} · ${n(me)}${T(' contre ')}${n(z.riv)}</span></span><span aria-hidden="true">›</span>`, 'li go')}</section>`;
@@ -219,7 +223,7 @@
     return btn('job', '', T`<span>Lancer un job</span><span class="n">+${eur(E.clickValue(S, D))}</span>`, S.ch > 1 ? 'b job' : 'b k job');
   }
   function vHome() {
-    const adv = S._adv, o = E.current(S), gate = E.gateReady(S); let h = vBand();
+    const adv = S._adv, o = E.current(S), gate = E.gateReady(S), hz = hzPage(); if (hz && hsub === 'hz') return hz; let h = vBand();
     if (gate === 'move') h += T`<section class="card key"><h2>Fin du chapitre 1</h2><h3>Votre premier campus vous attend</h3><p class="mut sm">Tout est payé. Vos équipements seront repris à moitié prix.</p>${btn('sheet', 'bilan', T('Voir le bilan du chapitre'), 'b k c')}</section>`;
     if (gate === 'final') h += T`<section class="card key"><h2>Fin du chapitre 2</h2><h3>Votre deuxième campus est prêt</h3><p class="mut sm">Le premier continue de tourner. Vous pilotez désormais un réseau.</p>${btn('sheet', 'bilan', T('Voir le bilan du chapitre'), 'b k c')}</section>`;
     if (gate === 'end3') h += T`<section class="card key"><h2>Fin du chapitre 3</h2><h3>Le centre de pilotage mondial est achevé</h3>${btn('sheet', 'bilan', T('Voir le bilan du chapitre'), 'b k c')}</section>`;
@@ -229,8 +233,8 @@
     const big = wide.matches, todo = todos();
     if (S.ch > 1) {
       const row = big && todo.length > 1 ? [btn('sheet', 'todo', T`<span>${todo.length} décisions en attente</span><span aria-hidden="true">›</span>`, 'li go')] : todo, bonus = vBonus(o, gate);
-      h += (gate ? '' : vNow(adv, o)) + (big ? hzTab() ? vRace() : '' : vHorizon()) + (bonus || row.length ? `<section class="card list side"><h2>${T('En parallèle')}</h2>${bonus}${row.join('')}</section>` : '');
-      if (!big || innerHeight > 1000) h += vFx(); h += big ? '' : vTotal(); return h + foot();
+      h += (gate ? '' : vNow(adv, o)) + (hz || hzTab() ? vRace() : '') + (bonus || row.length ? `<section class="card list side"><h2>${T('En parallèle')}</h2>${bonus}${row.join('')}</section>` : '');
+      if (!big || innerHeight > 1000) h += vFx(); h += big || net() ? '' : vTotal(); return h + foot();
     }
     h += vChapter(o, gate) + (big ? hzTab() ? vRace() : '' : vHorizon());
     const wk = vWorks(), same = wk && adv && (adv.k === 'work' || adv.k === 'save'); if (same) h += wk;
@@ -320,7 +324,7 @@
     const acts = `<div class="act"><div class="bs n3">${B('buy', T('Installer') + (buy && n > 1 ? ' ' + n : ''), lock || (buy ? wait(c) : isS ? T('salle pleine') : T('plus de place')), can ? 'b k' : 'b', !can, !buy)}${B('swap', T('Remplacer') + (sw && sw.n > 1 ? ' ' + sw.n : ''), lock || (sw ? wait(sw.cost) : T('rien d\u2019ancien')), ok2 ? buy ? 'b o' : 'b k' : 'b', !ok2, !sw)}${B('sell', (sold ? T('Confirmer') : T('Vendre')) + (sn > 1 ? ' ' + sn : ''), sn ? '+' + eur(b.cost * 0.25 * sn) : T('aucun ici'), sn ? 'b d' : 'b', !sn, !sn)}</div>${sold ? `<p class="sm bad">${isS ? T('Un contrat manquera de capacité.') : T('Il ne restera pas assez : vos serveurs ralentiront.')}</p>` : ''}</div>`;
     const nx = (isS ? E.SERVERS.filter(q => q.f === b.f && q.ch <= S.ch) : E.INFRA.filter(q => q.g === b.g)).find(q => !E.unlocked(S, q, D.L) && !S.owned[q.id]);
     return `<section class="card shop">${fams.length > 1 ? T`<div class="fams" role="group" aria-label="Métier">${fams.map(f => btn('fam', f, fi(f) + `<span>${E.FAMILIES[f].name}</span>`, '', false, ` aria-pressed="${shop.f === f}"`)).join('')}</div>` : ''}
-      ${N > 1 ? T`<div class="lvl gen f-${isS ? b.f : b.g}" style="--n:${N};--p:${(v / (N - 1) * 100).toFixed(1)}%"><input type="range" data-r="gen" data-i="${b.g}" min="0" max="${N - 1}" step="1" value="${v}" aria-label="Modèle" aria-valuetext="${b.name}"><div class="stops">${L.map(q => btn('pick', q.id, `<span class="n">${S.owned[q.id] ? '×' + S.owned[q.id] : '0'}</span>`, '', false, ` aria-pressed="${q === b}" tabindex="-1" aria-label="${q.name}"`)).join('')}</div></div>` : ''}
+      ${N > 1 ? T`<div class="lvl gen f-${isS ? b.f : b.g}" style="--n:${N};--p:${(v / (N - 1) * 100).toFixed(1)}%"><input type="range" data-r="gen" data-i="${b.g}" min="0" max="${N - 1}" step="1" value="${v}" aria-label="Modèle" aria-valuetext="${b.name}"><div class="stops">${L.map(q => btn('pick', q.id, `<span class="n">${S.owned[q.id] ? '×' + S.owned[q.id] : '0'}</span>`, '', false, ` aria-pressed="${q === b}" tabindex="-1" aria-label="${q.name} ${S.owned[q.id] ? '×' + S.owned[q.id] : '0'}"`)).join('')}</div></div>` : ''}
       <div class="fic">${btn('sheet', 'mast:' + b.id, `${isS ? window.Scene.thumb(b.f, b.gen) : `<span class="fi big-fi f-${b.g}">${svg(b.id, 26)}</span>`}<span class="gr"><b class="nm">${b.name}</b><span class="mut fx">${fx}</span>${isS && (own || m.lvl) ? `<span class="ms sm"><span class="mut">${T('Maîtrise ')}${m.lvl}${m.spec ? ' · ' + (m.spec === 'eco' ? T('sobre') : T('dense')) : ''}</span>${trk(m.lvl >= E.MAX_MAST ? 1 : m.cur / m.need)}</span>` : ''}</span><span class="n own">${own}</span><span class="mut" aria-hidden="true">›</span>`, 'row')}</div>
       <div class="pan">${prev}<div class="seg" role="group" aria-label="${T('Quantité')}">${[1, 10, 0].map(q => btn('qty', q, q ? '×' + q : T('Max'), '', false, ` aria-pressed="${qty === q}"`)).join('')}</div>${acts}</div>
       ${m && m.choice ? btn('sheet', 'spec:' + b.id, T('<span>Choisir la spécialité</span><span aria-hidden="true">›</span>'), 'b o') : ''}
@@ -345,7 +349,7 @@
       return `<section class="card"><h2>${nm(c.site)}</h2><div class="crew">${l.map(vMan).join('')}${Array.from({ length: Math.max(0, P - l.length) }, () => T`<span class="who free"><span class="face">+</span><b>Poste libre</b><span class="sm mut">${miss.map(r => T.low(E.ROLES[r].short)).slice(0, 2).join(T(' ou '))}</span></span>`).join('')}</div></section>`;
     }).join('');
     h += '</div><div>'; if (bench.length) h += T`<section class="card"><div class="r sp"><h2>En réserve</h2><span class="sm mut">sans effet ni progrès</span></div><div class="crew">${bench.map(vMan).join('')}</div></section>`;
-    return h + T`<section class="card"><div class="r sp"><h2>Candidats</h2><span class="sm mut">renouvelés dans ${dur(S.candIn)}</span></div>${(S.cands.length ? wide.matches ? S.cands.map(candRow).join('') : S.cands.map(c => T`<div class="wk"><div class="r cand">${face(c)}<div class="gr"><div class="r sp"><b>${esc(c.name)}</b><span class="stars">${stars(c)}</span></div><p class="sm">${E.ROLES[c.role].name}, ${fxOf(c)}</p><p class="sm mut">${E.ROLES[c.role].auto}. Salaire : ${c.star}\u00a0% du revenu de son campus.</p></div></div>${hireBtn(c)}</div>`).join('') : T('<p class="sm mut">Tous recrutés. D\u2019autres arrivent bientôt.</p>'))}</section></div></div>`;
+    return h + T`<section class="card"><div class="r sp"><h2>Candidats</h2><span class="sm mut">renouvelés dans ${dur(S.candIn)}</span></div>${(S.cands.length ? S.cands.map(candRow).join('') : T('<p class="sm mut">Tous recrutés. D\u2019autres arrivent bientôt.</p>'))}</section></div></div>`;
   }
 
   const candRow = c => btn('sheet', 'cand:' + c.id, `${face(c)}<span class="gr"><b>${esc(c.name)} <span class="stars">${stars(c)}</span></b><span class="sm mut">${E.ROLES[c.role].short}, ${fxOf(c)}</span></span><span class="rt"><b class="n ${S.cash < c.cost ? 'mut' : ''}">${eur(c.cost)}</b><span class="sm ${E.landing(S, c) >= 0 ? 'good' : 'mut'}">${E.landing(S, c) >= 0 ? nm(camps()[E.landing(S, c)].site) : T('réserve')}</span></span>`, 'li');
@@ -387,7 +391,7 @@
   function vClients() {
     const n = E.conAll(S), list = net() ? camps().flatMap(c => c.con.map(x => [x, c.d, c.i])) : S.con.map(x => [x, D, 0]), cut = list.filter(x => x[1].ratio[x[0].id] < 0.999 && !(x[0].grace > 0)).length, off = S.offers;
     let dem; if (S.ch === 1) dem = off.length ? off.map(o => offerCard(o)).join('') : T`<section class="card"><h3>Aucune demande en ce moment</h3><p class="sm mut">Un nouveau client se présente toutes les 30 secondes environ.</p></section>`;
-    else dem = T`<section class="card list"><div class="r sp"><h2>Demandes</h2><span class="sm ${slots() ? 'mut' : 'warnc'}">${slots() ? T('touchez pour négocier') : T('tous vos créneaux sont pris')}</span></div>${off.length ? off.map(offRow).join('') : T('<p class="sm mut">Aucune pour l\u2019instant. Un client se présente toutes les 30 secondes environ.</p>')}</section>`;
+    else dem = T`<section class="card list"><div class="r sp"><h2>Demandes</h2><span class="sm ${slots() ? 'mut' : 'warnc'}">${slots() ? T('ouvrez pour négocier') : T('tous vos créneaux sont pris')}</span></div>${off.length ? off.map(offRow).join('') : T('<p class="sm mut">Aucune pour l\u2019instant. Un client se présente toutes les 30 secondes environ.</p>')}</section>`;
     if (S.ch > 2 && !S.hz && S.st.rvw + S.st.rvl > 0) dem += `<section class="card"><div class="r race duelr">${window.Scene.rival(S.st.rvw > S.st.rvl ? 'lose' : S.st.rvw < S.st.rvl ? 'win' : 'eq')}<div class="gr"><h2>${T('Clients disputés avec Ostral')}</h2><span class="st3">${T`Vous ${S.st.rvw}, Ostral ${S.st.rvl}`}</span></div></div></section>`;
     const jump = !wide.matches && off.length && n > 0 ? btn('todem', '', off.length + (off.length > 1 ? T(' demandes ↓') : T(' demande ↓')), 'more') : '';
     const h = T`<div class="two"><section class="card list"><div class="r sp"><h2>Contrats en cours : ${n} / ${D.m.cslots}</h2>${jump || (cut ? '' : btn('sheet', 'rep', T`réputation ${D.L} ›`, 'more'))}</div>${cut ? `<p class="sm bad"><b>${cut + T(' en coupure')}</b></p>` : ''}${n ? list.map(x => conRow(x[0], x[1], x[2])).join('') : T('<p class="sm mut">Aucun contrat signé.</p>')}</section><div class="dem">${dem}</div>`;
@@ -441,7 +445,7 @@
   const ico = r => { const k = KIND.find(x => r.fx[x[0]] != null) || ['', 'team', 'crew']; return `<span class="fi big-fi t-${k[2]}">${svg(k[1], 24)}</span>`; };
   const price = (r, lab) => { const no = S.cash < r.cost; return `<span class="n">${eur(r.cost)}</span>${no && NT > 0 ? `<small>${T('dans ')}${dur((r.cost - S.cash) / NT)}</small>` : no ? '' : `<small>${lab}</small>`}`; };
   let past = false;
-  const resRow = r => `<div class="li res">${ico(r)}<span class="gr"><b>${r.name}</b><span class="sm mut">${r.eff}</span></span>${btn('res', r.id, price(r, T('lancer')), 'pill' + (S.cash >= r.cost ? ' k' : ''), S.cash < r.cost, ` aria-label="${esc(r.name)}, ${eur(r.cost)}"`)}</div>`;
+  const resRow = r => `<div class="li res">${ico(r)}<span class="gr"><b>${r.name}</b><span class="sm mut">${r.eff}</span></span>${btn('res', r.id, `<span class="vh">${r.name}, </span>` + price(r, T('lancer')), 'pill' + (S.cash >= r.cost ? ' k' : ''), S.cash < r.cost)}</div>`;
   function vRech() {
     const st = r => E.resState(S, r, D.L), open = E.RES.filter(r => st(r) === 'open').sort((a, b) => a.cost - b.cost), docs = open.filter(r => r.alt), rest = open.filter(r => !r.alt);
     const next = E.RES.filter(r => st(r) === 'locked').sort((a, b) => a.rep - b.rep).slice(0, 4), have = E.RES.filter(r => st(r) === 'have'), all = E.RES.filter(r => r.ch <= S.ch).length - E.RES.filter(r => r.ch <= S.ch && r.alt).length / 2;
@@ -505,7 +509,7 @@
     const l = [cell(dur(r.t), T('de jeu')), cell((NT >= 0 ? '+' : '') + eur(NT) + '/s', T('de revenu'))].concat(n > 1 ? [cell(D.L, T('de réputation'))] : [], [cell(r.honored, T('contrats honorés'), 'good'), cell(r.absorbed, T('pannes absorbées'), 'good')], r.lost ? [cell(r.lost, T('contrats perdus'), 'bad')] : [], n === 4 ? [cell(r.shed, T('effacements'))] : [], r.dos ? [cell(r.dos, T('dossiers tranchés'))] : []), duel = n > 2 && r.rvw + r.rvl > 0;
     return `<div class="bil"><div class="bhero"><span class="bplot">${window.Scene.plot({ site: 'paris', size: Math.min(3, n), voc: ['web', 'web', 'sto', 'ia', 'sci'][n], bad: false })}</span>${Array.from({ length: 16 }, (x, i) => `<i style="--a:${(i * 47 + 13) % 100}%;--d:${(i * 7 % 10) / 10}s;--c:var(--${['sun', 'sto', 'ia', 'sci', 'web'][i % 5]}, #ffd23f)"></i>`).join('')}</div><div><h3>${AIM[n]}</h3>${r.all ? `<p class="sm mut">${T('Contrats, pannes et dossiers sont comptés depuis le début de la partie.')}</p>` : ''}<div class="cells bcells">${l.join('')}</div>${duel ? `<div class="r race duelr">${window.Scene.rival(r.rvw > r.rvl ? 'lose' : r.rvw < r.rvl ? 'win' : 'eq')}<div class="gr"><h2>${T('Clients disputés avec Ostral')}</h2><span class="st3">${T`Vous ${r.rvw}, Ostral ${r.rvl}`}</span></div></div>` : ''}<div class="aim"><p class="sm mut">${T('La suite')}${T(' : ')}${T.low(T('Chapitre '))}${n + 1}</p><h3>${next.name}</h3><p class="sm">${next.desc}</p></div>${btn(go[0], go[1], go[2], 'b k c')}</div></div>`;
   }
-  const vPlay = () => T`<ul><li><b>Vendre :</b> les contrats d\u2019abord, le reste part au marché libre.</li><li><b>Alimenter et refroidir :</b> si l\u2019une des deux jauges dépasse 100\u00a0%, tout ralentit.</li><li><b>Prévoir une réserve :</b> elle absorbe les pannes et protège les contrats exigeants.</li><li><b>Diversifier :</b> un marché saturé achète de moins en moins cher.</li><li><b>Progresser :</b> contrats honorés et pannes absorbées font monter la réputation.</li><li><b>Partir l\u2019esprit tranquille :</b> en votre absence, tout s\u2019arrête. Au retour, vous touchez ${pct(E.AWAY_RATE)} de votre revenu, sur ${dur(E.AWAY_MAX)} au plus.</li>${S.ch > 1 ? T('<li><b>Trancher les dossiers :</b> toutes les quatre à cinq minutes, une décision se présente avec ses gains, ses risques et ses chances. L\u2019ignorer ne coûte rien.</li>') : ''}</ul>` + `<div class="bs">${btn('treplay', '', S.ch === 1 ? T('Revoir le tutoriel') : T('Revoir les guides du chapitre'), 'b o c')}${btn('sheet', 'news', T('Nouveautés'), 'b o c')}</div><p class="sm mut about">Racktopia ${VERSION}. ${T('Aucune publicité, aucun compte, aucune donnée envoyée : tout reste sur cet appareil.')}</p><p class="lks"><a href="/confidentialite/">${T('Confidentialité')}</a><a href="/mentions-legales/">${T('Mentions légales')}</a><a href="https://github.com/ineusch/salleblanche/issues" target="_blank" rel="noopener noreferrer">${T('Signaler un problème')}</a></p>`;
+  const vPlay = () => T`<ul><li><b>Vendre :</b> les contrats d\u2019abord, le reste part au marché libre.</li><li><b>Alimenter et refroidir :</b> si l\u2019une des deux jauges dépasse 100\u00a0%, tout ralentit.</li><li><b>Prévoir une réserve :</b> elle absorbe les pannes et protège les contrats exigeants.</li><li><b>Diversifier :</b> un marché saturé achète de moins en moins cher.</li><li><b>Progresser :</b> contrats honorés et pannes absorbées font monter la réputation.</li><li><b>Partir l\u2019esprit tranquille :</b> en votre absence, tout s\u2019arrête. Au retour, vous touchez ${pct(E.AWAY_RATE)} de votre revenu, sur ${dur(E.AWAY_MAX)} au plus.</li>${S.ch > 1 ? T('<li><b>Trancher les dossiers :</b> toutes les quatre à cinq minutes, une décision se présente avec ses gains, ses risques et ses chances. L\u2019ignorer ne coûte rien.</li>') : ''}</ul>` + (mouse() ? T('<h3 class="kbh">Au clavier</h3><div class="kbd"><span><kbd>1</kbd> à <kbd>6</kbd> changer d\u2019onglet</span><span><kbd>←</kbd> <kbd>→</kbd> État, Serveurs, Énergie…</span><span><kbd>A</kbd> suivre le conseil</span><span><kbd>J</kbd> lancer un job</span><span><kbd>C</kbd> campus suivant</span><span><kbd>D</kbd> dossier à trancher</span><span><kbd>R</kbd> réglages</span><span><kbd>H</kbd> aide</span></div>') : '') + `<div class="bs">${btn('treplay', '', S.ch === 1 ? T('Revoir le tutoriel') : T('Revoir les guides du chapitre'), 'b o c')}${btn('sheet', 'news', T('Nouveautés'), 'b o c')}</div><p class="sm mut about">Racktopia ${VERSION}. ${T('Aucune publicité, aucun compte, aucune donnée envoyée : tout reste sur cet appareil.')}</p><p class="lks"><a href="/confidentialite/">${T('Confidentialité')}</a><a href="/mentions-legales/">${T('Mentions légales')}</a><a href="https://github.com/ineusch/salleblanche/issues" target="_blank" rel="noopener noreferrer">${T('Signaler un problème')}</a></p>`;
   let stt = 'play';
   function vAide() {
     const ms = E.SERVERS.filter(b => S.mast[b.id]); let h = `<div class="seg aid" role="group" aria-label="${T('Rubrique')}">${[['play', T('Jouer')], ['lex', T('Lexique')], ['ach', T('Succès')], ['mast', T('Maîtrise')], ['rev', T('Défi')]].map(x => btn('stt', x[0], x[1], '', false, ` aria-pressed="${stt === x[0]}"`)).join('')}</div>`;
@@ -545,8 +549,8 @@
   const buyPath = (act, id) => { const b = E.byId[id]; return [q('shop', act + ':' + id), q(act, id), q('pick', id), q('sub', b && b.g !== 'srv' ? b.g : 'srv'), TAB('salle')]; };
   const advBuy = () => { const t = S._adv && S._adv.tip; return t && (t.act === 'buy' || t.act === 'swap') ? t : null; };
   const TUTO = [
-    { t: T('Votre premier revenu'), x: () => T`Touchez « Lancer un job » : ${Math.min(10, S.clicks)} sur 10.`, done: () => S.obj.o1, to: () => [q('job'), TAB('home')] },
-    { t: T('Un serveur travaille seul'), x: () => T('Installez un Serveur 1U dans la salle. Il rapporte chaque seconde, sans rien toucher.'), done: () => D.nsrv >= 1, to: () => buyPath('buy', 'web1') },
+    { t: T('Votre premier revenu'), x: () => T`Utilisez « Lancer un job » : ${Math.min(10, S.clicks)} sur 10.`, done: () => S.obj.o1, to: () => [q('job'), TAB('home')] },
+    { t: T('Un serveur travaille seul'), x: () => T('Installez un Serveur 1U dans la salle. Il rapporte chaque seconde, sans rien faire.'), done: () => D.nsrv >= 1, to: () => buyPath('buy', 'web1') },
     { t: T('Courant, froid, baies'), x: () => T('En haut, trois jauges. Un serveur consomme du courant et chauffe. Au-delà de 100\u00a0%, tout ralentit. Les baies sont vos places.'), to: () => ['.top .gs'] },
     { t: T('Agrandissez la salle'), x: () => T`Installez 5 serveurs : ${Math.min(5, D.nsrv)} sur 5.`, done: () => S.obj.o2, to: () => buyPath('buy', 'web1') },
     { t: T('Votre assistant'), x: () => T('Sur l\u2019onglet Ensemble, cette carte dit ce qui vous freine et propose le bon geste. En cas de doute, suivez-la.'), to: () => ['#home .adv', TAB('home')] },
@@ -564,7 +568,7 @@
   const OFF = '#view [data-i^="offer:"]', off = () => S.offers.length > 0 && slots(), inS = k => !!sheet && sheet.startsWith(k);
   const GUIDES = [
     { id: 'sla', on: () => S.ch === 2 && off(), s: [
-      { t: T('Un client à convaincre'), x: () => T('Touchez sa ligne pour négocier. Une promesse plus forte paie plus, mais tolère moins de coupures.'), done: () => inS('offer:'), to: () => [OFF, TAB('clients')] },
+      { t: T('Un client à convaincre'), x: () => T('Ouvrez sa ligne pour négocier. Une promesse plus forte paie plus, mais tolère moins de coupures.'), done: () => inS('offer:'), to: () => [OFF, TAB('clients')] },
       { t: T('Le curseur et ses points'), x: () => T('Point vert : une panne courante serait absorbée. Rouge : une seule panne romprait le contrat. Commencez dans le vert.') } ] },
     { id: 'marge', on: () => S.ch === 2 && S.con.length > 0, s: [
       { t: T('Se protéger des pannes'), x: () => T('Ouvrez Salle, puis Énergie. La réserve y montre si une panne serait absorbée.'), done: () => tab === 'salle' && sub === 'power', to: () => [q('sub', 'power'), TAB('salle')] },
@@ -572,7 +576,7 @@
     { id: 'spec', on: () => specs().length > 0, s: [
       { t: T('Un modèle maîtrisé'), x: () => T('Au niveau 20, un serveur se spécialise. Dense : moins de baies. Sobre : moins d\u2019énergie. Prenez ce qui vous manque.'), done: () => !specs().length, to: () => ['#home [data-i^="spec:"]', TAB('home')] } ] },
     { id: 'carte', on: () => S.ch === 3 && net(), s: [
-      { t: T('Deux campus, une carte'), x: () => T('Chaque campus a sa demande et ses prix. Touchez-en un sur la carte pour comparer.'), done: () => inS('camp:'), to: () => ['.map .tile', TAB('home')] },
+      { t: T('Deux campus, une carte'), x: () => T('Chaque campus a sa demande et ses prix. Choisissez-en un sur la carte pour comparer.'), done: () => inS('camp:'), to: () => ['.map .tile', TAB('home')] },
       { t: T('Changer de salle'), x: () => T('Dans Salles, les boutons du haut passent d\u2019un campus à l\u2019autre. L\u2019argent et la recherche sont communs.'), to: () => ['.camps', TAB('salle')] } ] },
     { id: 'voc', on: () => S.ch === 3 && net() && camps().some(c => !c.voc), s: [
       { t: T('Choisir une vocation'), x: () => T('Un métier gagne en capacité sur ce campus, pour toujours. Prenez celui que le marché local demande le plus.'), done: () => camps().every(c => c.voc), to: () => ['#home [data-a="voc1"]', TAB('home')] } ] },
@@ -588,8 +592,8 @@
     { id: 'equipe', on: () => S.ch === 4 && !S.team.length && S.cands.length > 0, s: [
       { t: T('Votre premier responsable'), x: () => T('Un commercial signe, un technicien répare, un responsable énergie gère les batteries. Recrutez celui qui vous soulage le plus.'), done: () => S.team.length > 0, to: () => [q('hire'), '[data-i^="cand:"]', TAB('team')] } ] },
     { id: 'horizon', on: () => S.ch === 5 && !!S.hz && !S.done && S.hz.ph === 0, s: [
-      { t: T('Lancer Horizon'), x: () => T('La première phase demande surtout certains métiers. Vérifiez vos salles, puis lancez : Ostral n\u2019attend pas.'), done: () => S.hz.on || S.hz.ph > 0, to: () => [q('hzgo'), TAB('hz'), TAB('home')] },
-      { t: T('Doser la réserve'), x: () => T('Plus vous réservez, plus Horizon avance, moins vos contrats sont servis. 50\u00a0% est un bon départ.'), to: () => ['.seg ' + q('share', '0.5'), TAB('hz'), TAB('home')] },
+      { t: T('Lancer Horizon'), x: () => T('La première phase demande surtout certains métiers. Vérifiez vos salles, puis lancez : Ostral n\u2019attend pas.'), done: () => S.hz.on || S.hz.ph > 0, to: () => [q('hzgo'), TAB('hz'), q('hsub', 'hz'), TAB('home')] },
+      { t: T('Doser la réserve'), x: () => T('Plus vous réservez, plus Horizon avance, moins vos contrats sont servis. 50\u00a0% est un bon départ.'), to: () => ['.seg ' + q('share', '0.5'), TAB('hz'), q('hsub', 'hz'), TAB('home')] },
       { t: T('Gêner Ostral'), x: () => T('Les clients marqués « Ostral » l\u2019intéressent. Signez-les pour le retarder.'), to: () => [TAB('clients')] } ] },
     { id: 'promo', on: () => S.ch > 3 && S.team.some(E.canTrain), s: [
       { t: T('Une promotion possible'), x: () => T('Au niveau 5, une formation donne une étoile. L\u2019effet baisse d\u2019abord, puis dépasse l\u2019ancien.'), done: () => inS('man:'), to: () => ['.who:has(.up)', TAB('team')] } ] }
@@ -615,7 +619,7 @@
     let el = null, key = ''; short = false; const g = guide();
     if (g && g.s.to && !S.inc && !sheet) {
       // d'abord un bouton utilisable ; sinon on manque d'argent ; sinon on montre le chemin
-      const nav = x => x.startsWith(q('sub')) || x.startsWith(q('tab')) || x.startsWith('.tabs') || x.startsWith('[data-a="pick"]') || x.startsWith('[data-a="sub"]');
+      const nav = x => x.startsWith(q('sub')) || x.startsWith(q('tab')) || x.startsWith('.tabs') || x.startsWith('[data-a="pick"]') || x.startsWith('[data-a="sub"]') || x.startsWith('[data-a="hsub"]');
       const list = g.s.to(), seen = sel => Array.from(document.querySelectorAll(sel)).filter(x => x.offsetParent && !x.dataset.no);
       const pick = f => { for (const sel of list) { const x = f(sel); if (x) { el = x; key = g.key + sel; return true; } } return false; };
       if (!pick(sel => !nav(sel) && seen(sel).find(x => !x.disabled))) {
@@ -654,12 +658,12 @@
 
   /* ---------- Alerte d'incident ---------- */
   function vAlert() {
-    const z = S.hz && S.hz.fin && tab !== (wide.matches ? 'hz' : 'home') ? btn('tab', wide.matches ? 'hz' : 'home', T`<span>${svg('clock', 16)}Assemblage final</span><span class="n">${dur(E.FIN.t - S.hz.fin.t)} ›</span>`, 'incm ok') : '';
+    const z = S.hz && S.hz.fin && !(wide.matches ? tab === 'hz' : tab === 'home' && hsub === 'hz') ? btn('tab', 'hz', T`<span>${svg('clock', 16)}Assemblage final</span><span class="n">${dur(E.FIN.t - S.hz.fin.t)} ›</span>`, 'incm ok') : '';
     return z + OTH.map(o => btn('focus', o.i, `<span>${svg(E.INC[o.id].icon, 16)}${nm(o.site)} : ${T.low(E.INC[o.id].name)}, ${o.cut ? o.cut + T(' contrat') + (pl(o.cut)) + T(' en coupure') : o.hurt ? T('service réduit') : o.id !== 'drill' && o.rel ? T('relayée') : T('sans impact')}</span><span class="n">${dur(o.t)} ›</span>`, 'incm' + (o.hurt ? '' : ' ok'))).join('') + vInc() + (!wide.matches && !S.inc && dosOn() ? btn('sheet', 'dos', `<span>${svg('doc', 16)}${dosOn().name}</span><span class="n">${dur(S.dos.t)} ›</span>`, 'incm dosl') : '') + vCoach();
   }
   function vInc() {
     const c = S.inc; if (!c) return '';
-    if (c.safe) return T`<div class="inc ok"><div class="r">${svg(E.INC.power.icon, 24)}<div class="gr"><h3>Exercice : votre première panne</h3><p class="sm mut">${c.mode === 'fix' ? T('Bien joué. La réparation est en cours.') : T('Le courant faiblit. En vrai, vos serveurs ralentiraient et vos clients s\u2019en plaindraient. Cette fois, rien n\u2019est perdu. Touchez « Réparer » : c\u2019est offert.')}</p></div><span class="n sm">${dur(c.t)}</span></div>${c.mode ? '' : T`<div class="bs">${btn('repair', '', T('<span>Réparer</span><span class="n">offert</span>'), 'b k tgt')}</div><p class="sm mut" style="margin-top:6px">Les prochaines pannes seront réelles. Une réserve de courant et de froid les absorbe toute seule.</p>`}<i class="eb" style="transform:scaleX(${Math.max(0, Math.min(1, c.t / c.dur)).toFixed(3)})"></i></div>`;
+    if (c.safe) return T`<div class="inc ok"><div class="r">${svg(E.INC.power.icon, 24)}<div class="gr"><h3>Exercice : votre première panne</h3><p class="sm mut">${c.mode === 'fix' ? T('Bien joué. La réparation est en cours.') : T('Le courant faiblit. En vrai, vos serveurs ralentiraient et vos clients s\u2019en plaindraient. Cette fois, rien n\u2019est perdu. Choisissez « Réparer » : c\u2019est offert.')}</p></div><span class="n sm">${dur(c.t)}</span></div>${c.mode ? '' : T`<div class="bs">${btn('repair', '', T('<span>Réparer</span><span class="n">offert</span>'), 'b k tgt')}</div><p class="sm mut" style="margin-top:6px">Les prochaines pannes seront réelles. Une réserve de courant et de froid les absorbe toute seule.</p>`}<i class="eb" style="transform:scaleX(${Math.max(0, Math.min(1, c.t / c.dur)).toFixed(3)})"></i></div>`;
     if (c.id === 'drill' || c.id === 'test') { const ts = c.id === 'test', cut = S.con.filter(x => D.ratio[x.id] < 0.999).length; return `<div class="inc ${cut ? '' : 'ok'}"><div class="r">${svg('grid', 24)}<div class="gr"><h3>${ts ? T('Test de résilience') : T('Exercice de bascule : ') + nm(S.site)}</h3><p class="sm mut">${cut ? T`${ts ? T('La réserve') : T('Le réseau')} ne suffit pas : ${cut} contrat${pl(cut)} en coupure.` : ts ? T('Votre réserve tient tous vos contrats.') : T('Campus coupé. Les autres tiennent tous ses contrats.')}</p></div><span class="n sm">${dur(c.t)}</span></div><div class="bs">${btn('stopdrill', '', T('<span>Interrompre</span>'), 'b o')}</div><i class="eb" style="transform:scaleX(${Math.max(0, Math.min(1, c.t / c.dur)).toFixed(3)})"></i></div>`; } const def = E.INC[c.id], hurt = E.incHurts(S, D);
     // masquée : il reste une ligne discrète, et le message complet revient si la panne s\u2019aggrave
     if (hid && hid.c === c && !(hurt && !hid.hurt) && c.casc === hid.casc) return btn('show', '', T`<span>${svg(def.icon, 16)}${def.name} en cours, ${hurt ? (c.mode === 'fix' ? T('réparation en cours') : T('effet limité')) : T('sans impact')}</span><span class="n">${dur(c.t)}</span>`, 'incm' + (hurt ? '' : ' ok'), false, T(' aria-label="Panne en cours, afficher le détail"'));
@@ -768,7 +772,7 @@ b = `<div class="map n1 hero"><span class="tile">${window.Scene.plot({ site: 'ho
       b = T`<div class="r cand"><span class="fi big-fi t-star">${svg('coin', 24)}</span><div class="gr"><h3>+${eur(awayR.got)}</h3><p class="sm mut">${pct(E.AWAY_RATE)} de votre revenu pendant ${dur(awayR.t)}${awayR.full ? T(', le maximum') : ''}.</p></div></div>` +
         (p ? T`<div class="aim"><p class="sm mut">Vous étiez en train de</p><h3>${o.name}</h3>${trk(Math.max(0, p[0] / p[1]))}</div>` : '') + T('<p class="sm mut" style="margin-top:10px">Rien ne s\u2019est passé sans vous : ni panne, ni contrat perdu. Vos contrats reprennent là où ils en étaient.</p>');
     } else if (k === 'news') {
-t = T('Version 0.22'); b = T('<ul><li><b>Un bilan à la fin de chaque chapitre.</b> Votre temps, vos contrats, vos pannes absorbées et le score contre Ostral, avant de passer à la suite.</li><li><b>Un bouton « ? » pour l’aide.</b> Il réunit les règles du jeu, un lexique des mots du métier, vos succès et votre maîtrise.</li><li><b>Des réglages plus simples,</b> avec la sauvegarde. Les liens du bas ont disparu.</li></ul>');
+t = T('Version 0.23'); b = T('<ul><li><b>iPad à la verticale.</b> La vue d\u2019ensemble reste affichée à gauche, comme à l\u2019horizontale.</li><li><b>iPhone.</b> Au dernier chapitre, Horizon a sa propre page dans Ensemble. Les candidats tiennent sur une ligne.</li><li><b>Mac.</b> Le jeu s\u2019agrandit sur les grands écrans et se joue aussi au clavier : les raccourcis sont dans l\u2019aide.</li><li><b>Une salle qui ne bouge plus.</b> Elle garde la même hauteur d\u2019un onglet à l\u2019autre.</li></ul>');
     } else if (k === 'end') {
       const e = S.done; t = T('Horizon est achevé'); close = T('Continuer en partie libre');
       b = T`<div class="medal m${e.medal}">${svg('trophy', 44)}<h3>Médaille d${e.medal === 3 ? T('\u2019or') : e.medal === 2 ? T('\u2019argent') : T('e bronze')}</h3></div><p>D\u2019une salle presque vide au calcul du siècle : vous avez terminé Racktopia.${e.won >= 3 ? T(' Ostral vous félicite, un peu vexé.') : T(' Ostral a couru plus vite, mais c\u2019est votre résultat qui a tenu.')}</p>` + kv(T('Phases finies avant Ostral'), e.won + ' / 5') + kv(T('Retours en arrière'), e.back) + kv(T('Contrats pris à Ostral'), e.take) + kv(T('Difficulté'), E.DIFF[e.low || 'std'].name) + kv(T('Temps de jeu'), dur(e.play)) + kv(T('dont chapitre 5'), dur(e.ch5)) + kv(T('Contrats honorés'), e.honored) + kv(T('Contrats perdus'), e.lost) + kv(T('Pannes absorbées'), e.absorbed) + kv(T('Total gagné'), eur(e.earned)) +
@@ -800,7 +804,7 @@ t = T('Version 0.22'); b = T('<ul><li><b>Un bilan à la fin de chaque chapitre.<
     tskip: () => { const g = guide(); if (g && g.id) { S.gd[g.id] = -1; S._gw = S.play + 25; save(); return; } if (confirmArm('tskip')) { S.tuto = -1; S.guide = false; save(); toast(T('Tutoriel fermé. Il reste disponible dans l\u2019aide, bouton « ? » en haut.')); } },
     treplay: () => { if (S.ch === 1) S.tuto = 0; else S.gd = {}; S._gw = 0; S.guide = true; closeSheet(); setTab('home'); save(); },
     gdoff: () => { if (S.gd.off) delete S.gd.off; else S.gd.off = 1; save(); },
-    tab: i => { if (sheet) closeSheet(); setTab(i); }, sub: i => { sub = i; shop.aim = true; },
+    tab: i => { if (sheet) closeSheet(); if (i === 'hz' && !wide.matches) { hsub = 'hz'; i = 'home'; } setTab(i); }, hsub: i => { hsub = i; setTab('home'); }, sub: i => { sub = i; shop.aim = true; },
     fam: i => { shop.f = i; shop.srv = null; const t = tipB(); if (t && t.f === i) choose(t); }, pick: i => choose(E.byId[i]), gen: i => { const p = i.split(':'), b = range(p[0], shop.f)[+p[1]]; if (b && shop[p[0]] !== b.id) { choose(b); SND.play('tick'); } }, aim: () => { const t = tipB(); if (t) { sub = t.g; choose(t); shop.aim = false; } },
     shop: i => {
       const [k, id] = i.split(':'), b = E.byId[id], d = E.derive(S);
@@ -819,7 +823,7 @@ t = T('Version 0.22'); b = T('<ul><li><b>Un bilan à la fin de chaque chapitre.<
     test: () => { if ((E.testOk(S) || confirmArm('test')) && E.test(S)) SND.play('ping'); },
     drill: () => { const x = E.drillTest(S, A); if ((x && x.ok || confirmArm('drill')) && E.drill(S)) { SND.play('ping'); closeSheet(); } }, stopdrill: () => E.stopDrill(S),
     expand: () => { if (site) { const f = !net(); if (E.expand(S, site)) { SND.play('good'); setTab('home'); sub = 'srv'; if (f) openSheet('ch3'); else openSheet('voc'); save(); } } },
-    go: i => { if (i === 'infra') { const t = tipB(); sub = t && t.g === 'cool' ? 'cool' : 'power'; setTab('salle'); } else { if (i === 'salle') sub = 'srv'; setTab(i); } },
+    go: i => { if (i === 'infra') { const t = tipB(); sub = t && t.g === 'cool' ? 'cool' : 'power'; setTab('salle'); } else { if (i === 'salle') sub = 'srv'; ACT.tab(i); } },
     train: i => { if (confirmArm('train' + i) && ok(E.train(S, +i), 'good')) { const c = S.team.find(x => x.id === +i); toast(c.name + T(' gagne une étoile')); save(); } },
     room: () => { closeSheet(); sub = 'etat'; setTab('salle'); },
     dos: i => { const r = E.dosPick(S, +i); if (!r) return; dosR = r; SND.play(r.ok === false ? r.eff.length ? 'alert' : 'tick' : 'good'); save(); const m = $('modal').querySelector('.sheet'); if (m) { m.scrollTop = 0; m.focus({ preventScroll: true }); } },
@@ -883,7 +887,18 @@ buy: i => ok(E.buy(S, i, 1)),
     if (ACT[a]) { ACT[a](el.dataset.i); S._advT = 0; render(); }
   });
   document.addEventListener('input', ev => { const el = ev.target; if (el.dataset && el.dataset.r) { ACT[el.dataset.r](el.dataset.i + ':' + el.value); render(); } });
+  // raccourcis, pour jouer au clavier sur Mac ; ev.code donne la touche des chiffres même sur un clavier français
+  const mouse = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  function shortcut(ev) {
+    if (sheet || ev.metaKey || ev.ctrlKey || ev.altKey || ev.repeat) return; const el = ev.target, inp = el && /^(INPUT|TEXTAREA)$/.test(el.tagName), k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key, d = /^(?:Digit|Numpad)([1-9])$/.exec(ev.code), all = s => Array.from(document.querySelectorAll(s)).filter(x => x.offsetParent && !x.disabled);
+    let b = null; if (d) b = all('#tabs [data-a="tab"]')[d[1] - 1];
+    else if ((k === 'ArrowLeft' || k === 'ArrowRight') && !inp) { const l = all('#view [data-a="sub"]'), n = l.findIndex(x => x.getAttribute('aria-pressed') === 'true'); b = n < 0 ? null : l[n + (k === 'ArrowLeft' ? -1 : 1)]; }
+    else if (k === 'j') b = usable(q('job')); else if (k === 'a') b = usable('#home .now .b:not([data-a="job"]), #home .adv .b'); else if (k === 'c' && net()) b = usable(q('focus', (S.cur + 1) % S.camps.length));
+    else if (k === 'd' && dosOn()) b = usable(q('sheet', 'dos')); else if (k === 'r') b = usable(q('sheet', 'set')); else if (k === '?' || k === 'h') b = usable(q('sheet', 'aide'));
+    if (b) { ev.preventDefault(); b.click(); }
+  }
   document.addEventListener('keydown', ev => {
+    shortcut(ev);
     if (ev.key === 'Escape' && sheet && sheet !== 'other') { closeSheet(); render(); }
     if (ev.key === 'Tab' && sheet) { const f = Array.from($('modal').querySelectorAll('button:not(:disabled):not([tabindex="-1"]), a[href], textarea, input')); if (!f.length) return; const i = f.indexOf(document.activeElement); if (ev.shiftKey && i <= 0) { f[f.length - 1].focus(); ev.preventDefault(); } else if (!ev.shiftKey && i === f.length - 1) { f[0].focus(); ev.preventDefault(); } }
   });
@@ -897,6 +912,7 @@ buy: i => ok(E.buy(S, i, 1)),
     calc(); tutoStep();
     if (!S._adv || !(S._advT > S.play)) { S._adv = E.advice(S, D); S._advT = S.play + 1.5; }
     if (tab === 'hz' && !hzTab()) setTab(wide.matches ? 'salle' : 'home'); const t = wide.matches && tab === 'home' ? 'salle' : tab;
+    $('home').setAttribute('role', wide.matches ? 'complementary' : 'main');
     morph($('top'), vTop()); if (wide.matches || t === 'home') morph($('home'), vHome());
     if (t !== 'home') morph($('view'), { salle: vSalle, clients: vClients, rech: vRech, team: vTeam, hz: vHorizon }[t]());
     morph($('alert'), vAlert()); morph($('tabs'), vTabs()); if (t === 'salle') { fitStage(); shrink(); } if (!$('toast').hidden) place(); if (sheet) morph($('modal'), vSheet());
@@ -913,7 +929,7 @@ buy: i => ok(E.buy(S, i, 1)),
     for (const q of showInfra() ? ['etat', 'srv', 'power', 'cool'].concat(S.ch > 3 ? ['bat'] : []) : ['srv']) { sub = q; p.innerHTML = typo(vSalle()); const a = p.querySelector('.stage'), z = p.lastElementChild; if (a && z !== a) need = Math.max(need, z.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom); }
     p.remove(); sub = keep; if (!need) return; fitK = k;
     const room = innerHeight - v.getBoundingClientRect().top - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - need;
-    v.style.setProperty('--sh', Math.round(Math.max(innerHeight < 700 ? 74 : 112, Math.min(room, innerHeight * 0.46))) + 'px');
+    v.style.setProperty('--sh', Math.round(Math.max(innerHeight < 700 ? 74 : 112, Math.min(room, innerHeight * 0.46, v.clientWidth * 0.78))) + 'px');
   }
   let locked = false;   // une autre fenêtre a repris la partie, ou les données viennent d'être supprimées
   function save() { if (locked) return; saveOk = DB.save(S); if (saveOk && S.play > 600) DB.copy(S, Date.now()); }

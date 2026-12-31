@@ -37,7 +37,7 @@ const close = async p => { for (let i = 0; i < 3 && await p.locator('.sheet').co
   const b = SAFARI ? await webkit.launch() : await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' });
   try {
     const jobs = []; let seed = 7;
-    for (const lang of ['fr', 'en']) for (const [dev, width, height] of [['téléphone', 390, 844], ['iPad', 1210, 745]]) for (const name in SAVES) { if (SAFARI && (lang === 'fr') !== (dev === 'iPad')) { seed++; continue; } jobs.push({ lang, dev, width, height, name, seed: seed++ }); }   // WebKit est plus lent : iPad en français, téléphone en anglais
+    for (const lang of ['fr', 'en']) for (const [dev, width, height] of [['téléphone', 390, 844], ['iPad', 1210, 745], ['iPad vertical', 820, 1106]]) for (const name in SAVES) { if (SAFARI && (lang === 'fr') !== (dev === 'iPad')) { seed++; continue; } jobs.push({ lang, dev, width, height, name, seed: seed++ }); }   // WebKit est plus lent : iPad en français, téléphone en anglais
     const run = async j => {
       const c = await b.newContext({ viewport: { width: j.width, height: j.height }, locale: j.lang === 'fr' ? 'fr-FR' : 'en-US', serviceWorkers: 'block', hasTouch: SAFARI, deviceScaleFactor: SAFARI ? 2 : 1 }), p = await c.newPage(), at = `${j.lang}, ${j.dev}, ${j.name}`, en = j.lang === 'en'; let where = at;
       p.setDefaultTimeout(8000); p.on('pageerror', e => bad.push(where + ' : ' + e.message)); p.on('console', m => { if (m.type() === 'error') bad.push(where + ' : ' + m.text()); });
@@ -46,10 +46,10 @@ const close = async p => { for (let i = 0; i < 3 && await p.locator('.sheet').co
         await p.goto(url); await p.waitForSelector('#tabs button', { state: 'attached' }); await look(p, at + ', ouverture', en); await close(p);
         const tabs = await p.locator('#tabs [data-a=tab]').evaluateAll(l => l.filter(e => e.offsetParent).map(e => e.dataset.i));
         for (const t of tabs) {
-          await p.locator(`#tabs [data-i="${t}"]`).click(); if (t === 'home' && j.width > 859) continue;
-          const subs = await p.locator('[data-a=sub]').evaluateAll(l => l.map(e => e.dataset.i));
+          await p.locator(`#tabs [data-i="${t}"]`).click(); if (t === 'home' && j.width > 739) continue;
+          const subs = await p.locator('[data-a=sub], [data-a=hsub]').evaluateAll(l => l.map(e => e.dataset.i));
           for (const u of subs.length ? subs : ['']) {
-            if (u) await p.locator(`[data-a=sub][data-i="${u}"]`).click(); where = `${at}, ${t} ${u}`; await look(p, where, en);
+            if (u) await p.locator(`:is([data-a=sub], [data-a=hsub])[data-i="${u}"]`).click(); where = `${at}, ${t} ${u}`; await look(p, where, en);
             const sheets = await p.locator('[data-a=sheet]').evaluateAll(l => [...new Set(l.filter(e => e.offsetParent && !e.disabled).map(e => e.dataset.i))]);
             for (const i of sheets) { const e = p.locator(`[data-a=sheet][data-i="${i}"]`).first(); if (!await e.count()) continue; await e.evaluate(x => x.dispatchEvent(new MouseEvent('click', { bubbles: true }))); where = `${at}, ${t} ${u}, fenêtre ${i}`; await look(p, where, en); await close(p); }
           }

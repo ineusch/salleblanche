@@ -37,7 +37,7 @@ jobs:
       - run: npx playwright-core install --with-deps webkit
         timeout-minutes: 8
       - run: node tests/ecran.test.js safari
-        timeout-minutes: 15
+        timeout-minutes: 20
   # le jeu n'est mis en ligne que si tous les tests passent ; sinon la version précédente reste en place
   publier:
     needs: [tests, safari]
