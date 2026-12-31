@@ -818,7 +818,7 @@
     { name: T('Simulation'), mix: { sci: 0.7, ia: 0.3 }, k: 2.4, desc: T('Vérifier chaque hypothèse par le calcul.') },
     { name: T('Synthèse'), mix: { web: 0.25, sto: 0.25, ia: 0.25, sci: 0.25 }, k: 3.8, desc: T('Réunir tous les résultats.') }
   ];
-  const HZ_T = 600, HZ_PAY = 0.35, HZ_CP = 0.2, RIVAL = { name: T('Ostral'), t: 1400, take: 0.035, lose: 0.045, camp: 180, wait: 420, gap: 0.6, rush: 1.35, odds: 0.25, exp: 100, rep: 0.05 }, FIN = { t: 120, sev: 0.4, each: 25, hurt: 3 };
+  const HZ_T = 600, HZ_PAY = 0.35, HZ_CP = 0.2, RIVAL = { name: T('Ostral'), t: 1250, take: 0.035, lose: 0.045, camp: 180, wait: 420, gap: 0.6, rush: 1.35, odds: 0.25, exp: 100, rep: 0.05 }, FIN = { t: 120, sev: 0.4, each: 25, hurt: 3 };
   const newHz = V => ({ T: HZ_T, ph: 0, on: false, w: {}, share: 0.5, V, riv: 0, won: 0, back: 0, take: 0, slow: 0, slowIn: 0, fin: null, finIn: 0, ok: false });
   const hzLive = s => s.ch === 5 && !!s.hz && !s.done;
   // travail total demandé à un métier par une phase, en unités
