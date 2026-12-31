@@ -364,4 +364,16 @@ button.row { display: flex; align-items: center; gap: 12px; width: 100%; backgro
 .odds.nl { background: var(--cell); } .dopts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin: 12px 0 4px; } .dopts .dopt { margin: 0; display: flex; flex-direction: column; } .dopts .dopt .b { margin-top: auto; } .dopt > ul, .dopt > .duo, .dopt > p { margin-bottom: 12px; }
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .duo b { font-size: 17px; }
 .dres { padding: 14px 16px; border-radius: 18px; background: var(--surface2); border-left: 6px solid var(--line); } .dres.ok { border-color: var(--good); } .dres.ko { border-color: var(--crit); }
-.g .ic { vertical-align: -2px; margin-left: 4px; color: var(--crit); } .li.gfo { display: flex; align-items: center; gap: 12px; } .li.gfo .gr { min-width: 0; } .li.gfo .r.sp { display: flex; justify-content: space-between; width: 100%; } .dem { scroll-margin-top: 8px; }
+.g > .r .ic { vertical-align: -2px; margin-left: 4px; color: var(--crit); } .li.gfo { display: flex; align-items: center; gap: 12px; } .li.gfo .gr { min-width: 0; } .li.gfo .r.sp { display: flex; justify-content: space-between; width: 100%; } .dem { scroll-margin-top: 8px; }
+/* Vue d'ensemble de l'en-tête, à partir de deux campus : capacités par métier, puis énergie et froid */
+.gs.g2 { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: center; } .ge { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-width: 0; }
+.gc { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 9px; } .gc .trow { grid-template-columns: 15px minmax(0, 1fr); gap: 5px; margin: 0; } .gc .trow .sm { display: none; } .gc .fi { width: 15px; height: 15px; border-radius: 5px; } .gc .fi svg { width: 10px; height: 10px; }
+@media (min-width: 860px) {
+  .gs.g2 { gap: 28px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } .ge { grid-template-columns: none; gap: 5px; } .ge .g { min-height: 0; }
+  .gc { grid-template-columns: none; gap: 3px; min-height: 0; } .gc .trow { grid-template-columns: 16px 62px minmax(0, 1fr) 78px; gap: 8px; line-height: 1.2; } .gc .trow .sm { display: block; font-size: 12px; } .gc .fi { width: 16px; height: 16px; } .gc .trk { height: 7px; }
+}
+@media (min-width: 860px) { .duoc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; } .duoc > h2 { grid-column: 1 / -1; } .duoc > h2 + button, .duoc > h2 + button + button { border-top: 0 !important; } }
+@media (min-width: 860px) and (max-height: 1000px) {
+  .top:has(.g2) { padding-block: 5px; } .gc { gap: 1px; } .gc .trow { line-height: 1.15; } .ge { gap: 3px; } .top:has(.g2) .ge .trk { margin-top: 2px; } .app:has(.g2) .tabs { padding-top: 6px; } .app:has(.g2) .view:has(> .stage) > .stage { min-height: 112px; }
+}
+@media (min-width: 860px) and (max-height: 860px) { .app:has(.g2) .tabs { padding-top: 5px; } .app:has(.g2) .tabs button { min-height: 40px; } .app:has(.g2) .view { padding-top: 7px; } .app:has(.g2) .view:has(> .stage) > .stage { min-height: 74px; } }
