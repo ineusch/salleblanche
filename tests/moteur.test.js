@@ -76,3 +76,11 @@ console.log('suit les conseils:',(t/3600).toFixed(1)+'h',!!s.done,JSON.stringify
 // tous les créneaux sur un seul campus : aucun contrat ne se perd au rechargement
 { const A = require('assert'), s = E.newState(); s.ch = 2; s.site = 'paris'; const all = 5 + E.RES.concat(E.WORKS).reduce((a, r) => a + (r.fx.cslots || 0), 0); A(all >= 11);
   s.con = Array.from({ length: all }, (_, i) => ({ id: i + 1, client: 'X', f: 'web', need: { web: 1 }, pay: 1, base: 1, lvl: 'std', dur: 300, t: 10, down: 0, max: 30, pen: 1, rep: 1, loss: 1 })); A.strictEqual(E.load(E.serialize(s)).con.length, all); console.log('OK contrats'); }
+// automatisation : jamais de petit équipement quand on a mieux, et l'autoscaling développe les modèles installés
+{ const A = require('assert');
+  const mk = (L, cash, owned, m) => { const s = E.newState(); s.ch = 2; s.site = 'paris'; while (E.repLevel(s) < L) s.rep += 5; s.earned = 1e10; s.cash = cash; ['abinf', 'absrv', 'rack2'].forEach(u => { s.ups[u] = true; }); s.owned = Object.assign({}, owned); s.auto.srv = s.auto.inf = true; s.auto.margin = m; s.evIn = 1e9; s.tuto = -1; s.guide = false; return s; };
+  const run = (s, n) => { for (let i = 0; i < n; i++) E.tick(s, 1); return s; }, small = (s, a) => ['pw1', 'pw2', 'pw3', 'pw4', 'pw5', 'cl1', 'cl2', 'cl3', 'cl4', 'cl5'].every(k => (s.owned[k] || 0) <= (a[k] || 0));
+  const o = { web5: 40, pw6: 1, cl6: 1 }, s = run(mk(20, 2e9, o, 0.8), 60), d = E.derive(s); A(s.owned.pw6 > 1 && s.owned.cl6 > 1 && small(s, o)); A(Math.min(d.mp, d.mc) >= 0.8 - 1e-9);
+  const p = mk(20, 1e6, o, 0.8), q = JSON.stringify(p.owned); p.owned.pw6 = p.owned.cl6 = 1; run(p, 5); A(small(p, o), 'attend au lieu de prendre du petit'); A.strictEqual(p._why, 'wait');
+  const f = run(mk(20, 1e9, { web4: 6, pw6: 3, cl6: 3, pw1: 27, cl1: 27 }, 0.5), 30); A(f.owned.web4 > 6, 'autoscaling'); A(!f.owned.web1 && !f.owned.web5);
+  console.log('OK automatisation'); }

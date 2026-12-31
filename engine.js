@@ -88,7 +88,7 @@
     { id: 'sales', ch: 2, rep: 4, name: T('Force de vente'), eff: T('Deux fois plus de demandes clients, et des contrats à la taille de votre capacité libre'), cost: 100000, fx: { sales: 1 } },
     { id: 'ppa', ch: 2, rep: 6, name: T('Contrat énergie verte'), eff: T('Facture \u221225 %, réseau 70 % moins carboné'), cost: 150000, fx: { bill: 0.75, green: 0.3 } },
     { id: 'bulk', ch: 2, rep: 7, name: T('Achats groupés'), eff: T('Équipements \u221212 %'), cost: 220000, fx: { build: 0.88 } },
-    { id: 'absrv', ch: 2, rep: 7, name: T('Autoscaling'), eff: T('Achète et remplace les serveurs courants. La dernière génération reste à la main'), cost: 250000, fx: { abSrv: 1 } },
+    { id: 'absrv', ch: 2, rep: 7, name: T('Autoscaling'), eff: T('Rachète et remplace seul vos modèles les plus récents. Les nouveaux restent à votre choix'), cost: 250000, fx: { abSrv: 1 } },
     { id: 'eco', ch: 2, rep: 9, alt: 'solid', doc: T('Culture technique'), name: T('Sobriété'), eff: T('Consommation des serveurs \u221218 %'), cost: 700000, fx: { kw: 0.82 } },
     { id: 'solid', ch: 2, rep: 9, alt: 'eco', doc: T('Culture technique'), name: T('Résilience'), eff: T('Pannes 40 % moins graves'), cost: 700000, fx: { sev: 0.6 } },
     { id: 'rack3', ch: 2, rep: 9, name: T('Nouvelle aile'), eff: T('+30 baies'), cost: 900000, fx: { slots: 30 } },
@@ -101,7 +101,7 @@
     { id: 'rack4', ch: 2, rep: 15, name: T('Bâtiment B'), eff: T('+40 baies'), cost: 25000000, fx: { slots: 40 } },
     { id: 'opt', ch: 2, rep: 16, name: T('Interconnexion optique'), eff: T('Capacité de tous les serveurs +40 %'), cost: 50000000, fx: { cap: 1.4 } },
     { id: 'relay', ch: 3, rep: 14, name: T('Interconnexion des campus'), eff: T('Un contrat à court de capacité est secouru par la capacité libre des autres campus. Débloque le niveau Continuité et les exercices de bascule'), cost: 20000000, fx: { relay: 1 } },
-    { id: 'abgen', ch: 3, rep: 14, name: T('Autoscaling complet'), eff: T('L\u2019autoscaling achète aussi la dernière génération, sur tous les campus'), cost: 60000000, fx: { abGen: 1 } },
+    { id: 'abgen', ch: 3, rep: 14, name: T('Autoscaling complet'), eff: T('L\u2019autoscaling installe aussi les nouveaux modèles de lui-même, sur tous les campus'), cost: 60000000, fx: { abGen: 1 } },
     { id: 'isl3', ch: 3, rep: 15, name: T('Énergie mutualisée'), eff: T('+20 emplacements d\u2019énergie et de froid par campus'), cost: 90000000, fx: { islots: 20 } },
     { id: 'deep', ch: 3, rep: 16, alt: 'wide', doc: T('Stratégie de réseau'), name: T('Campus spécialisés'), eff: T('Le bonus de vocation passe de 35 à 70 %'), cost: 200000000, fx: { voc: 0.35 } },
     { id: 'wide', ch: 3, rep: 16, alt: 'deep', doc: T('Stratégie de réseau'), name: T('Présence mondiale'), eff: T('Clients placés sur leur site préféré : +50 % au lieu de +25 %'), cost: 200000000, fx: { pref: 0.25 } },
@@ -572,34 +572,48 @@
   }
 
   /* ---------- Automatisation : la routine seulement ---------- */
-  function topGen(s, f, L) { let g = 0; for (const b of SERVERS) if (b.f === f && unlocked(s, b, L)) g = b.gen; return g; }
-  function infraAct(s, g, d) {
-    let best = null, bs = Infinity;
-    for (const b of INFRA) {
-      if (b.g !== g || !unlocked(s, b, d.L) || (s.auto.green && b.id === 'pw4')) continue;
-      const k = b.kw * (b.id === 'pw2' ? SITES[s.site].solar : 1);
-      if (room(s, b, d) > 0) { const c = cost(s, b, 1, d.m); if (c <= s.cash && c / k < bs) { bs = c / k; best = () => buy(s, b.id, 1); } }
-      else { const w = swapInfo(s, b.id, d); if (w && w.cost <= s.cash) { const q = w.cost / (k - w.from.kw * (w.from.id === 'pw2' ? SITES[s.site].solar : 1)); if (q > 0 && q < bs) { bs = q; best = () => swap(s, b.id); } } }
-    }
-    return best;
+  // Le meilleur équipement d'énergie ou de froid à ajouter. Les petits modèles sont les moins chers au kW mais gaspillent les emplacements :
+  // jamais plus petit que votre plus gros modèle installé, ni si petit qu'il en faudrait plus de six pour combler le manque.
+  // Pas assez d'argent : on attend (wait), sauf si la salle manque déjà de courant ou de froid.
+  function infraBest(s, g, d, need) {
+    const kwOf = b => b.kw * (g === 'cool' ? d.m.cool : b.id === 'pw2' ? SITES[s.site].solar : 1), raw = g === 'power' ? d.rawSupply : d.rawCool;
+    const av = INFRA.filter(b => b.g === g && unlocked(s, b, d.L) && !(s.auto.green && b.id === 'pw4')), top = Math.max(0, ...av.map(kwOf)), gap = Math.max(0, d.kw * (need || 1 + s.auto.margin) - raw);
+    const have = Math.max(0, ...INFRA.filter(b => b.g === g && s.owned[b.id] > 0).map(kwOf)), min = Math.min(top, Math.max(have, gap / 6)) * 0.999;
+    const l = []; for (const b of av) { if (room(s, b, d) > 0) l.push({ b, kind: 'buy', cost: cost(s, b, 1, d.m), k: kwOf(b), n: kwOf(b) }); else { const w = swapInfo(s, b.id, d), n = w ? kwOf(b) - kwOf(w.from) : 0; if (n > 0) l.push({ b, kind: 'swap', cost: w.cost, k: kwOf(b), n, from: w.from }); } }
+    if (!l.length) return null;
+    const cheap = q => q.reduce((a, x) => !a || x.cost / x.n < a.cost / a.n ? x : a, null), ok = l.filter(x => x.k >= min), now = cheap(ok.filter(x => x.cost <= s.cash)); if (now) return now;
+    const aim = cheap(ok), down = l.filter(x => x.cost <= s.cash).sort((a, b) => b.n - a.n)[0];
+    if (down && (d.kw > raw || !aim)) return down;
+    return aim ? Object.assign({ wait: true }, aim) : null;
   }
+  // l'autoscaling développe les modèles que vous avez choisis ; la recherche « complet » lui laisse aussi introduire les nouveaux
+  const bestGen = (s, f) => Math.max(0, ...SERVERS.filter(b => b.f === f && s.owned[b.id] > 0).map(b => b.gen));
+  const autoOk = (s, d, o) => { const g = bestGen(s, o.b.f); return d.m.abGen ? o.b.gen >= g : g > 0 && o.b.gen === g; };
   // Un achat qui compte : le conseil et l'autoscaling appliquent la même règle.
   // Un remplacement pèse peu sur une grande salle, mais la somme compte : seuil rapporté à une baie, s'il est vite remboursé
   const matters = (o, d) => o.gain > d.revenue * 0.002 || (o.kind === 'swap' && o.gain > d.revenue * 0.04 / d.m.slots && o.all / o.gain < 1800);
   function autoStep(s, d) {
     s._why = null;
     const need = 1 + s.auto.margin;
-    if (d.m.abInf && s.auto.inf && d.kw > 0) {
-      const g = d.rawSupply < d.kw * need ? 'power' : d.rawCool < d.kw * need ? 'cool' : null;
-      if (g) { const a = infraAct(s, g, d); if (a) { a(); s._why = 'infra'; return; } }
+    const inf = d.m.abInf && s.auto.inf;
+    if (inf && d.kw > 0) {
+      // jusqu'à dix équipements par seconde : le manque se comble d'un coup au lieu de bloquer la suite
+      for (let n = 0; n < 10; n++) {
+        const lack = ['power', 'cool'].filter(g => (g === 'power' ? d.rawSupply : d.rawCool) < d.kw * need), a = lack.map(g => infraBest(s, g, d)).find(x => x); if (!a) break;
+        if (a.wait) { s._why = 'wait'; return; }
+        if (!(a.kind === 'buy' ? buy(s, a.b.id, 1) : swap(s, a.b.id))) break;
+        s._why = 'infra'; d = base(s);
+      }
+      if (s._why) return;
     }
     if (d.m.abSrv && s.auto.srv && !s.inc) {
       if (d.eff < 0.999) { s._why = 'eff'; return; }
-      const good = worthRack(options(s, d), s, d).filter(o => matters(o, d));
-      const list = good.filter(o => d.m.abGen || o.b.gen < topGen(s, o.b.f, d.L));
-      if (!list.length) { s._why = good.length ? 'gen' : 'done'; return; }
+      const all = options(s, d), use = l => worthRack(l, s, d).filter(o => matters(o, d)), list = use(all.filter(o => autoOk(s, d, o)));
+      if (!list.length) { s._why = use(all).length ? 'gen' : 'done'; return; }
       const o = list.find(x => x.all * 1.5 <= s.cash); if (!o) { s._why = 'cash'; return; }
-      if ((d.kw + o.kw) * need > Math.min(d.rawSupply, d.rawCool) && !(d.m.abInf && s.auto.inf)) { s._why = 'margin'; return; }
+      // il manquerait de l'énergie ou du froid pour ce serveur : il faut pouvoir payer les deux
+      let left = s.cash - o.cost; const kw = (d.kw + o.kw) * need;
+      for (const g of ['power', 'cool']) if (kw > (g === 'power' ? d.rawSupply : d.rawCool)) { const x = inf ? infraBest(s, g, d) : null; if (!x) { s._why = 'margin'; return; } left -= x.cost; if (x.wait || left < 0) { s._why = 'wait'; return; } }
       if (o.kind === 'buy') buy(s, o.b.id, 1); else swap(s, o.b.id);
     }
   }
@@ -918,10 +932,8 @@
   function advice(s, d) {
     const inc = s.inc; d = d || derive(s);
     const infraTip = g => {
-      const av = INFRA.filter(b => b.g === g && unlocked(s, b, d.L));
-      let b = null, bs = Infinity, sw = false;
-      for (const x of av) { const r = room(s, x, d) > 0, w = r ? null : swapInfo(s, x.id, d), c = r ? cost(s, x, 1, d.m) : w ? w.cost : Infinity, q = c / x.kw; if (c < Infinity && (c <= s.cash ? q : q * 50) < bs) { bs = c <= s.cash ? q : q * 50; b = x; sw = !r; } }
-      return b ? { act: sw ? 'swap' : 'buy', id: b.id, label: (sw ? T('Remplacer par ') : T('Acheter ')) + b.name, cost: sw ? swapInfo(s, b.id, d).cost : cost(s, b, 1, d.m) } : { act: 'tab', id: 'rech', label: T('Agrandir les locaux techniques') };
+      const x = infraBest(s, g, d);
+      return x ? { act: x.kind, id: x.b.id, label: (x.kind === 'swap' ? T('Remplacer par ') : T('Acheter ')) + x.b.name, cost: x.cost } : { act: 'tab', id: 'rech', label: T('Agrandir les locaux techniques') };
     };
     if (!d.nsrv) return { k: 'start', lvl: 'info', title: T('Aucun serveur'), text: T('Lancez des jobs, puis achetez votre premier serveur.'), tip: { act: 'buy', id: 'web1', label: T('Acheter Serveur 1U'), cost: cost(s, byId.web1, 1, d.m) } };
     if (!inc && d.eff < 0.999) {
@@ -1070,6 +1082,6 @@
   // Héritage d'une partie 2.x : 1 bronze, 2 argent (5 Tiers), 3 or (Projet Horizon réalisé)
   function legacyOf(old) { if (!old || old.v !== 2 || !(old.earnedAll > 1000 || old.tier > 0)) return 0; return old.end ? 3 : old.tier >= 5 ? 2 : 1; }
 
-  root.Engine3 = { BANK_MAX, FAST, rush, FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swapPlan, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, topGen, infraAct, current, gateReady, move, finish, click, clickValue, tick, drain, away, advice, serialize, load, legacyOf };
+  root.Engine3 = { infraBest, BANK_MAX, FAST, rush, FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swapPlan, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, current, gateReady, move, finish, click, clickValue, tick, drain, away, advice, serialize, load, legacyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine3;
 })(typeof window !== 'undefined' ? window : globalThis);
