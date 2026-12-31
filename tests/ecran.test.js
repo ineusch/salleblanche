@@ -1,7 +1,8 @@
 /* Ouvre le jeu dans un vrai navigateur : chaque écran et chaque fenêtre, à plusieurs moments d'une partie, en français et en anglais,
    sur téléphone et sur iPad. Échoue sur toute erreur, tout texte cassé ou tout débordement horizontal.
+   « node tests/ecran.test.js safari » fait la même chose avec WebKit, le moteur de Safari.
    En local : npm i --no-save playwright-core@1.61.0, puis CHROME=/chemin/vers/chrome node tests/ecran.test.js */
-const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright-core');
+const http = require('http'), fs = require('fs'), path = require('path'), { chromium, webkit } = require('playwright-core'), SAFARI = process.argv.includes('safari');
 const ROOT = path.join(__dirname, '..'), KEY = 'salle-blanche-3-beta', SAVES = Object.assign({ 'nouvelle partie': null }, JSON.parse(fs.readFileSync(path.join(__dirname, 'parties.json'), 'utf8')));
 const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((q, r) => {
@@ -33,12 +34,12 @@ const close = async p => { for (let i = 0; i < 3 && await p.locator('.sheet').co
 
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); const url = 'http://127.0.0.1:' + server.address().port + '/';
-  const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' });
+  const b = SAFARI ? await webkit.launch() : await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' });
   try {
     const jobs = []; let seed = 7;
     for (const lang of ['fr', 'en']) for (const [dev, width, height] of [['téléphone', 390, 844], ['iPad', 1210, 745]]) for (const name in SAVES) jobs.push({ lang, dev, width, height, name, seed: seed++ });
     const run = async j => {
-      const c = await b.newContext({ viewport: { width: j.width, height: j.height }, locale: j.lang === 'fr' ? 'fr-FR' : 'en-US', serviceWorkers: 'block' }), p = await c.newPage(), at = `${j.lang}, ${j.dev}, ${j.name}`, en = j.lang === 'en'; let where = at;
+      const c = await b.newContext({ viewport: { width: j.width, height: j.height }, locale: j.lang === 'fr' ? 'fr-FR' : 'en-US', serviceWorkers: 'block', hasTouch: SAFARI, deviceScaleFactor: SAFARI ? 2 : 1 }), p = await c.newPage(), at = `${j.lang}, ${j.dev}, ${j.name}`, en = j.lang === 'en'; let where = at;
       p.setDefaultTimeout(8000); p.on('pageerror', e => bad.push(where + ' : ' + e.message)); p.on('console', m => { if (m.type() === 'error') bad.push(where + ' : ' + m.text()); });
       try {
         const s = SAVES[j.name]; if (s) await p.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, [KEY, JSON.stringify(s)]);
@@ -65,5 +66,5 @@ const close = async p => { for (let i = 0; i < 3 && await p.locator('.sheet').co
     for (const [lang, h1] of [['fr-FR', ['Confidentialité', 'Mentions légales']], ['en-US', ['Privacy', 'Legal notice']]]) { const c = await b.newContext({ locale: lang, serviceWorkers: 'block' }), p = await c.newPage(), l = ['confidentialite', 'mentions-legales']; for (const i of [0, 1]) { await p.goto(url + l[i] + '/'); const t = await p.locator('h1:visible').allInnerTexts(); if (t.join() !== h1[i]) bad.push(`${lang}, ${l[i]} : « ${t} »`); } await c.close(); }
   } finally { await b.close(); server.close(); }
   const u = [...new Set(bad)]; if (u.length) { console.error(u.slice(0, 40).join('\n') + (u.length > 40 ? `\n… et ${u.length - 40} autres` : '')); process.exit(1); }
-  console.log('OK écrans', screens);
+  console.log(SAFARI ? 'OK écrans, moteur de Safari' : 'OK écrans', screens);
 })();

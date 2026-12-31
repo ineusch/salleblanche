@@ -28,9 +28,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: echo "mode=$(gh api "repos/${{ github.repository }}/pages" --jq .build_type 2>/dev/null || echo inconnu)" >> "$GITHUB_OUTPUT"
+  # les mêmes écrans dans WebKit, le moteur de Safari : iPhone et iPad n'en utilisent pas d'autre
+  safari:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: npm i --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.61.0
+      - run: npx playwright-core install --with-deps webkit
+        timeout-minutes: 8
+      - run: node tests/ecran.test.js safari
+        timeout-minutes: 15
   # le jeu n'est mis en ligne que si tous les tests passent ; sinon la version précédente reste en place
   publier:
-    needs: tests
+    needs: [tests, safari]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.tests.outputs.mode == 'workflow'
     runs-on: ubuntu-latest
     permissions:
