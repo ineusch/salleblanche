@@ -61,6 +61,12 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/s CODE_SIGNING_ALLOWED=NO build | tail -3
           ./simulateur.sh "$PWD/build/s/Build/Products/Debug-iphonesimulator/App.app" "iPad Pro 11-inch (M5)" "$PWD/captures/ipad-horizontal" "chapitre 5" fr light tout
         timeout-minutes: 25
+      # « [captures] » dans le message du commit : aperçu réduit des écrans dans le journal
+      - name: Aperçu
+        if: ${{ !cancelled() && contains(github.event.head_commit.message, '[captures]') }}
+        run: |
+          for f in captures/*/*.png; do case $f in *iphone*) L=402;; *vertical*) L=620;; *) L=900;; esac
+          sips -s format jpeg -s formatOptions 60 --resampleWidth $L "$f" --out /tmp/a.jpg > /dev/null 2>&1 && echo "IMAGE $f $(base64 -i /tmp/a.jpg | tr -d '\n')"; done
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}
         with:
