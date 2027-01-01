@@ -2,44 +2,45 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; connect-src 'self'; font-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; manifest-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<script src="/beta/go.js"></script>
-<base href="/">
-<link rel="canonical" href="/">
-<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Uptimopolis</title>
+<title>Uptimopolis a déménagé</title>
+<link rel="canonical" href="https://uptimopolis.com/">
 <meta name="theme-color" content="#0f2b3d">
-<meta name="description" content="Uptimopolis, un jeu de gestion de data center.">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Uptimopolis">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="manifest" href="/beta/manifest.webmanifest">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="boot.js?v=0.27.1"></script>
-<link rel="stylesheet" href="style.css?v=0.27.1">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<script src="/boot.js?v=0.28.0"></script>
+<link rel="stylesheet" href="/pages.css?v=0.28.0">
+<style>
+.box { border: 2px solid var(--line); border-radius: 15px; background: var(--surface); padding: 14px 16px; margin: 18px 0; } .box p { margin: 0 0 4px; }
+.btn { display: block; box-sizing: border-box; width: 100%; min-height: 50px; margin: 10px 0 0; padding: 12px 16px; border: 2px solid var(--ink); border-radius: 15px; background: none; color: var(--ink); font: inherit; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; }
+.btn.k { background: var(--ink); color: var(--bg); } ol { padding-left: 22px; margin: 0 0 12px; } textarea { box-sizing: border-box; width: 100%; margin-top: 10px; font-size: 16px; } [hidden] { display: none !important; }
+</style>
 </head>
-<body>
-<div class="app" id="app">
-  <header class="top" id="top"></header>
-  <main class="home" id="home" aria-label="Vue d’ensemble"></main>
-  <main class="view" id="view"></main>
-  <div id="alert"></div>
-  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
-</div>
-<div class="toast" id="toast" role="status" hidden></div>
-<div class="vh" id="say" role="status"></div>
-<div id="modal"></div>
-<script src="icons.js?v=0.27.1"></script>
-<script src="sound.js?v=0.27.1"></script>
-<script src="lang.js?v=0.27.1"></script>
-<script src="en.js?v=0.27.1"></script>
-<script src="engine.js?v=0.27.1"></script>
-<script src="scene.js?v=0.27.1"></script>
-<script src="save.js?v=0.27.1"></script>
-<script src="ui.js?v=0.27.1"></script>
+<body><header><a href="https://uptimopolis.com/" aria-label="Uptimopolis"><img class="lc" src="/icons/logo-ligne-clair.svg" alt="" width="206" height="24"><img class="ls" src="/icons/logo-ligne-sombre.svg" alt="" width="206" height="24"></a></header>
+<main class="fr">
+<h1>Le jeu a déménagé</h1>
+<p>Uptimopolis est maintenant sur <b>uptimopolis.com</b>. Emportez votre partie en la copiant.</p>
+<div class="box" data-box hidden><p><b>Votre partie</b></p><p class="mut" data-info></p><button class="btn k" type="button" data-copy>Copier ma partie</button><textarea rows="4" readonly hidden aria-label="Votre partie"></textarea></div>
+<div data-steps hidden><ol><li>Touchez « Copier ma partie ».</li><li>Ouvrez uptimopolis.com.</li><li>Touchez « Reprendre une partie copiée » sur l’écran de bienvenue.</li></ol><p class="mut">Vous voulez une icône sur l’écran d’accueil ? Ajoutez d’abord la nouvelle, puis reprenez votre partie depuis cette icône : elle a sa propre sauvegarde.</p></div>
+<a class="btn" href="https://uptimopolis.com/">Ouvrir uptimopolis.com</a>
+<p class="mut" style="margin-top:20px">Votre partie reste aussi enregistrée ici : rien n’est effacé.</p>
+</main>
+<main class="en" lang="en">
+<h1>The game has moved</h1>
+<p>Uptimopolis now lives at <b>uptimopolis.com</b>. Copy your game to bring it along.</p>
+<div class="box" data-box hidden><p><b>Your game</b></p><p class="mut" data-info></p><button class="btn k" type="button" data-copy>Copy my game</button><textarea rows="4" readonly hidden aria-label="Your game"></textarea></div>
+<div data-steps hidden><ol><li>Tap “Copy my game”.</li><li>Open uptimopolis.com.</li><li>Tap “Resume a copied game” on the welcome screen.</li></ol><p class="mut">Want an icon on your Home Screen? Add the new one first, then resume your game from that icon: it keeps its own save.</p></div>
+<a class="btn" href="https://uptimopolis.com/">Open uptimopolis.com</a>
+<p class="mut" style="margin-top:20px">Your game also stays saved here: nothing is deleted.</p>
+</main>
+<script src="/lang.js?v=0.28.0"></script>
+<script src="/engine.js?v=0.28.0"></script>
+<script src="/save.js?v=0.28.0"></script>
+<script src="/depart.js?v=0.28.0"></script>
 </body>
 </html>

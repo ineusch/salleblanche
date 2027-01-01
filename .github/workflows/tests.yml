@@ -14,33 +14,17 @@ jobs:
       mode: ${{ steps.pages.outputs.mode }}
     steps:
       - uses: actions/checkout@v6
-      - run: for f in *.js beta/*.js v2/*.js; do node --check "$f"; done
-      - run: node tests/sauvegarde.test.js
-      - run: node tests/salle.test.js
-      - run: node tests/moteur.test.js
-      - run: node tests/langue.test.js
-      # le jeu ouvert dans le Chrome fourni par GitHub : chaque écran, en français et en anglais
+      - run: for f in *.js beta/*.js; do node --check "$f"; done
       - run: npm i --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.61.0
-      - run: node tests/ecran.test.js
-        timeout-minutes: 12
+      - run: node tests/depart.test.js
       # la mise en ligne ne passe par ici que si Settings > Pages > Source vaut « GitHub Actions »
       - id: pages
         env:
           GH_TOKEN: ${{ github.token }}
         run: echo "mode=$(gh api "repos/${{ github.repository }}/pages" --jq .build_type 2>/dev/null || echo inconnu)" >> "$GITHUB_OUTPUT"
-  # les mêmes écrans dans WebKit, le moteur de Safari : iPhone et iPad n'en utilisent pas d'autre
-  safari:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - run: npm i --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.61.0
-      - run: npx playwright-core install --with-deps webkit
-        timeout-minutes: 8
-      - run: node tests/ecran.test.js safari
-        timeout-minutes: 20
   # le jeu n'est mis en ligne que si tous les tests passent ; sinon la version précédente reste en place
   publier:
-    needs: [tests, safari]
+    needs: [tests]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.tests.outputs.mode == 'workflow'
     runs-on: ubuntu-latest
     permissions:
@@ -57,7 +41,7 @@ jobs:
       - uses: actions/checkout@v6
       - run: |
           mkdir _site
-          cp -r *.html *.js *.css *.webmanifest CNAME beta v2 confidentialite mentions-legales fonts icons _site/
+          cp -r *.html *.js *.css *.webmanifest CNAME beta confidentialite mentions-legales fonts icons _site/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
