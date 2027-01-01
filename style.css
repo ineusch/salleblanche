@@ -499,3 +499,7 @@ button.row { display: flex; align-items: center; gap: 12px; width: 100%; backgro
 @media (min-width: 740px) and (max-height: 860px) { .lgh { margin: -14px -18px 10px; padding: 12px; } .lgh img { width: 232px; } .lgs img { width: 180px; } .lge { width: 150px; } .lgl { height: 18px; margin-bottom: 1px; } }
 @media (min-width: 740px) and (max-height: 790px) { .lga { display: none; } .lgh img { width: 200px; } .lgs img { width: 160px; } }
 @media (prefers-reduced-motion: reduce) { .lgh img { animation: none; } }
+/* 0.27.1 : un seul bloc, le symbole du logo dans la pastille d'argent ; sur grand écran le nom est juste au-dessus */
+.purse .mk { width: 31px; height: 37px; flex: none; margin: 0 1px 0 3px; } .logo { display: none; }
+@media (max-width: 739px) { .purse .mk { width: 29px; height: 34.5px; } }
+@media (min-width: 740px) { .logo { display: flex; } .purse .mk { display: none; } .wm .purse { padding: 5px 14px; } }

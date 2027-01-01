@@ -178,12 +178,12 @@
   const FINAL = { rep: 14 }, FINAL3 = { rep: 28 }, FINAL4 = { rep: 43 };
   const MAX_CAMP = 3, CAMP_REP = 18, CAMP_COST = 2e9, VOC = 0.35, PREF = 0.25, DRILL_T = 25, DRILL_WAIT = 300, DRILL_REP = 2, TEST_SEV = 0.4;
   // chapitre 4 : une journée dure 8 minutes ; pointe du soir de 18 h à 21 h, heure du campus
-  const HOUR = 20, EP = 40, PEAK = [18, 21], BAT = { cost: 2e9, rate: 2500000, store: 300000000 }, SHED_REP = 3, POSTS = 2, CANDS = 3, CAND_T = 240, MAX_LVL = 5;
+  const HOUR = 20, EP = 40, PEAK = [18, 21], BAT = { cost: 2e9, rate: 2500000, store: 300000000 }, SHED_REP = 3, POSTS = 2, CANDS = 3, CAND_T = 240, CAND_MAX = 40e9, CAND_QUICK = 45, MAX_LVL = 5;
   const CURVE = [[0, 0.5], [5, 0.35], [8, 1.2], [12, 0.8], [15, 0.8], [18, 1.7], [19.5, 2.3], [21, 1.6], [24, 0.5]];
   const ROLES = {
     tech: { name: T('Responsable technique'), short: T('Technique'), auto: T('Répare seul, à moitié prix, les pannes qui touchent vos clients'), fx: T('pannes moins graves de'), k: 2 },
     sales: { name: T('Responsable commercial'), short: T('Commercial'), auto: T('Signe seul les contrats que ce campus peut tenir'), fx: T('nouveaux contrats payés'), k: 1 },
-    energy: { name: T('Responsable énergie'), short: T('Énergie'), auto: T('Charge, vide et agrandit seul les batteries'), fx: T('facture d\u2019électricité réduite de'), k: 2 },
+    energy: { name: T('Responsable énergie'), short: T('Énergie'), auto: T('Charge, vide et agrandit seul les batteries'), fx: T('facture réduite et effacements mieux payés de'), k: 2 },
     arch: { name: T('Architecte'), short: T('Architecte'), auto: T('Optimise la capacité des serveurs du campus'), fx: T('capacité'), k: 1 }
   };
   /* Difficulté : écart entre pannes, gravité, prix des réparations, vitesse d'Ostral et délai des clients qu'il convoite. Normal = 1 partout. */
@@ -247,7 +247,7 @@
     m.slots = Math.round(m.slots * st.slots); m.cool *= st.cool; m.con *= st.con; m.bill *= st.bill;
     m.grid = st.grid * m.green;
     if (s.camps) m.cslots += s.camps.length - 1 - (s.ups.con4b ? 1 : 0);   // le créneau de l'avant-vente devient celui du deuxième campus
-    if (s.ch > 3) { m.cap *= 1 + mgrFx(chief(s, 'arch'), m); m.sev *= 1 - Math.min(0.7, mgrFx(chief(s, 'tech'), m)); m.bill *= 1 - Math.min(0.7, mgrFx(chief(s, 'energy'), m)); m.sales2 = 1 + mgrFx(chief(s, 'sales'), m); }
+    if (s.ch > 3) { m.cap *= 1 + mgrFx(chief(s, 'arch'), m); m.sev *= 1 - Math.min(0.7, mgrFx(chief(s, 'tech'), m)); m.bill *= 1 - Math.min(0.7, mgrFx(chief(s, 'energy'), m)); m.sales2 = 1 + mgrFx(chief(s, 'sales'), m); m.shedPay = 1 + mgrFx(chief(s, 'energy'), m); }
     if (s.voc) m.fam[s.voc] *= 1 + VOC + m.voc;
     if (s.ng) { m.cap *= 1 + s.perk; m.sev *= 1 + 0.15 * s.ng; }   // Nouvelle partie + : bonus des médailles, pannes plus graves
     m.sev = Math.min(1.7, m.sev * diffOf(s).sev);
@@ -773,7 +773,7 @@
     else if (s.pk > 0) {
       if (s.pk > 40 && s.bat > 0) {
         const ok = s.pkd >= 0.8 * s.pk;
-        if (ok) { const c = Math.max(0, d.revenue) * 40 * d.m.shed; s.st.shed++; s.streak++; s.st.streak = Math.max(s.st.streak, s.streak); s.rep += SHED_REP * REP_X * d.m.shed; gain(s, c); push(s, { t: 'shed', ok, site: s.site, cash: c, rep: SHED_REP * REP_X * d.m.shed }); }
+        if (ok) { const c = Math.max(0, d.revenue) * 40 * d.m.shed * (d.m.shedPay || 1); s.st.shed++; s.streak++; s.st.streak = Math.max(s.st.streak, s.streak); s.rep += SHED_REP * REP_X * d.m.shed; gain(s, c); push(s, { t: 'shed', ok, site: s.site, cash: c, rep: SHED_REP * REP_X * d.m.shed }); }
         else { s.streak = 0; push(s, { t: 'shed', ok, site: s.site }); }
       }
       s.pk = 0; s.pkd = 0;
@@ -784,9 +784,14 @@
   const posts = s => POSTS + mults(s).posts, teamMax = s => s.ups.post4 ? 14 : 12;   // toujours de quoi garder quelqu'un en réserve
   function newCand(s, role) {
     const r = Math.random(), star = r < 0.5 ? 1 : r < 0.85 ? 2 : 3, used = s.team.concat(s.cands).map(t => t.name), free = PEOPLE.filter(n => !used.includes(n));
-    return { id: ++s.seq, name: pick(free.length ? free : PEOPLE), role: role || pick(Object.keys(ROLES)), star, lvl: 0, xp: 0, at: null, cost: Math.round(Math.max(1e9, netOf(s, null) * 25) * star) };
+    return { id: ++s.seq, name: pick(free.length ? free : PEOPLE), role: role || pick(Object.keys(ROLES)), star, lvl: 0, xp: 0, at: null, cost: Math.round(Math.min(CAND_MAX, Math.max(1e9, netOf(s, null) * 25)) * star) };
   }
-  function freshCands(s) { s.cands = []; const have = s.team.map(t => t.role), miss = Object.keys(ROLES).filter(r => !have.includes(r)); for (let i = 0; i < CANDS; i++) s.cands.push(newCand(s, i === 0 && miss.length ? pick(miss) : null)); s.candIn = CAND_T; }
+  // métiers attendus sur les postes libres ; d'abord ceux que l'équipe n'a nulle part
+  function wanted(s) {
+    const R4 = Object.keys(ROLES), n = posts(s), l = [...new Set((s.camps || []).flatMap((x, i) => { const t = s.team.filter(y => y.at === i).map(y => y.role); return t.length < n ? R4.filter(r => !t.includes(r)) : []; }))], miss = R4.filter(r => !s.team.some(t => t.role === r));
+    return l.some(r => miss.includes(r)) ? l.filter(r => miss.includes(r)) : l.length ? l : miss;
+  }
+  function freshCands(s) { s.cands = []; const w = wanted(s); for (let i = 0; i < CANDS; i++) s.cands.push(newCand(s, i === 0 && w.length ? pick(w) : null)); s.candIn = CAND_T; }
   function hire(s, id) {
     const i = s.cands.findIndex(c => c.id === id), c = s.cands[i]; if (s.ch < 4 || !c || s.cash < c.cost || s.team.length >= teamMax(s)) return false;
     s.cash -= c.cost; s.cands.splice(i, 1); s.team.push(c); if (!assign(s, c.id, s.cur)) s.camps.some((x, j) => assign(s, c.id, j)); return true;
@@ -810,6 +815,7 @@
   function train(s, id) { const t = s.team.find(x => x.id === id); if (!canTrain(t)) return false; const c = trainCost(s, t); if (s.cash < c) return false; s.cash -= c; t.star++; t.lvl = TRAIN_LVL; t.xp = 0; s.st.trained++; return true; }
   function stepTeam(s, dt, m) {
     for (const t of s.team) { if (t.at == null || t.lvl >= MAX_LVL) continue; t.xp += dt * m.learn; if (t.xp >= lvlNeed(t.lvl)) { t.xp -= lvlNeed(t.lvl); t.lvl++; push(s, { t: 'lvl', m: t }); } }
+    if (s.candIn > CAND_QUICK && s.team.length < teamMax(s) && s.team.filter(t => t.at != null).length < posts(s) * s.camps.length && !s.cands.some(c => landing(s, c) >= 0)) s.candIn = CAND_QUICK;   // poste libre et personne pour lui : la relève arrive vite
     s.candIn -= dt; if (s.candIn <= 0) freshCands(s);
   }
   // Une fois par seconde : ce que les responsables font à votre place
@@ -1277,7 +1283,7 @@
       s.camps = o.camps.slice(0, MAX_CAMP).filter(c => c && SITES[c.site] && c.site !== 'home' && !seen[c.site] && (seen[c.site] = 1)).map(c => ({ site: c.site, owned: own(c.owned), inc: incOf(c.inc), evIn: Math.max(0, N(c.evIn, 200)), con: cons(c.con), voc: FAMILIES[c.voc] ? c.voc : null, chon: Math.max(0, N(c.chon, 0)), drillIn: Math.max(0, N(c.drillIn, 0)), dr: Math.max(0, N(c.dr, 0)), bat: Math.min(20, Math.max(0, Math.floor(N(c.bat, 0)))), chg: Math.max(0, N(c.chg, 0)), bmode: ['in', 'out'].includes(c.bmode) ? c.bmode : 'idle', pk: Math.max(0, N(c.pk, 0)), pkd: Math.max(0, N(c.pkd, 0)) }));
       if (!s.camps.length) { s.camps = null; s.ch = 2; } else { s.cur = Math.min(s.camps.length - 1, Math.max(0, Math.floor(N(o.cur, 0)))); FK.forEach(k => { s[k] = s.camps[s.cur][k]; }); }
       const ppl = l => (Array.isArray(l) ? l : []).filter(t => t && ROLES[t.role] && num(t, ['id', 'star', 'lvl', 'xp'])).slice(0, 14).map(t => ({ id: t.id, name: txtOk(t.name), role: t.role, star: Math.min(3, Math.max(1, Math.floor(t.star))), lvl: Math.min(MAX_LVL, Math.max(0, Math.floor(t.lvl))), xp: Math.max(0, t.xp), at: null, cost: Math.max(0, N(t.cost, 1e9)), _at: t.at }));
-      if (s.ch > 3) { s.cands = ppl(o.cands).slice(0, CANDS); s.cands.forEach(t => { delete t._at; }); s.team = ppl(o.team); s.team.forEach(t => { if (Number.isInteger(t._at)) assign(s, t.id, t._at); delete t._at; }); }
+      if (s.ch > 3) { s.cands = ppl(o.cands).slice(0, CANDS); s.cands.forEach(t => { delete t._at; t.cost = Math.min(t.cost, CAND_MAX * t.star); }); s.team = ppl(o.team); s.team.forEach(t => { if (Number.isInteger(t._at)) assign(s, t.id, t._at); delete t._at; }); }
     }
     return s;
   }

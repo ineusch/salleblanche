@@ -1,10 +1,7 @@
 name: App
-# L'app iPhone et iPad, compilée et essayée sur un Mac de GitHub. Le site ne dépend pas de ce travail.
+# En sommeil depuis la 0.27 : le jeu vise le web seul. À lancer à la main si l'app iPhone et iPad est reprise un jour.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['app/**', '*.js', '*.css', 'index.html', 'fonts/**', 'icons/**', '.github/workflows/app.yml']
 permissions:
   contents: read
 concurrency:

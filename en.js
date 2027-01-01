@@ -243,7 +243,6 @@ window.T.add('en', {
 "Responsable énergie":"Energy manager",
 "Énergie":"Power",
 "Charge, vide et agrandit seul les batteries":"Charges, drains and expands batteries on their own",
-"facture d’électricité réduite de":"power bill cut by",
 "Architecte":"Architect",
 "Optimise la capacité des serveurs du campus":"Optimizes the capacity of this campus's servers",
 "capacité":"capacity",
@@ -1518,6 +1517,7 @@ window.T.add('en', {
 "Un quatrième poste de responsable sur chaque campus":"A fourth manager post on every campus",
 "<p class=\"sm warnc\">Équipe au complet : {0} personnes au maximum.</p>":"<p class=\"sm warnc\">Team full: {0} people at most.</p>",
 "Version 0.27":"Version 0.27",
-"<ul><li><b>Nouveau nom, nouveau logo :</b> Racktopia devient Uptimopolis. Votre partie continue sans changement.</li><li><b>Une équipe au complet.</b> Au chapitre 4, réputation 34, la recherche « Direction de campus » ouvre un quatrième poste sur chaque campus.</li><li><b>Réputation plus précise :</b> les points s’affichent avec une décimale.</li><li><b>Le chapitre 2 attend moins.</b> Journées portes ouvertes, un contrat de plus et des tranches moins chères.</li><li><b>Le chapitre 4 se réveille.</b> Ostral vise la même licence que vous, et de très grands clients demandent vos trois campus à la fois.</li></ul>":"<ul><li><b>New name, new logo:</b> Racktopia becomes Uptimopolis. Your game carries on unchanged.</li><li><b>A full team.</b> In chapter 4, at reputation 34, the “Campus leadership” research opens a fourth post on every campus.</li><li><b>More precise reputation:</b> points now show one decimal.</li><li><b>Less waiting in chapter 2.</b> Open houses, one more contract and cheaper stages.</li><li><b>Chapter 4 wakes up.</b> Ostral is after the same license as you, and very large clients ask for all three campuses at once.</li></ul>"
+"facture réduite et effacements mieux payés de":"lower bill and better-paid peak shaving by",
+"<ul><li><b>Nouveau nom, nouveau logo :</b> Racktopia devient Uptimopolis. Votre partie continue sans changement.</li><li><b>Une équipe au complet.</b> Au chapitre 4, réputation 34, la recherche « Direction de campus » ouvre un quatrième poste sur chaque campus.</li><li><b>Recruter devient raisonnable :</b> 40 Md€ au plus par étoile, et toujours un candidat pour vos postes libres.</li><li><b>Le responsable énergie vaut son salaire :</b> vos effacements sont mieux payés grâce à lui.</li><li><b>Le chapitre 2 attend moins.</b> Journées portes ouvertes, un contrat de plus et des tranches moins chères.</li></ul>":"<ul><li><b>New name, new logo:</b> Racktopia becomes Uptimopolis. Your game carries on unchanged.</li><li><b>A full team.</b> In chapter 4, at reputation 34, the “Campus leadership” research opens a fourth post on every campus.</li><li><b>Hiring is reasonable again:</b> €40B per star at most, and always a candidate for your open posts.</li><li><b>The energy manager earns their salary:</b> your peak shaving pays better thanks to them.</li><li><b>Less waiting in chapter 2.</b> Open houses, one more contract and cheaper stages.</li></ul>"
 });
 window.T.use(window.Prefs.lang());

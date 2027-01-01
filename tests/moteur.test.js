@@ -135,3 +135,9 @@ console.log('suit les conseils:',(t/3600).toFixed(1)+'h',!!s.done,JSON.stringify
   s.camps.forEach((c, i) => A.deepStrictEqual(s.team.filter(t => t.at === i).map(t => t.role).sort(), R4.slice().sort())); A.strictEqual(s.team.length, 14); A.strictEqual(s.team.filter(t => t.at == null).length, 2);
   s.cands = [{ id: ++s.seq, name: 'Trop', role: 'tech', star: 1, lvl: 0, xp: 0, at: null, cost: 1 }]; A(!E.hire(s, s.seq), 'effectif maximal');
   const q = E.load(E.serialize(s)); A.deepStrictEqual(q.team.map(t => [t.id, t.at]), s.team.map(t => [t.id, t.at])); console.log('OK quatrième poste'); }
+// recrues : prix plafonné, un candidat pour chaque poste libre, relève rapide, effacements mieux payés
+{ const A = require('assert'), P = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'parties.json'), 'utf8')), ld = n => E.load(JSON.stringify(P[n])), free = s => s.team.filter(t => t.at != null).length < E.posts(s) * s.camps.length;
+  for (const n of ['chapitre 4', 'équipe complète', 'chapitre 5', 'assemblage final']) { const s = ld(n); s.ups.post4 = true; A(s.cands.every(c => c.cost <= 40e9 * c.star), 'prix des parties en cours');
+    for (let g = 0; g < 30; g++) { s.candIn = 0.5; E.tick(s, 1); A.strictEqual(s.cands.length, 3); A(s.cands.every(c => c.cost <= 40e9 * c.star && c.cost >= 1e9)); A(!free(s) || s.cands.some(c => E.landing(s, c) >= 0), 'un candidat utile'); } }
+  const s = ld('chapitre 5'); s.ups.post4 = true; s.cands = []; s.candIn = 240; E.tick(s, 1); A(s.candIn <= 45, 'relève rapide'); for (let i = 0; i < 46; i++) E.tick(s, 1); A(s.cands.some(c => E.landing(s, c) >= 0));
+  const q = ld('chapitre 5'); E.focus(q, 1); const a = E.derive(q).m.shedPay, t = q.team.find(x => x.at === 1 && x.role === 'energy'); A(a > 1.05); t.at = null; A.strictEqual(E.derive(q).m.shedPay, 1); console.log('OK recrues'); }

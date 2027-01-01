@@ -37,7 +37,7 @@ const close = async p => { for (let i = 0; i < 3 && await p.locator('.sheet').co
   const b = SAFARI ? await webkit.launch() : await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' });
   try {
     const jobs = []; let seed = 7;
-    for (const lang of ['fr', 'en']) for (const [dev, width, height] of [['téléphone', 390, 844], ['iPad', 1210, 745], ['iPad vertical', 820, 1106]]) for (const name in SAVES) { if (SAFARI && (lang === 'fr') !== (dev === 'iPad')) { seed++; continue; } jobs.push({ lang, dev, width, height, name, seed: seed++ }); }   // WebKit est plus lent : iPad en français, téléphone en anglais
+    for (const lang of ['fr', 'en']) for (const [dev, width, height] of [['téléphone', 390, 844], ['iPad', 1210, 745], ['PC', 1440, 900]]) for (const name in SAVES) { if (SAFARI && (lang === 'fr') !== (dev === 'iPad')) { seed++; continue; } jobs.push({ lang, dev, width, height, name, seed: seed++ }); }   // WebKit est plus lent : iPad en français, téléphone en anglais
     const run = async j => {
       const c = await b.newContext({ viewport: { width: j.width, height: j.height }, locale: j.lang === 'fr' ? 'fr-FR' : 'en-US', serviceWorkers: 'block', hasTouch: SAFARI, deviceScaleFactor: SAFARI ? 2 : 1 }), p = await c.newPage(), at = `${j.lang}, ${j.dev}, ${j.name}`, en = j.lang === 'en'; let where = at;
       p.setDefaultTimeout(8000); p.on('pageerror', e => bad.push(where + ' : ' + e.message)); p.on('console', m => { if (m.type() === 'error') bad.push(where + ' : ' + m.text()); });
