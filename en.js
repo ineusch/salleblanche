@@ -1474,8 +1474,6 @@ window.T.add('en', {
 "La course est terminée.":"The race is over.",
 "Ostral veut la même licence":"Ostral wants the same license",
 "Dès votre première tranche, une course commence : à qui financera les trois suivantes. Il continue aussi de viser vos clients.":"From your first stage, a race begins: who will fund the next three first. They keep going after your clients too.",
-"Version 0.24":"Version 0.24",
-"<ul><li><b>Le chapitre 4 se réveille.</b> Ostral vise la même licence que vous : financez chaque tranche avant lui.</li><li><b>De très grands contrats.</b> Un client demande vos trois campus à la fois. Acceptez, préparez, puis tenez.</li><li><b>De nouveaux buts jusqu’au bout du chapitre :</b> quatre objectifs et cinq recherches, dont un choix définitif.</li><li><b>Un écran de fin</b> à la hauteur de votre médaille.</li></ul>":"<ul><li><b>Chapter 4 wakes up.</b> Ostral is after the same license as you: fund each stage before they do.</li><li><b>Very large contracts.</b> One client asks for all three campuses at once. Accept, prepare, then hold.</li><li><b>New goals right to the end of the chapter:</b> four goals and five research projects, including one final choice.</li><li><b>An ending screen</b> worthy of your medal.</li></ul>",
 "Médaille {0}":"{0} medal",
 "D’une salle presque vide au calcul du siècle : vous avez terminé Racktopia.":"From an almost empty room to the computation of the century: you have finished Racktopia.",
 "phases avant Ostral":"phases before Ostral",
@@ -1505,6 +1503,19 @@ window.T.add('en', {
 "Signer":"Sign",
 "Signer quand même : ":"Sign anyway: ",
 "Signer : ":"Sign: ",
-"<div class=\"inc ok\"><div class=\"r\"><span class=\"ico\">{0}</span><div class=\"gr\"><h3>Exercice : votre première panne</h3><p class=\"sm mut\">{1}</p></div><span class=\"n sm\">{2}</span></div>{3}<span class=\"eb\" aria-hidden=\"true\"><i style=\"transform:scaleX({4})\"></i></span></div>":"<div class=\"inc ok\"><div class=\"r\"><span class=\"ico\">{0}</span><div class=\"gr\"><h3>Drill: your first outage</h3><p class=\"sm mut\">{1}</p></div><span class=\"n sm\">{2}</span></div>{3}<span class=\"eb\" aria-hidden=\"true\"><i style=\"transform:scaleX({4})\"></i></span></div>"
+"<div class=\"inc ok\"><div class=\"r\"><span class=\"ico\">{0}</span><div class=\"gr\"><h3>Exercice : votre première panne</h3><p class=\"sm mut\">{1}</p></div><span class=\"n sm\">{2}</span></div>{3}<span class=\"eb\" aria-hidden=\"true\"><i style=\"transform:scaleX({4})\"></i></span></div>":"<div class=\"inc ok\"><div class=\"r\"><span class=\"ico\">{0}</span><div class=\"gr\"><h3>Drill: your first outage</h3><p class=\"sm mut\">{1}</p></div><span class=\"n sm\">{2}</span></div>{3}<span class=\"eb\" aria-hidden=\"true\"><i style=\"transform:scaleX({4})\"></i></span></div>",
+"Équipe avant-vente":"Pre-sales team",
+"<span>Organiser une journée portes ouvertes</span><span aria-hidden=\"true\">›</span>":"<span>Host an open house</span><span aria-hidden=\"true\">›</span>",
+"Prochaine journée portes ouvertes dans {0}.":"Next open house in {0}.",
+"Portes ouvertes":"Open house",
+"+{0} points de réputation":"+{0} reputation points",
+"Journée portes ouvertes":"Open house day",
+"Faites visiter votre salle : vous payez la journée, votre réputation monte.":"Show visitors around your room: you pay for the day, your reputation goes up.",
+"Une journée de visite de votre salle. Elle coûte de l’argent et rapporte de la réputation, au chapitre 2.":"A day of visits to your room. It costs money and earns reputation, in chapter 2.",
+"Ouvrez vos portes":"Open your doors",
+"Votre argent peut aussi faire monter la réputation. Ouvrez Contrats et organisez une journée portes ouvertes, toutes les 4 minutes.":"Your money can also raise your reputation. Open Contracts and host an open house, every 4 minutes.",
+"Version 0.25":"Version 0.25",
+"<ul><li><b>Le chapitre 2 attend moins.</b> Organisez des journées portes ouvertes : de l’argent contre de la réputation.</li><li><b>Plus de contrats en même temps</b>, dès la réputation 5, et des tranches moins chères.</li><li><b>Le chapitre 4 se réveille.</b> Ostral vise la même licence que vous, et de très grands clients demandent vos trois campus à la fois.</li><li><b>Un écran plus clair :</b> colonne de gauche simplifiée, pannes sur une ligne, mode sombre plus lisible.</li></ul>":"<ul><li><b>Less waiting in chapter 2.</b> Host open houses: money in exchange for reputation.</li><li><b>More contracts at once</b>, from reputation 5, and cheaper stages.</li><li><b>Chapter 4 wakes up.</b> Ostral is after the same license as you, and very large clients ask for all three campuses at once.</li><li><b>A clearer screen:</b> simpler left column, outages on one line, more readable dark mode.</li></ul>",
+"Portes ouvertes : +{0} points de réputation":"Open house: +{0} reputation points"
 });
 window.T.use(window.Prefs.lang());

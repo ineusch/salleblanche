@@ -1,7 +1,7 @@
 /* Racktopia : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.24.1', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
+  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.25.0', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
   let ls = null; try { ls = window.localStorage; } catch (e) { /* stockage interdit */ }
   const DB = window.Store(ls || { getItem: () => null, setItem: () => { throw new Error('stockage'); }, removeItem: () => {}, key: () => null, length: 0 }, E), KEY = DB.KEY;
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
@@ -141,7 +141,7 @@
     if (net() && S.camps.length < E.MAX_CAMP && E.campReady(S) && S.cash >= E.CAMP_COST) return card(T('À faire maintenant'), T('Ouvrir un troisième campus'), T('Il vendra à son propre marché, avec ses propres baies.'), btn('sheet', 'open', T`<span>Choisir le site</span><span class="n">${eur(E.CAMP_COST)}</span>`, 'b k'), true);
     if (own && own.tip) return advCard(own, true);
     if (p && p.w && p.op) return card(T('En attendant'), T('Vous économisez pour la suite'), p.w.name + T(' : ') + T.low(p.w.eff) + '.', trk(S.cash / p.w.cost) + `<p class="r sp sm mut mt"><span>${eur(S.cash)}</span><span>${eur(p.w.cost)}</span></p>`);
-    if (p && D.L < p.rep) { const r = E.repProgress(S); return card(T('En attendant'), T`Montez à la réputation ${D.L + 1}`, (p.w ? T`La prochaine tranche s\u2019ouvre à ${p.rep}.` : T`Le chapitre se termine à ${p.rep}.`) + ' ' + T('La réputation monte avec les contrats honorés et les pannes absorbées.'), trk(r.cur / r.need) + `<p class="r sp sm mut mt"><span>${(x => x > 1 ? T`encore ${x} points` : T('encore 1 point'))(Math.max(1, Math.ceil(r.need - r.cur)))}</span><span>${T('niveau ')}${D.L + 1}</span></p>`); }
+    if (p && D.L < p.rep) { const r = E.repProgress(S); return card(T('En attendant'), T`Montez à la réputation ${D.L + 1}`, (p.w ? T`La prochaine tranche s\u2019ouvre à ${p.rep}.` : T`Le chapitre se termine à ${p.rep}.`) + ' ' + T('La réputation monte avec les contrats honorés et les pannes absorbées.'), trk(r.cur / r.need) + `<p class="r sp sm mut mt"><span>${(x => x > 1 ? T`encore ${x} points` : T('encore 1 point'))(Math.max(1, Math.ceil(r.need - r.cur)))}</span><span>${T('niveau ')}${D.L + 1}</span></p>` + (E.fairOn(S) ? fairBtn('b') : '')); }
     // tranches et réputation acquises : il ne reste que les objectifs
     if (p && !p.w && o && !o.gate) return card(T('Dernière étape'), o.name, o.tip, '', true);
     return own ? advCard(own, true) : '';
@@ -274,6 +274,7 @@
     const todo = [];
     if (showCli() && S.offers.length && slots() && !(wide.matches && S.big && S.ch === 4)) todo.push(btn('tab', 'clients', T`<span>${S.offers.length > 1 ? S.offers.length + T(' clients attendent') : T('Un client attend')} une réponse</span><span aria-hidden="true">›</span>`, 'li go'));
     specs().forEach(k => todo.push(btn('sheet', 'spec:' + k, T`<span>Choisir la spécialité : ${E.byId[k].name}</span><span aria-hidden="true">›</span>`, 'li go')));
+    if (E.fairOn(S) && !(S.fairIn > 0) && S.cash >= E.fairCost(S, D) * 1.5) todo.push(btn('tab', 'clients', T('<span>Organiser une journée portes ouvertes</span><span aria-hidden="true">›</span>'), 'li go fairl'));
     const doc = openRes().find(r => r.alt && r.cost <= S.cash); if (doc) todo.push(btn('tab', 'rech', T`<span>Doctrine à trancher : ${T.low(doc.doc)}</span><span aria-hidden="true">›</span>`, 'li go'));
     if (net()) camps().forEach(c => { if (!c.voc) todo.push(btn('voc1', c.i, T`<span>Choisir la vocation : ${nm(c.site)}</span><span aria-hidden="true">›</span>`, 'li go')); });
     return todo;
@@ -416,12 +417,15 @@
     return `<p class="sm mut">${T('Niveau de service : ')}<b>${E.SLA[c.lvl].name}</b>${net() ? ' · ' + nm(S.site) : ''}</p>${need(c, true)}${trk(c.t / c.dur, r < 0.999 ? 'c' : '')}` + kv(T('Reste'), c.grace > 0 ? T('mise en service, ') + dur(c.grace) : dur(c.dur - c.t)) + kv(T('Paiement'), eur(c.pay * r) + '/s') + T`<div class="kv"><span>Coupure encore tolérée</span><span class="n ${c.down > c.max * 0.5 ? 'bad' : ''}">${dur(c.max - c.down)} sur ${dur(c.max)}</span></div>` + kv(T('Si vous réussissez'), '+' + fmtn(c.rep * E.REP_X) + T(' rép.')) + kv(T('Si vous échouez'), '\u2212' + eur(c.pen) + ', \u2212' + fmtn(c.loss) + T(' rép.')) +
       (net() && !(c.grace > 0) ? btn('mvopen', key, T('Déplacer vers un autre campus'), 'b o c') : '') + btn('quit', key, arm === 'quit' + key ? T`Confirmer : \u2212${eur(c.pen / 2)} et \u2212${fmtn(c.loss / 2)} réputation` : T('Rompre le contrat'), 'b d c');
   }
+  // chapitre 2 : de l'argent contre de la réputation ; null hors de propos
+  function fairBtn(cls) { const c = E.fairCost(S, D), w = S.fairIn > 0; return w ? `<p class="sm mut" style="margin-top:8px">${T`Prochaine journée portes ouvertes dans ${dur(S.fairIn)}.`}</p>` : btn('fair', '', `<span>${T('Portes ouvertes')}<small class="blk">${T`+${E.FAIR.rep} points de réputation`}</small></span><span class="n">${eur(c)}</span>`, cls, S.cash < c); }
+  const vFair = () => E.fairOn(S) ? `<section class="card"><h2>${T('Journée portes ouvertes')}</h2><p class="sm mut">${T('Faites visiter votre salle : vous payez la journée, votre réputation monte.')}</p>${fairBtn('b')}</section>` : '';
   function vClients() {
     const n = E.conAll(S), list = net() ? camps().flatMap(c => c.con.map(x => [x, c.d, c.i])) : S.con.map(x => [x, D, 0]), cut = list.filter(x => x[1].ratio[x[0].id] < 0.999 && !(x[0].grace > 0)).length, off = S.offers;
     let dem; if (S.ch === 1) dem = off.length ? off.map(o => offerCard(o)).join('') : T`<section class="card"><h3>Aucune demande en ce moment</h3><p class="sm mut">Un nouveau client se présente toutes les 30 secondes environ.</p></section>`;
     else dem = T`<section class="card list"><div class="r sp"><h2>Demandes</h2><span class="sm ${slots() ? 'mut' : 'warnc'}">${slots() ? T('ouvrez pour négocier') : T('tous vos créneaux sont pris')}</span></div>${off.length ? off.map(offRow).join('') : T('<p class="sm mut">Aucune pour l\u2019instant. Un client se présente toutes les 30 secondes environ.</p>')}</section>`;
     if (S.ch > 2 && !S.hz && S.st.rvw + S.st.rvl > 0) dem += `<section class="card"><div class="r race duelr">${window.Scene.rival(S.st.rvw > S.st.rvl ? 'lose' : S.st.rvw < S.st.rvl ? 'win' : 'eq')}<div class="gr"><h2>${T('Clients disputés avec Ostral')}</h2><span class="st3">${T`Vous ${S.st.rvw}, Ostral ${S.st.rvl}`}</span></div></div></section>`;
-    const grand = vBig(), two = wide.matches && innerWidth > 1000; if (two) dem = grand + dem;
+    const grand = vBig(), two = wide.matches && innerWidth > 1000; if (two) dem = grand + dem; dem += vFair();
     const jump = !wide.matches && off.length && n > 0 ? btn('todem', '', off.length + (off.length > 1 ? T(' demandes ↓') : T(' demande ↓')), 'more') : '';
     const h = (two ? '' : grand) + T`<div class="two"><section class="card list"><div class="r sp"><h2>Contrats en cours : ${n} / ${D.m.cslots}</h2>${jump || (cut ? '' : btn('sheet', 'rep', T`réputation ${D.L} ›`, 'more'))}</div>${cut ? `<p class="sm bad"><b>${cut + T(' en coupure')}</b></p>` : ''}${n ? list.map(x => conRow(x[0], x[1], x[2])).join('') : T('<p class="sm mut">Aucun contrat signé.</p>')}</section><div class="dem">${dem}</div>`;
     return h + '</div>';
@@ -516,6 +520,7 @@
     [1, T('Kilowatt (kW)'), T('La puissance électrique. Tout ce qu\u2019un serveur consomme devient de la chaleur, à évacuer par le froid.')],
     [1, T('Provisionnement automatique'), T('Un automate qui achète l\u2019énergie et le froid nécessaires pour garder votre réserve.')],
     [2, T('Réputation'), T('Votre renommée. Elle agrandit les marchés et débloque du matériel. Un contrat perdu la fait baisser.')],
+    [2, T('Portes ouvertes'), T('Une journée de visite de votre salle. Elle coûte de l\u2019argent et rapporte de la réputation, au chapitre 2.')],
     [2, T('Niveau de service'), T('La promesse faite au client : combien de coupures il accepte. Plus c\u2019est strict, mieux c\u2019est payé.')],
     [2, T('Redondance'), T('Avoir plus d\u2019énergie et de froid que nécessaire, pour qu\u2019une panne passe inaperçue. Ici, on parle de réserve.')],
     [2, T('Coupure'), T('Le temps pendant lequel un client n\u2019est pas servi. S\u2019il dure trop, le contrat est rompu.')],
@@ -624,6 +629,8 @@
       { face: true, t: T('Ostral, votre concurrent'), x: () => T('Il vise les mêmes clients que vous. Quand une demande porte sa marque, signez avant la fin du délai : vous gagnez de la réputation. Sinon, il la signe.'), to: () => [`#view [data-i="offer:${(S.offers.find(o => o.riv) || {}).id}"]`, TAB('clients')] } ] },
     { id: 'bascule', on: () => S.ch === 3 && !!D.m.relay && S.con.length > 0 && !S.st.drills, s: [
       { t: T('Les campus se secourent'), x: () => T('Depuis la fiche d\u2019un campus, coupez-le 25 secondes pour vous entraîner. Si les autres tiennent, vous gagnez de la réputation.'), done: () => inS('camp:'), to: () => ['.map .tile', TAB('home')] } ] },
+    { id: 'portes', on: () => E.fairOn(S) && !(S.fairIn > 0) && S.cash >= E.fairCost(S, D), s: [
+      { t: T('Ouvrez vos portes'), x: () => T('Votre argent peut aussi faire monter la réputation. Ouvrez Contrats et organisez une journée portes ouvertes, toutes les 4 minutes.'), done: () => S.fairIn > 0, to: () => [q('fair'), TAB('clients')] } ] },
     { id: 'prix', on: () => S.ch === 4, s: [
       { t: T('L\u2019énergie a une heure'), x: () => T('Elle est bon marché la nuit et chère de 18 h à 21 h. Ouvrez Salles, puis Batterie, pour voir la courbe.'), done: () => tab === 'salle' && sub === 'bat', to: () => [q('sub', 'bat'), TAB('salle')] },
       { t: T('Une batterie pour la pointe'), x: () => T('Chargez la nuit, videz le soir. Tenir toute la pointe rapporte argent et réputation.'), to: () => [q('bat')] } ] },
@@ -814,7 +821,7 @@ b = `<div class="map n1 hero"><span class="tile">${window.Scene.plot({ site: 'ho
       b = T`<div class="r cand"><span class="fi big-fi t-star">${svg('coin', 24)}</span><div class="gr"><h3>+${eur(awayR.got)}</h3><p class="sm mut">${pct(E.AWAY_RATE)} de votre revenu pendant ${dur(awayR.t)}${awayR.full ? T(', le maximum') : ''}.</p></div></div>` +
         (p ? T`<div class="aim"><p class="sm mut">Vous étiez en train de</p><h3>${o.name}</h3>${trk(Math.max(0, p[0] / p[1]))}</div>` : '') + T('<p class="sm mut" style="margin-top:10px">Rien ne s\u2019est passé sans vous : ni panne, ni contrat perdu. Vos contrats reprennent là où ils en étaient.</p>');
     } else if (k === 'news') {
-t = T('Version 0.24'); b = T('<ul><li><b>Le chapitre 4 se réveille.</b> Ostral vise la même licence que vous : financez chaque tranche avant lui.</li><li><b>De très grands contrats.</b> Un client demande vos trois campus à la fois. Acceptez, préparez, puis tenez.</li><li><b>De nouveaux buts jusqu\u2019au bout du chapitre :</b> quatre objectifs et cinq recherches, dont un choix définitif.</li><li><b>Un écran de fin</b> à la hauteur de votre médaille.</li></ul>');
+t = T('Version 0.25'); b = T('<ul><li><b>Le chapitre 2 attend moins.</b> Organisez des journées portes ouvertes : de l\u2019argent contre de la réputation.</li><li><b>Plus de contrats en même temps</b>, dès la réputation 5, et des tranches moins chères.</li><li><b>Le chapitre 4 se réveille.</b> Ostral vise la même licence que vous, et de très grands clients demandent vos trois campus à la fois.</li><li><b>Un écran plus clair :</b> colonne de gauche simplifiée, pannes sur une ligne, mode sombre plus lisible.</li></ul>');
     } else if (k === 'end') {
       const e = S.done, c = (v, l, k) => `<span><b class="n ${k || ''}">${v}</b>${l}</span>`; wid = 1; t = T('Horizon est achevé'); close = T('Continuer en partie libre');
       b = `<div class="bil fin"><div class="bhero"><div class="medal m${e.medal}">${svg('trophy', 96)}<h3>${T`Médaille ${MEDM[e.medal]}`}</h3></div>${confetti()}</div><div><p>${T('D\u2019une salle presque vide au calcul du siècle : vous avez terminé Racktopia.')}${e.won >= 3 ? T(' Ostral vous félicite, un peu vexé.') : T(' Ostral a couru plus vite, mais c\u2019est votre résultat qui a tenu.')}</p>` +
@@ -828,7 +835,7 @@ t = T('Version 0.24'); b = T('<ul><li><b>Le chapitre 4 se réveille.</b> Ostral 
   /* ---------- Messages ---------- */
   const tq = []; let tOn = false;
   function toast(m) { if (tq.length < 4) tq.push(m); if (!tOn) pump(); }
-  const place = () => { const el = $('toast'); el.style.bottom = wide.matches && !S.inc ? '' : Math.round(innerHeight - ($('alert').offsetHeight ? $('alert') : $('tabs')).getBoundingClientRect().top + 8) + 'px'; };
+  const place = () => { const el = $('toast'); el.style.bottom = wide.matches && !$('alert').offsetHeight ? '' : Math.round(innerHeight - ($('alert').offsetHeight ? $('alert') : $('tabs')).getBoundingClientRect().top + 8) + 'px'; };
   function pump() { const el = $('toast'); if (sheet && tq.length) { tOn = true; el.hidden = true; setTimeout(pump, 400); return; }   // une fenêtre est ouverte : on attend qu'elle soit fermée
     const m = tq.shift(); if (!m) { el.hidden = true; tOn = false; return; } tOn = true; el.textContent = typo(m); place(); el.hidden = false; setTimeout(pump, tq.length ? 1700 : 2600); }
   function messages() {
@@ -897,6 +904,7 @@ buy: i => ok(E.buy(S, i, 1)),
     wipe: () => { if (!confirmArm('wipe')) return; locked = true; try { DB.wipe(); } catch (e) { /* stockage indisponible */ } const go = () => location.reload(); if (APP) APP.wipe().then(go, go); else if (window.caches) caches.keys().then(l => Promise.all(l.map(x => caches.delete(x)))).then(go, go); else go(); },
     export: () => { const t = E.serialize(S), el = $('box'); el.value = t; el.select(); saveMsg = T('Copiez ce texte pour conserver votre partie.'); try { navigator.clipboard.writeText(t).then(() => { saveMsg = T('Sauvegarde copiée.'); render(); }, () => {}); } catch (e) { /* copie manuelle */ } },
     import: () => openText($('box').value),
+    fair: () => { if (ok(E.fair(S), 'good')) toast(T`Portes ouvertes : +${E.FAIR.rep} points de réputation`); },
     bigGo: () => ok(E.bigGo(S), 'good'), bigNo: () => { if (S.big && S.big.st === 'prep' && !confirmArm('bigNo')) return; E.bigNo(S); },
     bigat: i => { E.focus(S, +i); const x = E.bigList(S).find(q => q.i === +i); if (x) { shop.f = x.f; shop.srv = null; } sub = 'srv'; setTab('salle'); shop.aim = false; },
     hzgo: () => ok(E.hzGo(S), 'good'), share: i => { if (i === '') share(); else ok(E.hzShare(S, +i), 'tick'); }, slow: () => ok(E.slow(S), 'good'),

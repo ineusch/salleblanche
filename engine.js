@@ -82,6 +82,7 @@
     { id: 'vol', ch: 2, rep: 4, alt: 'lux', doc: T('Politique commerciale'), name: T('Vendre du volume'), eff: T('Marché libre 30 % plus profond'), cost: 15000, fx: { depth: 1.3 } },
     { id: 'lux', ch: 2, rep: 4, alt: 'vol', doc: T('Politique commerciale'), name: T('Haut de gamme'), eff: T('Contrats payés 20 % de plus'), cost: 15000, fx: { con: 1.2 } },
     { id: 'con4', ch: 2, rep: 3, name: T('Service client'), eff: T('1 contrat simultané de plus'), cost: 12000, fx: { cslots: 1 } },
+    { id: 'con4b', ch: 2, rep: 5, only: 2, name: T('Équipe avant-vente'), eff: T('1 contrat simultané de plus'), cost: 60000, fx: { cslots: 1 } },
     { id: 'rack2', ch: 2, rep: 3, name: T('Deuxième salle'), eff: T('+20 baies'), cost: 30000, fx: { slots: 20 } },
     { id: 'isl1', ch: 2, rep: 4, name: T('Locaux techniques agrandis'), eff: T('+15 emplacements d\u2019énergie et de froid'), cost: 40000, fx: { islots: 15 } },
     { id: 'virt', ch: 2, rep: 5, name: T('Virtualisation'), eff: T('Capacité de tous les serveurs +25 %'), cost: 80000, fx: { cap: 1.25 } },
@@ -92,7 +93,7 @@
     { id: 'eco', ch: 2, rep: 9, alt: 'solid', doc: T('Culture technique'), name: T('Sobriété'), eff: T('Consommation des serveurs \u221218 %'), cost: 700000, fx: { kw: 0.82 } },
     { id: 'solid', ch: 2, rep: 9, alt: 'eco', doc: T('Culture technique'), name: T('Résilience'), eff: T('Pannes 40 % moins graves'), cost: 700000, fx: { sev: 0.6 } },
     { id: 'rack3', ch: 2, rep: 9, name: T('Nouvelle aile'), eff: T('+30 baies'), cost: 900000, fx: { slots: 30 } },
-    { id: 'con5', ch: 2, rep: 10, name: T('Direction commerciale'), eff: T('1 contrat simultané de plus'), cost: 1200000, fx: { cslots: 1 } },
+    { id: 'con5', ch: 2, rep: 7, name: T('Direction commerciale'), eff: T('1 contrat simultané de plus'), cost: 350000, fx: { cslots: 1 } },
     { id: 'aisle2', ch: 2, rep: 10, name: T('Confinement d\u2019allée'), eff: T('Refroidissement +35 %'), cost: 1500000, fx: { cool: 1.35 } },
     { id: 'orch', ch: 2, rep: 12, name: T('Orchestrateur'), eff: T('Capacité de tous les serveurs +30 %'), cost: 4000000, fx: { cap: 1.3 } },
     { id: 'isl2', ch: 2, rep: 12, name: T('Galerie technique'), eff: T('+20 emplacements d\u2019énergie et de froid'), cost: 3000000, fx: { islots: 20 } },
@@ -136,8 +137,8 @@
     { id: 'w1b', ch: 1, name: T('Réservation du terrain'), eff: T('Deux jobs automatiques de plus par seconde'), cost: 4500, fx: { job: 2 } },
     { id: 'w1c', ch: 1, name: T('Permis de construire'), eff: T('Marché libre 15 % plus profond'), cost: 8000, fx: { depth: 1.15 } },
     { id: 'w2a', ch: 2, rep: 9, name: T('Terrain du deuxième campus'), eff: T('Contrats payés 10 % de plus'), cost: 25000000, fx: { con: 1.1 } },
-    { id: 'w2b', ch: 2, rep: 11, name: T('Raccordement électrique'), eff: T('Facture d\u2019électricité \u221220 %'), cost: 75000000, fx: { bill: 0.8 } },
-    { id: 'w2c', ch: 2, rep: 13, name: T('Gros \u0153uvre'), eff: T('Marché libre 15 % plus profond'), cost: 100000000, fx: { depth: 1.15 } },
+    { id: 'w2b', ch: 2, rep: 11, name: T('Raccordement électrique'), eff: T('Facture d\u2019électricité \u221220 %'), cost: 35000000, fx: { bill: 0.8 } },
+    { id: 'w2c', ch: 2, rep: 13, name: T('Gros \u0153uvre'), eff: T('Marché libre 15 % plus profond'), cost: 55000000, fx: { depth: 1.15 } },
     { id: 'w3a', ch: 3, rep: 19, name: T('Câble sous-marin'), eff: T('Marché libre 20 % plus profond partout'), cost: 5000000000, fx: { depth: 1.2 } },
     { id: 'w3b', ch: 3, rep: 22, name: T('Salle de crise'), eff: T('Pannes 30 % moins graves'), cost: 15000000000, fx: { sev: 0.7 } },
     { id: 'w3c', ch: 3, rep: 25, name: T('Agences régionales'), eff: T('1 contrat simultané de plus'), cost: 35000000000, fx: { cslots: 1 } },
@@ -201,7 +202,7 @@
       mast: {}, obj: {}, con: [], offers: [], offerIn: 20, seq: 0, inc: null, evIn: 100, surge: null,
       tuto: 0, guide: true, mkt: { web: 1, sto: 1, ia: 1, sci: 1 }, tr: { web: 0, sto: 0, ia: 0, sci: 0 }, mktIn: 20,
       auto: { inf: true, srv: true, con: true, green: false, bat: true, margin: 0.2 }, autoT: 0, legacy: 0, ach: {},
-      st: { honored: 0, lost: 0, absorbed: 0, handled: 0, crit: 0, cascades: 0, green: 0, geo: 0, greenNet: 0, relayed: 0, drills: 0, shed: 0, streak: 0, trained: 0, dos: 0, rvw: 0, rvl: 0, big: 0, bigl: 0 }, done: null, lic: null, big: null, bigIn: 0, camps: null, cur: 0, voc: null, chon: 0, drillIn: 0, dr: 0, hz: null, ng: 0, perk: 0, medal: 0, bat: 0, chg: 0, bmode: 'idle', pk: 0, pkd: 0, clock: 0, team: [], cands: [], candIn: 0, streak: 0, hist: [], histIn: 0, bank: 0, gd: {}, log: {}, s0: {}, diff: 'std', low: 'std', dos: null, dosIn: 150, dosL: [], fx: []
+      st: { honored: 0, lost: 0, absorbed: 0, handled: 0, crit: 0, cascades: 0, green: 0, geo: 0, greenNet: 0, relayed: 0, drills: 0, shed: 0, streak: 0, trained: 0, dos: 0, rvw: 0, rvl: 0, big: 0, bigl: 0 }, done: null, lic: null, big: null, bigIn: 0, fairIn: 0, camps: null, cur: 0, voc: null, chon: 0, drillIn: 0, dr: 0, hz: null, ng: 0, perk: 0, medal: 0, bat: 0, chg: 0, bmode: 'idle', pk: 0, pkd: 0, clock: 0, team: [], cands: [], candIn: 0, streak: 0, hist: [], histIn: 0, bank: 0, gd: {}, log: {}, s0: {}, diff: 'std', low: 'std', dos: null, dosIn: 150, dosL: [], fx: []
     };
   }
 
@@ -244,7 +245,7 @@
     if (s.ch > 1 && s.ups.rack1) m.slots -= 12;       // l'agrandissement de l'ancienne salle ne suit pas
     m.slots = Math.round(m.slots * st.slots); m.cool *= st.cool; m.con *= st.con; m.bill *= st.bill;
     m.grid = st.grid * m.green;
-    if (s.camps) m.cslots += s.camps.length - 1;
+    if (s.camps) m.cslots += s.camps.length - 1 - (s.ups.con4b ? 1 : 0);   // le créneau de l'avant-vente devient celui du deuxième campus
     if (s.ch > 3) { m.cap *= 1 + mgrFx(chief(s, 'arch'), m); m.sev *= 1 - Math.min(0.7, mgrFx(chief(s, 'tech'), m)); m.bill *= 1 - Math.min(0.7, mgrFx(chief(s, 'energy'), m)); m.sales2 = 1 + mgrFx(chief(s, 'sales'), m); }
     if (s.voc) m.fam[s.voc] *= 1 + VOC + m.voc;
     if (s.ng) { m.cap *= 1 + s.perk; m.sev *= 1 + 0.15 * s.ng; }   // Nouvelle partie + : bonus des médailles, pannes plus graves
@@ -405,7 +406,7 @@
   function resState(s, r, L) {
     if (s.ups[r.id]) return 'have';
     if (r.alt && s.ups[r.alt]) return 'closed';
-    if (r.ch > s.ch) return 'hidden';
+    if (r.ch > s.ch || r.only && s.ch > r.only) return 'hidden';
     return (L == null ? repLevel(s) : L) >= (r.rep || 0) ? 'open' : 'locked';
   }
   function research(s, id) {
@@ -513,6 +514,11 @@
   /* Test de résilience (chapitre 2) : 40 % d'énergie et de froid en moins, volontairement. La réserve doit tenir les contrats. */
   const testInc = () => ({ id: 'test', sev: TEST_SEV, f: 'web', t: DRILL_T, dur: DRILL_T, cost: 0, mode: null, tried: false, casc: false, hurt: 0 });
   function testOk(s) { if (s.ch !== 2 || !s.con.length || s.inc) return false; s.inc = testInc(); const d = base(s); s.inc = null; return s.con.every(c => d.ratio[c.id] >= 0.999); }
+  // chapitre 2 : journée portes ouvertes, de l'argent contre de la réputation
+  const FAIR = { rep: 3, t: 90, wait: 240, from: 4, min: 20000 };
+  const fairOn = s => s.ch === 2 && !s.done && repLevel(s) >= FAIR.from && repLevel(s) < FINAL.rep;
+  const fairCost = (s, d) => { const v = Math.max(FAIR.min, netOf(s, d || derive(s)) * FAIR.t), p = Math.pow(10, Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; };
+  function fair(s) { if (!fairOn(s) || s.fairIn > 0) return false; const c = fairCost(s); if (s.cash < c) return false; s.cash -= c; s.rep += FAIR.rep; s.fairIn = FAIR.wait; return true; }
   function test(s) { if (s.ch !== 2 || !s.con.length || s.inc || s.drillIn > 0 || s.con.some(c => c.grace > 0)) return false; s.inc = testInc(); s.drillIn = DRILL_WAIT; return true; }
   function stopDrill(s) { if (!s.inc || s.inc.id !== 'drill' && s.inc.id !== 'test') return false; s.inc = null; return true; }
 
@@ -533,7 +539,7 @@
         push(s, { t: 'honored', c });
       }
     }
-    if (s.drillIn > 0) s.drillIn -= dt;
+    if (s.drillIn > 0) s.drillIn -= dt; if (s.fairIn > 0) s.fairIn -= dt;
   }
   function stepOffers(s, dt) {
     for (let i = s.offers.length - 1; i >= 0; i--) { s.offers[i].exp -= dt; if (s.offers[i].exp <= 0) { if (s.offers[i].riv) rivalWins(s, s.offers[i]); s.offers.splice(i, 1); } }
@@ -1223,7 +1229,7 @@
   function load(txt) {
     const o = typeof txt === 'string' ? JSON.parse(txt) : txt; if (!o || o.v !== 3) throw new Error('format');
     const s = newState();
-    ['cash', 'earned', 'chEarned', 'clicks', 'play', 'chPlay', 'rep', 'seq', 'offerIn', 'evIn', 'mktIn', 'h0', 'a0', 'chon', 'drillIn', 'dr', 'clock', 'candIn', 'streak', 'h4', 'bank', 'bigIn'].forEach(k => { if (k in o) s[k] = Math.max(0, N(o[k], s[k] || 0)); });
+    ['cash', 'earned', 'chEarned', 'clicks', 'play', 'chPlay', 'rep', 'seq', 'offerIn', 'evIn', 'mktIn', 'h0', 'a0', 'chon', 'drillIn', 'dr', 'clock', 'candIn', 'streak', 'h4', 'bank', 'bigIn', 'fairIn'].forEach(k => { if (k in o) s[k] = Math.max(0, N(o[k], s[k] || 0)); });
     s.ch = o.ch >= 3 && Array.isArray(o.camps) && o.camps.length ? (o.ch >= 5 && o.hz && o.hz.V > 0 ? 5 : o.ch >= 4 ? 4 : 3) : o.ch >= 2 ? 2 : 1; s.site = SITES[o.site] ? o.site : 'home'; s.legacy = Math.min(3, Math.max(0, Math.floor(N(o.legacy, 0))));
     const own = src => { const r = {}; for (const k in src || {}) if (byId[k] && src[k] > 0) r[k] = Math.floor(src[k]); return r; };
     const cnt = (x, l) => { const r = {}; l.forEach(k => { r[k] = Math.max(0, N(x[k], 0)); }); return r; };
@@ -1277,6 +1283,6 @@
   // Héritage d'une partie 2.x : 1 bronze, 2 argent (5 Tiers), 3 or (Projet Horizon réalisé)
   function legacyOf(old) { if (!old || old.v !== 2 || !(old.earnedAll > 1000 || old.tier > 0)) return 0; return old.end ? 3 : old.tier >= 5 ? 2 : 1; }
 
-  root.Engine3 = { LIC, BIG, licLive, licMe, licRush, bigOpen, bigList, bigRep, bigCash, bigGo, bigNo, chLog, DIFF, DIFFS, setDiff, rivalOn, rivalRep, DOS, DOS_T, dosNow, dosPick, dosSkip, dosCut, dosNew, infraBest, AWAY_MAX, AWAY_RATE, FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, GRACE, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swapPlan, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, current, gateReady, move, finish, click, clickValue, tick, drain, away, advice, serialize, load, legacyOf };
+  root.Engine3 = { FAIR, fairOn, fairCost, fair, LIC, BIG, licLive, licMe, licRush, bigOpen, bigList, bigRep, bigCash, bigGo, bigNo, chLog, DIFF, DIFFS, setDiff, rivalOn, rivalRep, DOS, DOS_T, dosNow, dosPick, dosSkip, dosCut, dosNew, infraBest, AWAY_MAX, AWAY_RATE, FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, GRACE, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swapPlan, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, current, gateReady, move, finish, click, clickValue, tick, drain, away, advice, serialize, load, legacyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine3;
 })(typeof window !== 'undefined' ? window : globalThis);

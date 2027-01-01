@@ -11,13 +11,13 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
     --bg: #0a1a26; --surface: #122b3c; --surface2: #193a4f; --ink: #eaf5fa; --muted: #a3bfce; --line: #24485e;
     --accent: #ff7a3d; --accent-ink: #1a0d05; --accent-lo: #b04516; --ink-lo: #8fb0c0; --good: #4fe0b0; --warn: #f2bd4a; --crit: #ff8a8a; --cell: #234458;
-    --web: #3f97ff; --sto: #22c48a; --ia: #ff8a3c; --sci: #9a78ff; --bar: #061119; --bar-ink: #a3bfce; color-scheme: dark;
+    --web: #3f97ff; --sto: #22c48a; --ia: #ff8a3c; --sci: #9a78ff; --bar: #061119; --bar-ink: #a3bfce; --bt: #315d77; color-scheme: dark;
     --sky: #0d2536; --wl: #1d4259; --wr: #17364a; --wt: #2a566f; --fl: #234a60; --gd: #1b3c4f; --el: #0c2230; --er: #081a26; --shd: #02090e;
   } }
 :root[data-theme="dark"] {
     --bg: #0a1a26; --surface: #122b3c; --surface2: #193a4f; --ink: #eaf5fa; --muted: #a3bfce; --line: #24485e;
     --accent: #ff7a3d; --accent-ink: #1a0d05; --accent-lo: #b04516; --ink-lo: #8fb0c0; --good: #4fe0b0; --warn: #f2bd4a; --crit: #ff8a8a; --cell: #234458;
-    --web: #3f97ff; --sto: #22c48a; --ia: #ff8a3c; --sci: #9a78ff; --bar: #061119; --bar-ink: #a3bfce; color-scheme: dark;
+    --web: #3f97ff; --sto: #22c48a; --ia: #ff8a3c; --sci: #9a78ff; --bar: #061119; --bar-ink: #a3bfce; --bt: #315d77; color-scheme: dark;
     --sky: #0d2536; --wl: #1d4259; --wr: #17364a; --wt: #2a566f; --fl: #234a60; --gd: #1b3c4f; --el: #0c2230; --er: #081a26; --shd: #02090e;
   }
 * { box-sizing: border-box; }
@@ -482,3 +482,5 @@ button.row { display: flex; align-items: center; gap: 12px; width: 100%; backgro
 #app:has(#alert .inc) .view { -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent); mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
 @media (min-width: 1001px) { .inc { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; } .inc > .r { flex: 1 1 240px; } .inc > .bs { flex: 0 1 auto; margin: 0; } .inc > .bs .b { margin: 0; min-width: 106px; max-width: 136px; min-height: 46px; padding: 5px 10px; } .inc > p { margin: 0 !important; } .inc > .bs + p { flex-basis: 100%; } }
 @media (min-width: 1001px) { .top .gs { margin-top: 0; } }
+/* 0.25 : fond des jauges du bandeau, visible aussi en mode sombre */
+#home .band .aimg .trk, .band .chs > i { background: var(--bt, color-mix(in srgb, var(--surface) 70%, transparent)); }

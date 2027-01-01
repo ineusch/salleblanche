@@ -123,3 +123,8 @@ console.log('suit les conseils:',(t/3600).toFixed(1)+'h',!!s.done,JSON.stringify
   { const s = ld('très grand contrat proposé'); A(E.bigNo(s) !== false && !s.big, 'refus'); }
   { const s = ld('course à la licence'), m = []; s.cash = 1e15; const c = E.slowCost(s); s.lic.riv = 1.999; run(s, 5, m); A(m.some(x => x.t === 'licr' && x.n === 2 && x.lost) && s.lic.lost === 1, 'tranche prise par Ostral'); const v = s.lic.riv; A(E.slow(s) !== false && s.cash <= 1e15 - c * 0.5, 'campagne'); run(s, 20, m); const d1 = s.lic.riv - v; s.lic.slow = 0; const w = s.lic.riv; run(s, 20, m); A(d1 < s.lic.riv - w, 'ralenti'); }
   console.log('OK licence'); }
+// chapitre 2 : portes ouvertes, et créneau de l'avant-vente qui ne s'ajoute pas au réseau
+{ const A = require('assert'), P = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'parties.json'), 'utf8')), s = E.load(JSON.stringify(P['chapitre 2'])); s.cash = 1e9; s.fairIn = 0; A(E.fairOn(s)); const c = E.fairCost(s), r = s.rep;
+  A(E.fair(s) && s.cash === 1e9 - c && s.rep === r + E.FAIR.rep && s.fairIn === E.FAIR.wait && !E.fair(s), 'portes ouvertes'); A.strictEqual(E.load(E.serialize(s)).fairIn, s.fairIn); for (let i = 0; i < E.FAIR.wait + 2; i++) E.tick(s, 1); A(!(s.fairIn > 0)); s.cash = 0; A(!E.fair(s), 'sans argent');
+  const n = E.derive(s).m.cslots; delete s.ups.con4b; const n0 = E.derive(s).m.cslots; s.ups.con4b = true; A.strictEqual(E.derive(s).m.cslots, n0 + 1);
+  const k = E.load(JSON.stringify(P['chapitre 3'])); A(!E.fairOn(k) && !E.fair(k)); delete k.ups.con4b; const a = E.derive(k).m.cslots; A.strictEqual(E.resState(k, E.RES.find(x => x.id === 'con4b')), 'hidden'); k.ups.con4b = true; A.strictEqual(E.derive(k).m.cslots, a); console.log('OK chapitre 2'); }
