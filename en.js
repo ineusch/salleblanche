@@ -1279,13 +1279,13 @@ window.T.add('en', {
 "Fichier créé : ":"File created: ",
 "Ce fichier n’est pas une sauvegarde.":"This file is not a save.",
 "Fichier illisible.":"Unreadable file.",
-"Racktopia : Horizon achevé, médaille {0}, en {1} de jeu. {2} phases sur 5 gagnées. Tu fais mieux ? {3}":"Racktopia: Horizon complete, {0} medal, in {1} of play. {2} phases won out of 5. Can you do better? {3}",
-"Racktopia : réputation {0} en {1} de jeu, {2} contrats honorés. Tu fais mieux ? {3}":"Racktopia: reputation {0} in {1} of play, {2} contracts fulfilled. Can you do better? {3}",
+"Uptimopolis : Horizon achevé, médaille {0}, en {1} de jeu. {2} phases sur 5 gagnées. Tu fais mieux ? {3}":"Uptimopolis: Horizon complete, {0} medal, in {1} of play. {2} phases won out of 5. Can you do better? {3}",
+"Uptimopolis : réputation {0} en {1} de jeu, {2} contrats honorés. Tu fais mieux ? {3}":"Uptimopolis: reputation {0} in {1} of play, {2} contracts fulfilled. Can you do better? {3}",
 "Score copié : collez-le dans un message.":"Score copied: paste it into a message.",
 "Revenu d’absence : +":"Income while away: +",
 "Partie abîmée : la copie de secours a pris le relais. ":"Damaged game: the backup copy took over. ",
 "Sauvegarde illisible, mise de côté. Nouvelle partie.":"Unreadable save, set aside. New game.",
-"<i></i><b>Redressez votre téléphone</b><span>Racktopia se joue à la verticale. Votre salle continue de tourner.</span>":"<i></i><b>Turn your phone upright</b><span>Racktopia is played in portrait. Your room keeps running.</span>",
+"<i></i><b>Redressez votre téléphone</b><span>Uptimopolis se joue à la verticale. Votre salle continue de tourner.</span>":"<i></i><b>Turn your phone upright</b><span>Uptimopolis is played in portrait. Your room keeps running.</span>",
 "<section class=\"card\"><h2>Défi familial</h2><p class=\"sm mut\">{0} {1} : {2}.</p>{3}<p class=\"sm mut\">{4}</p></section>":"<section class=\"card\"><h2>Family challenge</h2><p class=\"sm mut\">{0} {1}: {2}.</p>{3}<p class=\"sm mut\">{4}</p></section>",
 "Tranches":"Stages",
 "Réputation":"Reputation",
@@ -1474,7 +1474,7 @@ window.T.add('en', {
 "Ostral veut la même licence":"Ostral wants the same license",
 "Dès votre première tranche, une course commence : à qui financera les trois suivantes. Il continue aussi de viser vos clients.":"From your first stage, a race begins: who will fund the next three first. They keep going after your clients too.",
 "Médaille {0}":"{0} medal",
-"D’une salle presque vide au calcul du siècle : vous avez terminé Racktopia.":"From an almost empty room to the computation of the century: you have finished Racktopia.",
+"D’une salle presque vide au calcul du siècle : vous avez terminé Uptimopolis.":"From an almost empty room to the computation of the century: you have finished Uptimopolis.",
 "phases avant Ostral":"phases before Ostral",
 "au chapitre 5":"in chapter 5",
 "retours en arrière":"setbacks",
@@ -1517,7 +1517,7 @@ window.T.add('en', {
 "Direction de campus":"Campus leadership",
 "Un quatrième poste de responsable sur chaque campus":"A fourth manager post on every campus",
 "<p class=\"sm warnc\">Équipe au complet : {0} personnes au maximum.</p>":"<p class=\"sm warnc\">Team full: {0} people at most.</p>",
-"Version 0.26":"Version 0.26",
-"<ul><li><b>Une équipe au complet.</b> Au chapitre 4, réputation 34, la recherche « Direction de campus » ouvre un quatrième poste sur chaque campus.</li><li><b>Réputation plus précise :</b> les points s’affichent avec une décimale.</li><li><b>Le chapitre 2 attend moins.</b> Journées portes ouvertes, un contrat de plus et des tranches moins chères.</li><li><b>Le chapitre 4 se réveille.</b> Ostral vise la même licence que vous, et de très grands clients demandent vos trois campus à la fois.</li></ul>":"<ul><li><b>A full team.</b> In chapter 4, at reputation 34, the “Campus leadership” research opens a fourth post on every campus.</li><li><b>More precise reputation:</b> points now show one decimal.</li><li><b>Less waiting in chapter 2.</b> Open houses, one more contract and cheaper stages.</li><li><b>Chapter 4 wakes up.</b> Ostral is after the same license as you, and very large clients ask for all three campuses at once.</li></ul>"
+"Version 0.27":"Version 0.27",
+"<ul><li><b>Nouveau nom, nouveau logo :</b> Racktopia devient Uptimopolis. Votre partie continue sans changement.</li><li><b>Une équipe au complet.</b> Au chapitre 4, réputation 34, la recherche « Direction de campus » ouvre un quatrième poste sur chaque campus.</li><li><b>Réputation plus précise :</b> les points s’affichent avec une décimale.</li><li><b>Le chapitre 2 attend moins.</b> Journées portes ouvertes, un contrat de plus et des tranches moins chères.</li><li><b>Le chapitre 4 se réveille.</b> Ostral vise la même licence que vous, et de très grands clients demandent vos trois campus à la fois.</li></ul>":"<ul><li><b>New name, new logo:</b> Racktopia becomes Uptimopolis. Your game carries on unchanged.</li><li><b>A full team.</b> In chapter 4, at reputation 34, the “Campus leadership” research opens a fourth post on every campus.</li><li><b>More precise reputation:</b> points now show one decimal.</li><li><b>Less waiting in chapter 2.</b> Open houses, one more contract and cheaper stages.</li><li><b>Chapter 4 wakes up.</b> Ostral is after the same license as you, and very large clients ask for all three campuses at once.</li></ul>"
 });
 window.T.use(window.Prefs.lang());

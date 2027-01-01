@@ -1,4 +1,4 @@
-/* Racktopia : moteur pur (aucune dépendance au DOM). */
+/* Uptimopolis : moteur pur (aucune dépendance au DOM). */
 (function (root) {
   'use strict';
   const T = root.T || (typeof require === 'function' ? require('./lang.js') : null);   // traduction, voir lang.js

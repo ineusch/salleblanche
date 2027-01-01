@@ -1,7 +1,7 @@
 {
   "id": "/beta/",
-  "name": "Racktopia",
-  "short_name": "Racktopia",
+  "name": "Uptimopolis",
+  "short_name": "Uptimopolis",
   "description": "Jeu de gestion de data center",
   "lang": "fr",
   "start_url": "./",

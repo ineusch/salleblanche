@@ -7,3 +7,6 @@ main { max-width: 640px; margin: 0 auto; padding: calc(20px + env(safe-area-inse
 h1 { font-size: 1.6em; line-height: 1.2; margin: 12px 0 6px; } h2 { font-size: 1.1em; margin: 28px 0 6px; } p, ul { margin: 0 0 12px; } ul { padding-left: 20px; } li { margin-bottom: 6px; }
 a { color: inherit; text-underline-offset: 3px; } .back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; } .mut { color: var(--muted); font-size: .9em; }
 html[lang="en"] main.fr, html:not([lang="en"]) main.en { display: none; }
+header { max-width: 640px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 18px 0; } header a { display: inline-flex; align-items: center; min-height: 44px; } header img { height: 24px; width: auto; } header + main, header ~ main { padding-top: 4px; }
+.ls { display: none; } :root[data-theme="dark"] .ls { display: block; } :root[data-theme="dark"] .lc { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ls { display: block; } :root:not([data-theme="light"]) .lc { display: none; } }
