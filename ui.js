@@ -1,7 +1,7 @@
 /* Racktopia : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.26.0', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
+  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.26.1', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
   let ls = null; try { ls = window.localStorage; } catch (e) { /* stockage interdit */ }
   const DB = window.Store(ls || { getItem: () => null, setItem: () => { throw new Error('stockage'); }, removeItem: () => {}, key: () => null, length: 0 }, E), KEY = DB.KEY;
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
@@ -822,7 +822,7 @@ b = `<div class="map n1 hero"><span class="tile">${window.Scene.plot({ site: 'ho
       b = T`<div class="r cand"><span class="fi big-fi t-star">${svg('coin', 24)}</span><div class="gr"><h3>+${eur(awayR.got)}</h3><p class="sm mut">${pct(E.AWAY_RATE)} de votre revenu pendant ${dur(awayR.t)}${awayR.full ? T(', le maximum') : ''}.</p></div></div>` +
         (p ? T`<div class="aim"><p class="sm mut">Vous étiez en train de</p><h3>${o.name}</h3>${trk(Math.max(0, p[0] / p[1]))}</div>` : '') + T('<p class="sm mut" style="margin-top:10px">Rien ne s\u2019est passé sans vous : ni panne, ni contrat perdu. Vos contrats reprennent là où ils en étaient.</p>');
     } else if (k === 'news') {
-t = T('Version 0.26'); b = T('<ul><li><b>Une équipe au complet.</b> Au chapitre 4, réputation 40, la recherche « Direction de campus » ouvre un quatrième poste sur chaque campus.</li><li><b>Réputation plus précise :</b> les points s\u2019affichent avec une décimale.</li><li><b>Le chapitre 2 attend moins.</b> Journées portes ouvertes, un contrat de plus et des tranches moins chères.</li><li><b>Le chapitre 4 se réveille.</b> Ostral vise la même licence que vous, et de très grands clients demandent vos trois campus à la fois.</li></ul>');
+t = T('Version 0.26'); b = T('<ul><li><b>Une équipe au complet.</b> Au chapitre 4, réputation 34, la recherche « Direction de campus » ouvre un quatrième poste sur chaque campus.</li><li><b>Réputation plus précise :</b> les points s\u2019affichent avec une décimale.</li><li><b>Le chapitre 2 attend moins.</b> Journées portes ouvertes, un contrat de plus et des tranches moins chères.</li><li><b>Le chapitre 4 se réveille.</b> Ostral vise la même licence que vous, et de très grands clients demandent vos trois campus à la fois.</li></ul>');
     } else if (k === 'end') {
       const e = S.done, c = (v, l, k) => `<span><b class="n ${k || ''}">${v}</b>${l}</span>`; wid = 1; t = T('Horizon est achevé'); close = T('Continuer en partie libre');
       b = `<div class="bil fin"><div class="bhero"><div class="medal m${e.medal}">${svg('trophy', 96)}<h3>${T`Médaille ${MEDM[e.medal]}`}</h3></div>${confetti()}</div><div><p>${T('D\u2019une salle presque vide au calcul du siècle : vous avez terminé Racktopia.')}${e.won >= 3 ? T(' Ostral vous félicite, un peu vexé.') : T(' Ostral a couru plus vite, mais c\u2019est votre résultat qui a tenu.')}</p>` +
