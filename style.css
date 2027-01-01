@@ -484,3 +484,5 @@ button.row { display: flex; align-items: center; gap: 12px; width: 100%; backgro
 @media (min-width: 1001px) { .top .gs { margin-top: 0; } }
 /* 0.25 : fond des jauges du bandeau, visible aussi en mode sombre */
 #home .band .aimg .trk, .band .chs > i { background: var(--bt, color-mix(in srgb, var(--surface) 70%, transparent)); }
+/* 0.26 : quatre responsables sur une seule ligne */
+.crew.quad { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .crew.quad .who { padding-left: 2px; padding-right: 2px; } .crew.quad .who > .sm { font-size: 11.5px; } .crew.quad .who > b { font-size: 13px; } .crew.quad .up { padding: 1px 5px; }

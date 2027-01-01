@@ -122,6 +122,7 @@
     { id: 'prep', ch: 4, rep: 36, alt: 'pr', doc: T('Course à la licence'), name: T('Bureau des grands comptes'), eff: T('Très grands contrats : 90 secondes de plus pour préparer, réputation +30 %'), cost: 150000000000, fx: { bigt: 90, bigr: 1.3 } },
     { id: 'broker', ch: 4, rep: 37, name: T('Courtiers en énergie'), eff: T('Facture d\u2019électricité \u221215 %'), cost: 250000000000, fx: { bill: 0.85 } },
     { id: 'frame', ch: 4, rep: 39, name: T('Contrats-cadres'), eff: T('Contrats payés 10 % de plus'), cost: 400000000000, fx: { con: 1.1 } },
+    { id: 'post4', ch: 4, rep: 40, name: T('Direction de campus'), eff: T('Un quatrième poste de responsable sur chaque campus'), cost: 450000000000, fx: { posts: 1 } },
     { id: 'lean', ch: 4, rep: 41, name: T('Refroidissement ciblé'), eff: T('Consommation des serveurs \u22126 %'), cost: 500000000000, fx: { kw: 0.94 } },
     { id: 'hzcp', ch: 5, rep: 44, name: T('Sauvegardes rapprochées'), eff: T('Horizon : un point de sauvegarde tous les 10 % au lieu de 20 %'), cost: 200000000000, fx: { hzcp: 0.5 } },
     { id: 'sprint', ch: 5, rep: 45, alt: 'open', doc: T('Face à Ostral'), name: T('Foncer'), eff: T('Horizon avance 25 % plus vite'), cost: 400000000000, fx: { hz: 1.25 } },
@@ -193,7 +194,7 @@
   }, DIFFS = ['calm', 'std', 'exp'], diffOf = s => DIFF[s.diff] || DIFF.std;
   // on peut changer en cours de route ; le score retient le niveau le plus facile utilisé, sauf pendant la première minute
   function setDiff(s, k) { if (!DIFF[k]) return false; s.low = s.play < 60 ? k : DIFFS[Math.min(DIFFS.indexOf(k), DIFFS.indexOf(s.low))]; s.diff = k; return true; }
-  const PEOPLE = ['Inès Morel', 'Malik Benali', 'Sofia Lindqvist', 'Théo Garnier', 'Aiko Tanaka', 'Noah Tremblay', 'Priya Raman', 'Lucas Ferreira', 'Amina Diallo', 'Erik Solberg', 'Chloé Bertin', 'Wei Lin', 'Carmen Ortega', 'Samuel Roy', 'Nora Haddad', 'Hugo Lemaire'];
+  const PEOPLE = ['Inès Morel', 'Malik Benali', 'Sofia Lindqvist', 'Théo Garnier', 'Aiko Tanaka', 'Noah Tremblay', 'Priya Raman', 'Lucas Ferreira', 'Amina Diallo', 'Erik Solberg', 'Chloé Bertin', 'Wei Lin', 'Carmen Ortega', 'Samuel Roy', 'Nora Haddad', 'Hugo Lemaire', 'Leila Mansour', 'Tomás Rivera', 'Ingrid Holm', 'Karim Belkacem'];
   const MOVE_COST = 15000;
 
   function newState() {
@@ -780,14 +781,14 @@
     if (chief(s, 'energy')) autoBat(s, d);
     else if (s.bmode === 'out' && s.chg <= 0 || s.bmode === 'in' && s.chg >= d.store * 0.999) s.bmode = 'idle';
   }
-  const posts = s => POSTS + mults(s).posts;
+  const posts = s => POSTS + mults(s).posts, teamMax = s => s.ups.post4 ? 14 : 12;   // toujours de quoi garder quelqu'un en réserve
   function newCand(s, role) {
     const r = Math.random(), star = r < 0.5 ? 1 : r < 0.85 ? 2 : 3, used = s.team.concat(s.cands).map(t => t.name), free = PEOPLE.filter(n => !used.includes(n));
     return { id: ++s.seq, name: pick(free.length ? free : PEOPLE), role: role || pick(Object.keys(ROLES)), star, lvl: 0, xp: 0, at: null, cost: Math.round(Math.max(1e9, netOf(s, null) * 25) * star) };
   }
   function freshCands(s) { s.cands = []; const have = s.team.map(t => t.role), miss = Object.keys(ROLES).filter(r => !have.includes(r)); for (let i = 0; i < CANDS; i++) s.cands.push(newCand(s, i === 0 && miss.length ? pick(miss) : null)); s.candIn = CAND_T; }
   function hire(s, id) {
-    const i = s.cands.findIndex(c => c.id === id), c = s.cands[i]; if (s.ch < 4 || !c || s.cash < c.cost || s.team.length >= 12) return false;
+    const i = s.cands.findIndex(c => c.id === id), c = s.cands[i]; if (s.ch < 4 || !c || s.cash < c.cost || s.team.length >= teamMax(s)) return false;
     s.cash -= c.cost; s.cands.splice(i, 1); s.team.push(c); if (!assign(s, c.id, s.cur)) s.camps.some((x, j) => assign(s, c.id, j)); return true;
   }
   // Campus que rejoindrait un candidat (même ordre que l'embauche), ou -1 s'il partait en réserve
@@ -1275,7 +1276,7 @@
       const seen = {};
       s.camps = o.camps.slice(0, MAX_CAMP).filter(c => c && SITES[c.site] && c.site !== 'home' && !seen[c.site] && (seen[c.site] = 1)).map(c => ({ site: c.site, owned: own(c.owned), inc: incOf(c.inc), evIn: Math.max(0, N(c.evIn, 200)), con: cons(c.con), voc: FAMILIES[c.voc] ? c.voc : null, chon: Math.max(0, N(c.chon, 0)), drillIn: Math.max(0, N(c.drillIn, 0)), dr: Math.max(0, N(c.dr, 0)), bat: Math.min(20, Math.max(0, Math.floor(N(c.bat, 0)))), chg: Math.max(0, N(c.chg, 0)), bmode: ['in', 'out'].includes(c.bmode) ? c.bmode : 'idle', pk: Math.max(0, N(c.pk, 0)), pkd: Math.max(0, N(c.pkd, 0)) }));
       if (!s.camps.length) { s.camps = null; s.ch = 2; } else { s.cur = Math.min(s.camps.length - 1, Math.max(0, Math.floor(N(o.cur, 0)))); FK.forEach(k => { s[k] = s.camps[s.cur][k]; }); }
-      const ppl = l => (Array.isArray(l) ? l : []).filter(t => t && ROLES[t.role] && num(t, ['id', 'star', 'lvl', 'xp'])).slice(0, 12).map(t => ({ id: t.id, name: txtOk(t.name), role: t.role, star: Math.min(3, Math.max(1, Math.floor(t.star))), lvl: Math.min(MAX_LVL, Math.max(0, Math.floor(t.lvl))), xp: Math.max(0, t.xp), at: null, cost: Math.max(0, N(t.cost, 1e9)), _at: t.at }));
+      const ppl = l => (Array.isArray(l) ? l : []).filter(t => t && ROLES[t.role] && num(t, ['id', 'star', 'lvl', 'xp'])).slice(0, 14).map(t => ({ id: t.id, name: txtOk(t.name), role: t.role, star: Math.min(3, Math.max(1, Math.floor(t.star))), lvl: Math.min(MAX_LVL, Math.max(0, Math.floor(t.lvl))), xp: Math.max(0, t.xp), at: null, cost: Math.max(0, N(t.cost, 1e9)), _at: t.at }));
       if (s.ch > 3) { s.cands = ppl(o.cands).slice(0, CANDS); s.cands.forEach(t => { delete t._at; }); s.team = ppl(o.team); s.team.forEach(t => { if (Number.isInteger(t._at)) assign(s, t.id, t._at); delete t._at; }); }
     }
     return s;
@@ -1283,6 +1284,6 @@
   // Héritage d'une partie 2.x : 1 bronze, 2 argent (5 Tiers), 3 or (Projet Horizon réalisé)
   function legacyOf(old) { if (!old || old.v !== 2 || !(old.earnedAll > 1000 || old.tier > 0)) return 0; return old.end ? 3 : old.tier >= 5 ? 2 : 1; }
 
-  root.Engine3 = { FAIR, fairOn, fairCost, fair, LIC, BIG, licLive, licMe, licRush, bigOpen, bigList, bigRep, bigCash, bigGo, bigNo, chLog, DIFF, DIFFS, setDiff, rivalOn, rivalRep, DOS, DOS_T, dosNow, dosPick, dosSkip, dosCut, dosNew, infraBest, AWAY_MAX, AWAY_RATE, FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, GRACE, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swapPlan, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, current, gateReady, move, finish, click, clickValue, tick, drain, away, advice, serialize, load, legacyOf };
+  root.Engine3 = { teamMax, FAIR, fairOn, fairCost, fair, LIC, BIG, licLive, licMe, licRush, bigOpen, bigList, bigRep, bigCash, bigGo, bigNo, chLog, DIFF, DIFFS, setDiff, rivalOn, rivalRep, DOS, DOS_T, dosNow, dosPick, dosSkip, dosCut, dosNew, infraBest, AWAY_MAX, AWAY_RATE, FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, GRACE, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swapPlan, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, current, gateReady, move, finish, click, clickValue, tick, drain, away, advice, serialize, load, legacyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine3;
 })(typeof window !== 'undefined' ? window : globalThis);

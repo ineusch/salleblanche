@@ -814,7 +814,6 @@ window.T.add('en', {
 "<section class=\"card\"><div class=\"r sp\"><h2>Candidats</h2><span class=\"sm mut\">renouvelés dans {0}</span></div>{1}</section></div></div>":"<section class=\"card\"><div class=\"r sp\"><h2>Candidates</h2><span class=\"sm mut\">new ones in {0}</span></div>{1}</section></div></div>",
 "<p class=\"sm mut\">Tous recrutés. D’autres arrivent bientôt.</p>":"<p class=\"sm mut\">All hired. More will arrive soon.</p>",
 "réserve":"bench",
-"<p class=\"sm warnc\">Équipe au complet : 12 personnes au maximum.</p>":"<p class=\"sm warnc\">Team full: 12 people at most.</p>",
 "<p class=\"sm good\">Rejoindra {0}.</p>":"<p class=\"sm good\">Will join {0}.</p>",
 "<span>Recruter</span><span class=\"n\">{0}</span>":"<span>Hire</span><span class=\"n\">{0}</span>",
 "<p class=\"sm warnc\" style=\"margin-top:4px\"><b>Ira en réserve.</b> {0} En réserve, il n’apporte rien et ne progresse pas.</p>":"<p class=\"sm warnc\" style=\"margin-top:4px\"><b>Will go to the bench.</b> {0} On the bench, they bring nothing and do not progress.</p>",
@@ -1514,8 +1513,11 @@ window.T.add('en', {
 "Une journée de visite de votre salle. Elle coûte de l’argent et rapporte de la réputation, au chapitre 2.":"A day of visits to your room. It costs money and earns reputation, in chapter 2.",
 "Ouvrez vos portes":"Open your doors",
 "Votre argent peut aussi faire monter la réputation. Ouvrez Contrats et organisez une journée portes ouvertes, toutes les 4 minutes.":"Your money can also raise your reputation. Open Contracts and host an open house, every 4 minutes.",
-"Version 0.25":"Version 0.25",
-"<ul><li><b>Le chapitre 2 attend moins.</b> Organisez des journées portes ouvertes : de l’argent contre de la réputation.</li><li><b>Plus de contrats en même temps</b>, dès la réputation 5, et des tranches moins chères.</li><li><b>Le chapitre 4 se réveille.</b> Ostral vise la même licence que vous, et de très grands clients demandent vos trois campus à la fois.</li><li><b>Un écran plus clair :</b> colonne de gauche simplifiée, pannes sur une ligne, mode sombre plus lisible.</li></ul>":"<ul><li><b>Less waiting in chapter 2.</b> Host open houses: money in exchange for reputation.</li><li><b>More contracts at once</b>, from reputation 5, and cheaper stages.</li><li><b>Chapter 4 wakes up.</b> Ostral is after the same license as you, and very large clients ask for all three campuses at once.</li><li><b>A clearer screen:</b> simpler left column, outages on one line, more readable dark mode.</li></ul>",
-"Portes ouvertes : +{0} points de réputation":"Open house: +{0} reputation points"
+"Portes ouvertes : +{0} points de réputation":"Open house: +{0} reputation points",
+"Direction de campus":"Campus leadership",
+"Un quatrième poste de responsable sur chaque campus":"A fourth manager post on every campus",
+"<p class=\"sm warnc\">Équipe au complet : {0} personnes au maximum.</p>":"<p class=\"sm warnc\">Team full: {0} people at most.</p>",
+"Version 0.26":"Version 0.26",
+"<ul><li><b>Une équipe au complet.</b> Au chapitre 4, réputation 40, la recherche « Direction de campus » ouvre un quatrième poste sur chaque campus.</li><li><b>Réputation plus précise :</b> les points s’affichent avec une décimale.</li><li><b>Le chapitre 2 attend moins.</b> Journées portes ouvertes, un contrat de plus et des tranches moins chères.</li><li><b>Le chapitre 4 se réveille.</b> Ostral vise la même licence que vous, et de très grands clients demandent vos trois campus à la fois.</li></ul>":"<ul><li><b>A full team.</b> In chapter 4, at reputation 40, the “Campus leadership” research opens a fourth post on every campus.</li><li><b>More precise reputation:</b> points now show one decimal.</li><li><b>Less waiting in chapter 2.</b> Open houses, one more contract and cheaper stages.</li><li><b>Chapter 4 wakes up.</b> Ostral is after the same license as you, and very large clients ask for all three campuses at once.</li></ul>"
 });
 window.T.use(window.Prefs.lang());

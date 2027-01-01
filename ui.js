@@ -1,7 +1,7 @@
 /* Racktopia : interface. Chaque vue renvoie du HTML, morph() ne modifie que ce qui a changé. */
 (function () {
   'use strict';
-  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.25.0', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
+  const T = window.T, E = window.Engine3, SND = window.Sound, VERSION = '0.26.0', OLD = 'salle-blanche-v1', PREFS = window.Prefs;
   let ls = null; try { ls = window.localStorage; } catch (e) { /* stockage interdit */ }
   const DB = window.Store(ls || { getItem: () => null, setItem: () => { throw new Error('stockage'); }, removeItem: () => {}, key: () => null, length: 0 }, E), KEY = DB.KEY;
   const $ = id => document.getElementById(id), svg = (n, s) => window.Icons.svg(n, s || 18);
@@ -20,6 +20,7 @@
   }
   const cap = v => fmt(v) + '\u00a0u/s', EN = T.code === 'en', PC = EN ? '%' : '\u00a0%', eur = v => EN ? (v < 0 ? '\u2212' : '') + '€' + fmt(Math.abs(v)).replace('\u00a0', '') : fmt(v) + (Math.abs(v) >= 999.5 ? '' : '\u00a0') + '€', pct = v => Math.round(v * 100) + PC, pctf = v => Math.floor(v * 100 + 1e-6) + PC;
   const kw = v => v >= 1e6 ? fmtn(v / 1e6) + '\u00a0GW' : v >= 1000 ? fmtn(v / 1000) + '\u00a0MW' : fmtn(v) + '\u00a0kW';
+  const pt1 = v => T.dec((Math.floor(v * 10 + 1e-6) / 10).toFixed(1));
   const fmtn = v => T.dec((v < 10 ? v.toFixed(1) : v.toFixed(0)).replace('.0', ''));
   const dur = t => { t = Math.max(0, Math.ceil(t)); if (t < 60) return t + '\u00a0s'; const m = Math.floor(t / 60); if (m < 60) return m + T('\u00a0min') + (t % 60 && m < 10 ? '\u00a0' + String(t % 60).padStart(2, '0') : ''); return Math.floor(m / 60) + '\u00a0h' + (m % 60 ? '\u00a0' + String(m % 60).padStart(2, '0') : ''); };
   const pl = n => n > 1 || EN && n === 0 ? 's' : '';
@@ -375,7 +376,7 @@
     let h = T`<section class="card head"><div class="r sp"><h2>Votre équipe</h2><span class="sm ${S.team.length ? 'mut' : 'warnc'}">${S.team.length ? on + ' / ' + all + T(' postes pourvus') : T('recrutez ci-dessous')}</span></div>${trk(on / all)}</section><div class="two"><div>`;
     h += camps().map(c => {
       const l = S.team.filter(x => x.at === c.i), miss = Object.keys(E.ROLES).filter(r => !l.some(x => x.role === r));
-      return `<section class="card"><h2>${nm(c.site)}</h2><div class="crew">${l.map(vMan).join('')}${Array.from({ length: Math.max(0, P - l.length) }, () => T`<span class="who free"><span class="face">+</span><b>Poste libre</b><span class="sm mut">${miss.map(r => T.low(E.ROLES[r].short)).slice(0, 2).join(T(' ou '))}</span></span>`).join('')}</div></section>`;
+      return `<section class="card"><h2>${nm(c.site)}</h2><div class="crew${P > 3 ? " quad" : ""}">${l.map(vMan).join('')}${Array.from({ length: Math.max(0, P - l.length) }, () => T`<span class="who free"><span class="face">+</span><b>Poste libre</b><span class="sm mut">${miss.map(r => T.low(E.ROLES[r].short)).slice(0, 2).join(T(' ou '))}</span></span>`).join('')}</div></section>`;
     }).join('');
     h += '</div><div>'; if (bench.length) h += T`<section class="card"><div class="r sp"><h2>En réserve</h2><span class="sm mut">sans effet ni progrès</span></div><div class="crew">${bench.map(vMan).join('')}</div></section>`;
     return h + T`<section class="card"><div class="r sp"><h2>Candidats</h2><span class="sm mut">renouvelés dans ${dur(S.candIn)}</span></div>${(S.cands.length ? S.cands.map(candRow).join('') : T('<p class="sm mut">Tous recrutés. D\u2019autres arrivent bientôt.</p>'))}</section></div></div>`;
@@ -384,8 +385,8 @@
   const candRow = c => btn('sheet', 'cand:' + c.id, `${face(c)}<span class="gr"><b>${esc(c.name)} <span class="stars">${stars(c)}</span></b><span class="sm mut">${E.ROLES[c.role].short}, ${fxOf(c)}</span></span><span class="rt"><b class="n ${S.cash < c.cost ? 'mut' : ''}">${eur(c.cost)}</b><span class="sm ${E.landing(S, c) >= 0 ? 'good' : 'mut'}">${E.landing(S, c) >= 0 ? nm(camps()[E.landing(S, c)].site) : T('réserve')}</span></span>`, 'li');
   // où ira le candidat ; sans poste libre pour lui, on prévient et on demande confirmation
   function hireBtn(c) {
-    const at = E.landing(S, c), no = S.cash < c.cost || S.team.length >= 12, free = freePost();
-    if (S.team.length >= 12) return T('<p class="sm warnc">Équipe au complet : 12 personnes au maximum.</p>');
+    const at = E.landing(S, c), max = E.teamMax(S), no = S.cash < c.cost || S.team.length >= max, free = freePost();
+    if (S.team.length >= max) return T`<p class="sm warnc">Équipe au complet : ${max} personnes au maximum.</p>`;
     if (at >= 0) return T`<p class="sm good">Rejoindra ${nm(camps()[at].site)}.</p>` + btn('hire', c.id, T`<span>Recruter</span><span class="n">${eur(c.cost)}</span>`, no ? 'b' : 'b k', no);
     return T`<p class="sm warnc" style="margin-top:4px"><b>Ira en réserve.</b> ${free ? T('Les campus qui ont un poste libre ont déjà ce métier.') : T('Aucun poste n\u2019est libre.')} En réserve, il n\u2019apporte rien et ne progresse pas.</p>` + btn('hire', c.id, arm === 'hire' + c.id ? T`<span>Confirmer : payer pour la réserve</span><span class="n">${eur(c.cost)}</span>` : T`<span>Recruter pour la réserve</span><span class="n">${eur(c.cost)}</span>`, arm === 'hire' + c.id ? 'b d' : 'b o', no);
   }
@@ -760,7 +761,7 @@
     } else if (k === 'racks') { t = T('Baies') + (net() ? ' : ' + nm(S.site) : ''); b = E.SERVERS.filter(x => S.owned[x.id]).map(x => kv(S.owned[x.id] + ' × ' + x.name, fmtn(S.owned[x.id] * E.mastFx(S, x.id).rack))).join('') + kv(T('Total'), fmtn(D.racks) + ' / ' + D.m.slots, 'tot') + T('<p class="sm mut">Salle pleine, un petit serveur se remplace par un plus gros avec 40\u00a0% de remise. Des recherches ajoutent des baies.</p>'); } else if (k === 'fam') {
       const x = D.spot[id], F = E.FAMILIES[id]; t = F.long;
       b = T`<p class="sm mut">${F.desc} La capacité se compte en unités par seconde (u/s). Un contrat passe avant le marché : la part vendue au marché reste disponible pour un contrat.</p>` + kv(T('Capacité disponible'), cap(D.avail[id])) + kv(T('Réservé aux contrats'), cap(D.res[id])) + (D.hzw[id] ? kv(T('Confié à Horizon'), cap(D.hzw[id])) : '') + kv(T('Vendu au marché libre'), cap(x.sold)) + kv(T('Invendu'), cap(x.rest - x.sold)) + kv(T('Prix unitaire actuel'), (EN ? '€' + x.price.toFixed(2) : T.dec(x.price.toFixed(2)) + '\u00a0€')) + kv(T('Revenu du marché libre'), eur(x.rev) + '/s', 'tot') + T`<p class="sm mut">Ce marché absorbe facilement jusqu\u2019à ${cap(x.D)}. Au-delà, chaque unité se vend de moins en moins bien. La réputation l\u2019agrandit.${net() ? T(' Demande locale : ') + pct(E.SITES[S.site].dem[id]) + '.' : ''}</p>`;
-    } else if (k === 'rep') { const r = E.repProgress(S); t = T('Réputation ') + r.level; b = trk(r.cur / r.need) + kv(T('Vers le niveau ') + (r.level + 1), fmtn(r.cur) + ' / ' + fmtn(r.need)) + kv(T('Contrats honorés'), S.st.honored) + kv(T('Contrats perdus'), S.st.lost) + kv(T('Pannes absorbées'), S.st.absorbed) + T('<p class="sm mut">Chaque niveau agrandit tous les marchés de 45\u00a0% et débloque des équipements. Un contrat perdu la fait baisser, d\u2019autant plus que vous êtes connu.</p>'); } else if (k === 'mast' && E.byId[id].g !== 'srv') {
+    } else if (k === 'rep') { const r = E.repProgress(S); t = T('Réputation ') + r.level; b = trk(r.cur / r.need) + kv(T('Vers le niveau ') + (r.level + 1), pt1(r.cur) + ' / ' + pt1(r.need + 0.05)) + kv(T('Contrats honorés'), S.st.honored) + kv(T('Contrats perdus'), S.st.lost) + kv(T('Pannes absorbées'), S.st.absorbed) + T('<p class="sm mut">Chaque niveau agrandit tous les marchés de 45\u00a0% et débloque des équipements. Un contrat perdu la fait baisser, d\u2019autant plus que vous êtes connu.</p>'); } else if (k === 'mast' && E.byId[id].g !== 'srv') {
       const x = E.byId[id], n = S.owned[id] || 0, one = x.kw * (x.g === 'power' ? (id === 'pw2' ? E.SITES[S.site].solar : 1) : D.m.cool); t = x.name;
       b = kv(T('Installés ici'), n) + kv(T('Chacun apporte'), '+' + kw(one)) + (n ? kv(T('Au total'), '+' + kw(one * n), 'tot') : '') + `<p class="sm mut">${x.g === 'cool' ? T('Surcoût électrique : ') + pct(x.ovh) + '.' : x.carbon === null ? T('Alimenté par le réseau local, à ') + pct(1 - D.m.grid) + T(' décarboné.') : x.carbon > 0.5 ? T('Source carbonée : elle éloigne le label bas carbone.') : T('Source décarbonée : elle rapproche du label bas carbone.')}</p>` + sellBtn(x);
     } else if (k === 'mast' || k === 'spec') {
@@ -821,7 +822,7 @@ b = `<div class="map n1 hero"><span class="tile">${window.Scene.plot({ site: 'ho
       b = T`<div class="r cand"><span class="fi big-fi t-star">${svg('coin', 24)}</span><div class="gr"><h3>+${eur(awayR.got)}</h3><p class="sm mut">${pct(E.AWAY_RATE)} de votre revenu pendant ${dur(awayR.t)}${awayR.full ? T(', le maximum') : ''}.</p></div></div>` +
         (p ? T`<div class="aim"><p class="sm mut">Vous étiez en train de</p><h3>${o.name}</h3>${trk(Math.max(0, p[0] / p[1]))}</div>` : '') + T('<p class="sm mut" style="margin-top:10px">Rien ne s\u2019est passé sans vous : ni panne, ni contrat perdu. Vos contrats reprennent là où ils en étaient.</p>');
     } else if (k === 'news') {
-t = T('Version 0.25'); b = T('<ul><li><b>Le chapitre 2 attend moins.</b> Organisez des journées portes ouvertes : de l\u2019argent contre de la réputation.</li><li><b>Plus de contrats en même temps</b>, dès la réputation 5, et des tranches moins chères.</li><li><b>Le chapitre 4 se réveille.</b> Ostral vise la même licence que vous, et de très grands clients demandent vos trois campus à la fois.</li><li><b>Un écran plus clair :</b> colonne de gauche simplifiée, pannes sur une ligne, mode sombre plus lisible.</li></ul>');
+t = T('Version 0.26'); b = T('<ul><li><b>Une équipe au complet.</b> Au chapitre 4, réputation 40, la recherche « Direction de campus » ouvre un quatrième poste sur chaque campus.</li><li><b>Réputation plus précise :</b> les points s\u2019affichent avec une décimale.</li><li><b>Le chapitre 2 attend moins.</b> Journées portes ouvertes, un contrat de plus et des tranches moins chères.</li><li><b>Le chapitre 4 se réveille.</b> Ostral vise la même licence que vous, et de très grands clients demandent vos trois campus à la fois.</li></ul>');
     } else if (k === 'end') {
       const e = S.done, c = (v, l, k) => `<span><b class="n ${k || ''}">${v}</b>${l}</span>`; wid = 1; t = T('Horizon est achevé'); close = T('Continuer en partie libre');
       b = `<div class="bil fin"><div class="bhero"><div class="medal m${e.medal}">${svg('trophy', 96)}<h3>${T`Médaille ${MEDM[e.medal]}`}</h3></div>${confetti()}</div><div><p>${T('D\u2019une salle presque vide au calcul du siècle : vous avez terminé Racktopia.')}${e.won >= 3 ? T(' Ostral vous félicite, un peu vexé.') : T(' Ostral a couru plus vite, mais c\u2019est votre résultat qui a tenu.')}</p>` +
