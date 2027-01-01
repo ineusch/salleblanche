@@ -171,7 +171,7 @@
     drill: { name: T('Exercice de bascule'), icon: 'grid', fix: '' },
     test: { name: T('Test de résilience'), icon: 'grid', fix: '' }
   };
-  const REPAIR_T = 12, RISK_PRICE = 0.35, RISK_ODDS = 0.6, GREEN_MIN = 0.8, ECO_MIN = 0.7;
+  const REPAIR_T = 12, RISK_PRICE = 0.35, RISK_ODDS = 0.6, GREEN_MIN = 0.8, ECO_MIN = 0.7, GRACE = 45;   // GRACE : délai de mise en service d'un contrat signé
   const KWP = 0.05, UPKEEP = 0.012, BASE_KW = 8, MAX_MAST = 50;
   const FINAL = { rep: 14 }, FINAL3 = { rep: 28 }, FINAL4 = { rep: 43 };
   const MAX_CAMP = 3, CAMP_REP = 18, CAMP_COST = 2e9, VOC = 0.35, PREF = 0.25, DRILL_T = 25, DRILL_WAIT = 300, DRILL_REP = 2, TEST_SEV = 0.4;
@@ -481,7 +481,7 @@
     const i = s.offers.findIndex(o => o.id === id); if (i < 0 || !SLA[lvl] || (s.ch === 1 && lvl !== 'std')) return false;
     const m = mults(s); if (conAll(s) >= m.cslots || lvl === 'geo' && !(s.camps && m.relay)) return false;
     const o = s.offers.splice(i, 1)[0]; if (o.riv) rivalLoses(s, o, m); const t = terms(o, lvl, repLevel(s), siteMul(s, o, m));
-    s.con.push({ id: o.id, client: o.client, f: o.f, need: o.need, base: o.pay, pay: t.pay, lvl, dur: o.dur, t: 0, down: 0, max: t.down, pen: t.pen, rep: t.rep, loss: t.loss, eco: o.eco, grace: 45 });
+    s.con.push({ id: o.id, client: o.client, f: o.f, need: o.need, base: o.pay, pay: t.pay, lvl, dur: o.dur, t: 0, down: 0, max: t.down, pen: t.pen, rep: t.rep, loss: t.loss, eco: o.eco, grace: GRACE });
     return true;
   }
   function decline(s, id) { const i = s.offers.findIndex(o => o.id === id); if (i < 0) return false; if (s.offers[i].riv) rivalWins(s, s.offers[i]); s.offers.splice(i, 1); s.offerIn = Math.min(s.offerIn, 15); return true; }
@@ -1277,6 +1277,6 @@
   // Héritage d'une partie 2.x : 1 bronze, 2 argent (5 Tiers), 3 or (Projet Horizon réalisé)
   function legacyOf(old) { if (!old || old.v !== 2 || !(old.earnedAll > 1000 || old.tier > 0)) return 0; return old.end ? 3 : old.tier >= 5 ? 2 : 1; }
 
-  root.Engine3 = { LIC, BIG, licLive, licMe, licRush, bigOpen, bigList, bigRep, bigCash, bigGo, bigNo, chLog, DIFF, DIFFS, setDiff, rivalOn, rivalRep, DOS, DOS_T, dosNow, dosPick, dosSkip, dosCut, dosNew, infraBest, AWAY_MAX, AWAY_RATE, FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swapPlan, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, current, gateReady, move, finish, click, clickValue, tick, drain, away, advice, serialize, load, legacyOf };
+  root.Engine3 = { LIC, BIG, licLive, licMe, licRush, bigOpen, bigList, bigRep, bigCash, bigGo, bigNo, chLog, DIFF, DIFFS, setDiff, rivalOn, rivalRep, DOS, DOS_T, dosNow, dosPick, dosSkip, dosCut, dosNew, infraBest, AWAY_MAX, AWAY_RATE, FAM, FAMILIES, SERVERS, INFRA, SITES, RES, SLA, INC, OBJ, CHAPTERS, ACH, FINAL, FINAL3, FINAL4, ROLES, BAT, HOUR, PEAK, SHED_REP, MAX_LVL, CAND_T, hourAt, curve, priceAt, inPeak, toPeak, batCost, buyBat, setBat, batFit, posts, chief, mgrFx, hire, landing, assign, fire, lvlNeed, train, TRAIN_LVL, trainCost, canTrain, promote, MOVE_COST, WORKS, MAX_CAMP, CAMP_REP, CAMP_COST, VOC, PREF, DRILL_T, DRILL_REP, REP_X, RISK_ODDS, GREEN_MIN, ECO_MIN, GRACE, MAX_MAST, byId, resById, newState, repLevel, repProgress, mastery, mastFx, chooseSpec, mults, network, sum, focus, each, conAll, siteMul, transfer, moveFee, backup, drillTest, drill, testOk, test, TEST_SEV, stopDrill, workOpen, build, paid, taken, campReady, expand, chooseVoc, HZ, RIVAL, FIN, HZ_CP, hzWork, hzFrac, hzNeed, hzGo, hzShare, hzRate, hzEta, hzLive, hzMe, hzEff, HZ_EFF, rivalRush, slow, slowCost, finCheck, finGo, medalOf, medalMax, PERK, again, missing, netOf, depthOf, famOpen, unlocked, derive, cost, room, maxBuy, buy, swapInfo, swapPlan, swap, sell, resState, research, options, terms, sign, decline, quit, cover, repair, soften, risk, riskCost, incHurts, current, gateReady, move, finish, click, clickValue, tick, drain, away, advice, serialize, load, legacyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine3;
 })(typeof window !== 'undefined' ? window : globalThis);
